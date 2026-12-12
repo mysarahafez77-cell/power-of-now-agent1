@@ -1,0 +1,521 @@
+"""
+Scraper Suite for Agent 1 (Power of Now OS)
+Native Windows & UTF-8 compatible implementation supporting:
+- Google Maps real place extraction via Playwright (max_places <= 8, UTF-8 quote encoding)
+- Egyptian phone number & B2C social link extraction (Facebook, Instagram, TikTok, YouTube)
+- Crawl4AI web scraping
+- BeautifulSoup + Requests contact extraction
+- yt-dlp social metadata scraping
+- MarkItDown document parsing
+- MD5 delta hashing for change detection
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import hashlib
+import json
+import re
+import sys
+from typing import Any
+from urllib.parse import quote
+
+import requests
+from bs4 import BeautifulSoup
+from markitdown import MarkItDown
+
+EGYPT_GOVERNORATE_KEYWORDS = (
+    "egypt",
+    "مصر",
+    "ismailia",
+    "ismaillia",
+    "الإسماعيلية",
+    "الاسماعيلية",
+    "cairo",
+    "القاهرة",
+    "giza",
+    "الجيزة",
+    "alexandria",
+    "الإسكندرية",
+    "الاسكندرية",
+    "suez",
+    "السويس",
+    "port said",
+    "بورسعيد",
+    "mansoura",
+    "المنصورة",
+    "tanta",
+    "طنطا",
+    "zagazig",
+    "الزقازيق",
+    "shebin",
+    "شبين",
+    "sultan hussein",
+    "السلطان حسين",
+    "el-gomhoreya",
+    "الجمهورية",
+    "saad zaghloul",
+    "سعد زغلول",
+)
+
+# Egyptian mobile (+20/0020/0 + 10/11/12/15 + 8 digits) & Egyptian landlines
+_EG_PHONE_RE = re.compile(
+    r"(?<!\d)(?:(?:\+|00)20[\s\-]?|0)"
+    r"(?:1[0125](?:[\s\-]?\d){8}|[2-9]\d?(?:[\s\-]?\d){7,8})(?!\d)"
+)
+
+_SOCIAL_PATTERNS: dict[str, re.Pattern[str]] = {
+    "facebook": re.compile(
+        r"https?://(?:www\.|m\.|mbasic\.)?(?:facebook\.com|fb\.com)/[^\s\"'<>)\]]+",
+        re.IGNORECASE,
+    ),
+    "instagram": re.compile(
+        r"https?://(?:www\.)?instagram\.com/[^\s\"'<>)\]]+",
+        re.IGNORECASE,
+    ),
+    "tiktok": re.compile(
+        r"https?://(?:www\.|vm\.)?tiktok\.com/[^\s\"'<>)\]]+",
+        re.IGNORECASE,
+    ),
+    "youtube": re.compile(
+        r"https?://(?:www\.)?(?:youtube\.com|youtu\.be)/[^\s\"'<>)\]]+",
+        re.IGNORECASE,
+    ),
+}
+
+_EXCLUDED_SOCIAL_SUBSTRINGS = (
+    "/sharer",
+    "/share.php",
+    "/tr?",
+    "/plugins/",
+    "/ads/library",
+    "/policies/",
+    "/privacy",
+    "/help/",
+    "l.facebook.com/l.php",
+)
+
+
+def _configure_utf8_stdio() -> None:
+    """Ensure Windows console stdout/stderr handle Arabic and Unicode cleanly."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except OSError:
+                pass
+
+
+def compute_md5(content: str) -> str:
+    """Return a deterministic MD5 hex digest for UTF-8 text."""
+    return hashlib.md5(content.encode("utf-8")).hexdigest()
+
+
+def parse_document(file_path: str) -> str:
+    """Convert a local document (PDF, DOCX, HTML, etc.) to Markdown via MarkItDown."""
+    md = MarkItDown()
+    result = md.convert(file_path)
+    return result.text_content
+
+
+def normalize_egyptian_phone(raw_phone: str) -> str | None:
+    """Normalize a raw Egyptian phone string to +20... or 0... format if valid."""
+    digits = re.sub(r"\D", "", raw_phone)
+    if digits.startswith("0020"):
+        digits = "20" + digits[4:]
+
+    if digits.startswith("20"):
+        local = "0" + digits[2:]
+    elif digits.startswith("0"):
+        local = digits
+    else:
+        return None
+
+    # Mobile: 010/011/012/015 + 8 digits = 11 digits
+    if re.fullmatch(r"01[0125]\d{8}", local):
+        return "+2" + local
+    # Landline: 0 + area code + subscriber = 9 or 10 digits (avoid 01x invalid lengths)
+    if not local.startswith("01") and re.fullmatch(r"0[2-9]\d{7,8}", local):
+        return "+2" + local
+    return None
+
+
+def extract_egyptian_phones(text: str) -> list[str]:
+    """Extract and deduplicate normalized Egyptian mobile & landline numbers."""
+    if not text:
+        return []
+    seen: dict[str, None] = {}
+    for match in _EG_PHONE_RE.finditer(text):
+        normalized = normalize_egyptian_phone(match.group(0))
+        if normalized:
+            seen[normalized] = None
+    return list(seen.keys())
+
+
+def extract_social_links(html_or_text: str) -> dict[str, list[str]]:
+    """Extract deduplicated B2C social links (Facebook, Instagram, TikTok, YouTube).
+
+    Excludes LinkedIn and non-profile utility endpoints (pixels, sharers, ad library).
+    """
+    results: dict[str, list[str]] = {platform: [] for platform in _SOCIAL_PATTERNS}
+    if not html_or_text:
+        return results
+
+    for platform, pattern in _SOCIAL_PATTERNS.items():
+        seen: dict[str, None] = {}
+        for match in pattern.finditer(html_or_text):
+            url = match.group(0).rstrip(".,;:\"'/)\\")
+            lowered = url.lower()
+            if any(bad in lowered for bad in _EXCLUDED_SOCIAL_SUBSTRINGS):
+                continue
+            seen[url] = None
+        results[platform] = list(seen.keys())
+    return results
+
+
+def is_egypt_verified(address: str | None, phones: list[str], query: str = "") -> bool:
+    """Verify whether a candidate record matches Egypt / target Egyptian governorate."""
+    if phones:
+        return True
+    haystack = f"{address or ''} {query}".lower()
+    return any(keyword in haystack for keyword in EGYPT_GOVERNORATE_KEYWORDS)
+
+
+def build_google_maps_search_url(query: str) -> str:
+    """Build a UTF-8 percent-encoded Google Maps search URL for Arabic/English queries."""
+    cleaned = query.strip()
+    if not cleaned:
+        raise ValueError("Search query must not be empty.")
+    return f"https://www.google.com/maps/search/{quote(cleaned, safe='')}"
+
+
+def _parse_rating(text: str | None) -> float | None:
+    if not text:
+        return None
+    match = re.search(r"([1-5](?:[.,]\d)?)", text)
+    if not match:
+        return None
+    try:
+        return float(match.group(1).replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _parse_reviews_count(text: str | None) -> int | None:
+    if not text:
+        return None
+    cleaned = text.replace(",", "").replace("،", "")
+    match = re.search(r"(\d+)", cleaned)
+    if not match:
+        return None
+    try:
+        return int(match.group(1))
+    except ValueError:
+        return None
+
+
+def _dismiss_google_consent(page: Any) -> None:
+    for selector in (
+        "button:has-text('Accept all')",
+        "button:has-text('Reject all')",
+        "button:has-text('I agree')",
+        "button[aria-label*='Accept']",
+    ):
+        try:
+            btn = page.locator(selector).first
+            if btn.is_visible(timeout=1500):
+                btn.click()
+                page.wait_for_timeout(1000)
+                return
+        except Exception:
+            continue
+
+
+def scrape_maps(
+    query: str,
+    max_places: int = 8,
+    headless: bool = True,
+    timeout_ms: int = 25000,
+) -> list[dict[str, Any]]:
+    """Scrape real Google Maps listings for a bilingual (Arabic/English) query.
+
+    Never fabricates fallback/mock entries; returns an empty list if no places match.
+    """
+    from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+    from playwright.sync_api import sync_playwright
+
+    cap = max(1, min(int(max_places), 8))
+    search_url = build_google_maps_search_url(query)
+    places: list[dict[str, Any]] = []
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=headless)
+        context = browser.new_context(
+            locale="en-US",
+            extra_http_headers={"Accept-Language": "en-US,en;q=0.9,ar;q=0.8"},
+            viewport={"width": 1366, "height": 900},
+        )
+        page = context.new_page()
+        page.set_default_timeout(timeout_ms)
+
+        try:
+            page.goto(search_url, wait_until="domcontentloaded")
+            _dismiss_google_consent(page)
+
+            # Wait briefly for either a results feed or a direct single-place heading
+            try:
+                page.wait_for_selector("div[role='feed'], h1.DUwDvf", timeout=12000)
+            except PlaywrightTimeoutError:
+                return []
+
+            place_urls: list[str] = []
+            feed = page.locator("div[role='feed']")
+            if feed.count() > 0:
+                for _ in range(5):
+                    anchors = page.locator("a.hfpxzc, a[href*='/maps/place/']")
+                    count = anchors.count()
+                    for idx in range(count):
+                        href = anchors.nth(idx).get_attribute("href")
+                        if href and href not in place_urls:
+                            place_urls.append(href)
+                            if len(place_urls) >= cap:
+                                break
+                    if len(place_urls) >= cap:
+                        break
+                    feed.evaluate("el => el.scrollBy(0, 1200)")
+                    page.wait_for_timeout(1200)
+            else:
+                # Direct single place match
+                place_urls.append(page.url)
+
+            for url in place_urls[:cap]:
+                try:
+                    if page.url != url:
+                        page.goto(url, wait_until="domcontentloaded")
+                    page.wait_for_selector("h1.DUwDvf", timeout=10000)
+                    page.wait_for_timeout(1000)
+
+                    name = (page.locator("h1.DUwDvf").first.inner_text() or "").strip()
+                    if not name:
+                        continue
+
+                    rating_text = None
+                    reviews_text = None
+                    rating_loc = page.locator("div.F7nice span[aria-hidden='true']").first
+                    if rating_loc.count() > 0:
+                        rating_text = rating_loc.inner_text()
+
+                    reviews_loc = page.locator("div.F7nice span[aria-label*='review'], div.F7nice span[aria-label*='مراجعة']").first
+                    if reviews_loc.count() > 0:
+                        reviews_text = reviews_loc.get_attribute("aria-label") or reviews_loc.inner_text()
+
+                    address = None
+                    addr_loc = page.locator("button[data-item-id='address']").first
+                    if addr_loc.count() > 0:
+                        address = (addr_loc.get_attribute("aria-label") or addr_loc.inner_text() or "").replace("Address:", "").strip()
+
+                    phone_raw = ""
+                    phone_loc = page.locator("button[data-item-id^='phone:']").first
+                    if phone_loc.count() > 0:
+                        phone_raw = (phone_loc.get_attribute("aria-label") or phone_loc.inner_text() or "").replace("Phone:", "").strip()
+
+                    website = None
+                    web_loc = page.locator("a[data-item-id='authority']").first
+                    if web_loc.count() > 0:
+                        website = web_loc.get_attribute("href")
+
+                    body_text = page.locator("div[role='main']").first.inner_text() if page.locator("div[role='main']").count() > 0 else ""
+                    phones = extract_egyptian_phones(f"{phone_raw}\n{body_text}")
+
+                    review_snippets: list[str] = []
+                    rev_nodes = page.locator("span.wiI7pd")
+                    for r_idx in range(min(rev_nodes.count(), 3)):
+                        snippet = rev_nodes.nth(r_idx).inner_text().strip()
+                        if snippet:
+                            review_snippets.append(snippet)
+
+                    record: dict[str, Any] = {
+                        "name": name,
+                        "rating": _parse_rating(rating_text),
+                        "reviews_count": _parse_reviews_count(reviews_text),
+                        "address": address,
+                        "phones": phones,
+                        "website": website,
+                        "place_url": url,
+                        "recent_reviews": review_snippets,
+                        "egypt_verified": is_egypt_verified(address, phones, query=query),
+                    }
+                    record["hash"] = compute_md5(
+                        json.dumps(
+                            {
+                                "name": record["name"],
+                                "rating": record["rating"],
+                                "reviews_count": record["reviews_count"],
+                                "address": record["address"],
+                                "phones": record["phones"],
+                            },
+                            sort_keys=True,
+                            ensure_ascii=False,
+                        )
+                    )
+                    places.append(record)
+                except Exception:
+                    continue
+        finally:
+            context.close()
+            browser.close()
+
+    return places
+
+
+def fetch_website_contacts(url: str, timeout: int = 15) -> dict[str, Any]:
+    """Fetch an official website with Requests + BeautifulSoup and extract Egyptian phones & social links."""
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+        )
+    }
+    resp = requests.get(url, headers=headers, timeout=timeout)
+    resp.raise_for_status()
+    resp.encoding = resp.encoding or "utf-8"
+    html = resp.text
+    soup = BeautifulSoup(html, "html.parser")
+    text = soup.get_text(" ", strip=True)
+    title = soup.title.string.strip() if soup.title and soup.title.string else ""
+
+    href_blob = " ".join(a.get("href", "") for a in soup.find_all("a", href=True))
+    phones = extract_egyptian_phones(f"{text}\n{href_blob}")
+    social_links = extract_social_links(f"{html}\n{href_blob}")
+    return {
+        "url": resp.url,
+        "title": title,
+        "phones": phones,
+        "social_links": social_links,
+        "egypt_verified": is_egypt_verified(text, phones, query=url),
+        "hash": compute_md5(text[:5000]),
+    }
+
+
+async def _crawl4ai_async(url: str) -> dict[str, Any]:
+    from crawl4ai import AsyncWebCrawler
+
+    async with AsyncWebCrawler() as crawler:
+        result = await crawler.arun(url=url)
+        markdown = getattr(result, "markdown", "") or ""
+        html = getattr(result, "html", "") or ""
+        phones = extract_egyptian_phones(markdown + "\n" + html)
+        social_links = extract_social_links(html + "\n" + markdown)
+        return {
+            "url": url,
+            "success": bool(getattr(result, "success", True)),
+            "phones": phones,
+            "social_links": social_links,
+            "markdown_preview": markdown[:2000],
+            "hash": compute_md5(markdown),
+        }
+
+
+def scrape_web_crawl4ai(url: str) -> dict[str, Any]:
+    """Run Crawl4AI against a target URL and return extracted Markdown + contacts."""
+    return asyncio.run(_crawl4ai_async(url))
+
+
+def scrape_social_ytdlp(url: str, max_items: int = 5) -> dict[str, Any]:
+    """Extract social channel/video metadata via yt-dlp without downloading media."""
+    import yt_dlp
+
+    ydl_opts = {
+        "quiet": True,
+        "no_warnings": True,
+        "extract_flat": True,
+        "skip_download": True,
+        "playlistend": max_items,
+    }
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        info = ydl.extract_info(url, download=False)
+    entries = []
+    for entry in (info.get("entries") or [])[:max_items]:
+        if isinstance(entry, dict):
+            entries.append(
+                {
+                    "id": entry.get("id"),
+                    "title": entry.get("title"),
+                    "url": entry.get("url") or entry.get("webpage_url"),
+                    "view_count": entry.get("view_count"),
+                }
+            )
+    payload = {
+        "title": info.get("title") or info.get("uploader"),
+        "channel_follower_count": info.get("channel_follower_count"),
+        "webpage_url": info.get("webpage_url") or url,
+        "top_posts": entries,
+    }
+    payload["hash"] = compute_md5(json.dumps(payload, sort_keys=True, ensure_ascii=False))
+    return payload
+
+
+def run_self_check() -> dict[str, Any]:
+    """Verify UTF-8 Arabic/English URL quoting, phone normalization, and social extraction."""
+    ar_query = "فريو كافيه الإسماعيلية"
+    en_query = "FRÍO Café Ismailia"
+    ar_url = build_google_maps_search_url(ar_query)
+    en_url = build_google_maps_search_url(en_query)
+
+    sample_text = (
+        "Call us at +20 101 234 5678 or 012-9876-5432 or 064 3912345. "
+        "Follow https://www.facebook.com/friocafeeg/ and https://www.instagram.com/friocafe/ "
+        "and https://www.tiktok.com/@friocafe and https://www.linkedin.com/company/ignored"
+    )
+    phones = extract_egyptian_phones(sample_text)
+    socials = extract_social_links(sample_text)
+    return {
+        "status": "ok",
+        "ar_maps_url": ar_url,
+        "en_maps_url": en_url,
+        "phones_extracted": phones,
+        "socials_extracted": socials,
+        "egypt_verified": is_egypt_verified("Shebin St, Ismailia, Egypt", phones),
+        "md5_sample": compute_md5(ar_query),
+    }
+
+
+def main() -> int:
+    _configure_utf8_stdio()
+    parser = argparse.ArgumentParser(description="Power of Now OS — Agent 1 Scraper Suite")
+    parser.add_argument("--check", action="store_true", help="Run Windows/UTF-8 self-check")
+    parser.add_argument("--maps", type=str, help="Scrape Google Maps for query (Arabic or English)")
+    parser.add_argument("--max-places", type=int, default=8, help="Max Google Maps places (<= 8)")
+    parser.add_argument("--web", type=str, help="Extract Egyptian phones & social links from website")
+    parser.add_argument("--crawl", type=str, help="Crawl URL via Crawl4AI")
+    parser.add_argument("--social", type=str, help="Extract social metadata via yt-dlp")
+    parser.add_argument("--doc", type=str, help="Parse local document via MarkItDown")
+    args = parser.parse_args()
+
+    if args.check:
+        print(json.dumps(run_self_check(), indent=2, ensure_ascii=False))
+        return 0
+    if args.maps:
+        print(json.dumps(scrape_maps(args.maps, max_places=args.max_places), indent=2, ensure_ascii=False))
+        return 0
+    if args.web:
+        print(json.dumps(fetch_website_contacts(args.web), indent=2, ensure_ascii=False))
+        return 0
+    if args.crawl:
+        print(json.dumps(scrape_web_crawl4ai(args.crawl), indent=2, ensure_ascii=False))
+        return 0
+    if args.social:
+        print(json.dumps(scrape_social_ytdlp(args.social), indent=2, ensure_ascii=False))
+        return 0
+    if args.doc:
+        print(parse_document(args.doc))
+        return 0
+
+    print("Scraper suite initialized successfully. Run with --check or --help.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

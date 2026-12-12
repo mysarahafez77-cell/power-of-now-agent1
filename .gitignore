@@ -1,0 +1,22 @@
+# Python virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment & local secrets
+.env
+.env.*
+*.key
+*.pem
+
+# Playwright / scraper caches & outputs
+.playwright/
+scratch/
+*.log
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Power of Now OS | مرصد الذكاء السوقي المباشر</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0A0E14;
+      --bg-surface: #121821;
+      --bg-elevated: #18202C;
+      --bg-hover: #1E2837;
+      --text-primary: #F2EFE9;
+      --text-secondary: #A6B0BE;
+      --text-muted: #707C8C;
+      --accent-brass: #D4A853;
+      --accent-brass-dim: rgba(212, 168, 83, 0.14);
+      --accent-teal: #2EC4B6;
+      --accent-teal-dim: rgba(46, 196, 182, 0.13);
+      --accent-amber: #E58F4B;
+      --accent-amber-dim: rgba(229, 143, 75, 0.14);
+      --accent-rose: #E06C75;
+      --accent-rose-dim: rgba(224, 108, 117, 0.13);
+      --border-hairline: rgba(242, 239, 233, 0.09);
+      --border-strong: rgba(242, 239, 233, 0.18);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-display: 'Cairo', system-ui, -apple-system, sans-serif;
+      --font-body: 'IBM Plex Sans Arabic', 'Cairo', system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      background-image: radial-gradient(circle at 85% 0%, rgba(212, 168, 83, 0.06), transparent 42%),
+                        radial-gradient(circle at 10% 15%, rgba(46, 196, 182, 0.05), transparent 36%);
+    }
+
+    a {
+      color: var(--accent-teal);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-brass);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px 24px 56px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-hairline);
+      margin-bottom: 24px;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-emblem {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(212, 168, 83, 0.22), rgba(46, 196, 182, 0.14));
+      border: 1px solid rgba(212, 168, 83, 0.38);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+    }
+
+    .brand-subtitle {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    .status-pill.live .status-dot {
+      background: var(--accent-teal);
+      box-shadow: 0 0 0 4px rgba(46, 196, 182, 0.18);
+    }
+    .status-pill.error .status-dot {
+      background: var(--accent-rose);
+      box-shadow: 0 0 0 4px rgba(224, 108, 117, 0.18);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--accent-brass);
+    }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    /* Alert Banner */
+    .alert-banner {
+      display: none;
+      margin-bottom: 20px;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      background: var(--accent-rose-dim);
+      border: 1px solid rgba(224, 108, 117, 0.35);
+      color: var(--text-primary);
+      font-size: 0.92rem;
+    }
+    .alert-banner.visible {
+      display: block;
+    }
+
+    /* Overview Grid: KPIs + Sector Matrix */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1.35fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .kpi-label {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .kpi-value {
+      font-family: var(--font-display);
+      font-size: 1.95rem;
+      font-weight: 800;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .kpi-value.brass { color: var(--accent-brass); }
+    .kpi-value.teal { color: var(--accent-teal); }
+
+    .kpi-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .panel-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Sector Bars */
+    .sector-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .sector-row {
+      display: grid;
+      grid-template-columns: minmax(150px, 1.3fr) 1.4fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.015);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .sector-row:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-hairline);
+    }
+    .sector-row.active {
+      background: var(--accent-brass-dim);
+      border-color: rgba(212, 168, 83, 0.35);
+    }
+
+    .sector-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .sector-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .bar-track {
+      height: 8px;
+      background: rgba(242, 239, 233, 0.07);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .bar-fill-social {
+      height: 100%;
+      background: var(--accent-teal);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .sector-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    /* Filter Workbench */
+    .workbench {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding: 14px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+    }
+
+    .sector-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+    .tab-btn.active {
+      background: var(--accent-brass);
+      color: #0A0E14;
+      border-color: var(--accent-brass);
+    }
+
+    .controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-input {
+      min-width: 240px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-canvas);
+      font-size: 0.88rem;
+      color: var(--text-primary);
+    }
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .select-input {
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-canvas);
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .toggle-gap-btn {
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-canvas);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .toggle-gap-btn.active {
+      background: var(--accent-amber-dim);
+      border-color: rgba(229, 143, 75, 0.45);
+      color: var(--accent-amber);
+    }
+
+    /* Main Workspace Grid: Brands + Honest Data Gaps */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(300px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+    }
+
+    th {
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 13px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 0.88rem;
+      vertical-align: top;
+    }
+
+    tbody tr {
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+    tbody tr:hover {
+      background: var(--bg-elevated);
+    }
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .brand-cell-title {
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+
+    .brand-cell-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .rating-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--accent-brass-dim);
+      color: var(--accent-brass);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .num-cell {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: var(--text-secondary);
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .chip.teal {
+      background: var(--accent-teal-dim);
+      color: var(--accent-teal);
+    }
+    .chip.amber {
+      background: var(--accent-amber-dim);
+      color: var(--accent-amber);
+    }
+    .chip.muted {
+      background: rgba(242, 239, 233, 0.06);
+      color: var(--text-muted);
+    }
+    .chip.rose {
+      background: var(--accent-rose-dim);
+      color: var(--accent-rose);
+    }
+
+    /* Data Gaps Panel */
+    .gaps-panel {
+      position: sticky;
+      top: 18px;
+    }
+
+    .gap-summary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .gap-stat-box {
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .gap-stat-label {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .gap-stat-num {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--accent-amber);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gap-items-scroll {
+      max-height: 430px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-left: 4px;
+    }
+
+    .gap-item {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(229, 143, 75, 0.06);
+      border: 1px solid rgba(229, 143, 75, 0.2);
+      cursor: pointer;
+    }
+    .gap-item:hover {
+      background: rgba(229, 143, 75, 0.11);
+    }
+
+    .gap-item-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .gap-item-desc {
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+    }
+
+    /* Drawer / Modal */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 12, 0.72);
+      display: none;
+      justify-content: flex-end;
+      z-index: 100;
+    }
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer {
+      width: min(560px, 100vw);
+      height: 100vh;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-strong);
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .drawer-title {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .close-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px 11px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .drawer-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .drawer-section h3 {
+      font-family: var(--font-display);
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--accent-brass);
+    }
+
+    .review-card {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-size: 0.85rem;
+      color: var(--text-primary);
+    }
+
+    .review-meta {
+      margin-top: 5px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 10px;
+    }
+
+    .empty-state {
+      padding: 36px 18px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 1080px) {
+      .overview-grid,
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .gaps-panel {
+        position: static;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .app-shell {
+        padding: 14px 14px 40px;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .sector-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .search-input {
+        width: 100%;
+        min-width: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#D4A853" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18" />
+            <path d="M7 14l4-4 4 3 5-6" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Power of Now OS — لوحة الذكاء السوقي</h1>
+          <p class="brand-subtitle">بيانات حية وموثقة من خرائط جوجل ومنصات التواصل ومكتبة إعلانات ميتا</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="connection-pill" class="status-pill" role="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="connection-text">جارٍ الاتصال بقاعدة البيانات...</span>
+        </div>
+        <button id="refresh-btn" class="btn" type="button">تحديث البيانات</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="alert-banner" role="alert"></div>
+
+    <section class="overview-grid" aria-label="ملخص المؤشرات والقطاعات">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">إجمالي العلامات التجارية</span>
+          <span id="kpi-brands" class="kpi-value">—</span>
+          <span id="kpi-sectors-sub" class="kpi-meta">موزعة على 5 قطاعات سوقية</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">متوسط تقييم خرائط جوجل</span>
+          <span id="kpi-rating" class="kpi-value brass">—</span>
+          <span id="kpi-reviews-sub" class="kpi-meta">— مراجعة موثقة</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">تغطية السوشيال ميديا</span>
+          <span id="kpi-social" class="kpi-value teal">—</span>
+          <span id="kpi-social-sub" class="kpi-meta">— سجل موثق (بدون أصفار وهمية)</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">إعلانات ميتا النشطة</span>
+          <span id="kpi-ads" class="kpi-value">—</span>
+          <span id="kpi-ads-sub" class="kpi-meta">من مكتبة إعلانات Meta فقط</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">توزيع القطاعات والتغطية الرقمية</h2>
+          <span class="panel-note">اضغط على أي قطاع لتصفية الجدول</span>
+        </div>
+        <div id="sector-matrix" class="sector-list"></div>
+      </div>
+    </section>
+
+    <section class="workbench" aria-label="أدوات البحث والتصفية">
+      <div id="sector-tabs" class="sector-tabs" role="tablist" aria-label="تصنيف القطاعات"></div>
+      <div class="controls-group">
+        <input id="search-input" class="search-input" type="search" placeholder="ابحث باسم البراند، الفئة، أو المراجعة..." aria-label="بحث في العلامات التجارية" />
+        <select id="sort-select" class="select-input" aria-label="ترتيب النتائج">
+          <option value="rating_desc">الأعلى تقييماً</option>
+          <option value="reviews_desc">الأكثر مراجعات</option>
+          <option value="followers_desc">الأكثر متابعين</option>
+          <option value="name_asc">الاسم (أبجدي)</option>
+        </select>
+        <button id="gaps-only-btn" class="toggle-gap-btn" type="button" aria-pressed="false">إظهار الفجوات فقط</button>
+      </div>
+    </section>
+
+    <main class="workspace-grid">
+      <section class="panel" aria-label="جدول العلامات التجارية">
+        <div class="panel-header">
+          <h2 class="panel-title">سجل العلامات التجارية الموثق</h2>
+          <span id="results-count" class="panel-note">0 علامة</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>العلامة التجارية والقطاع</th>
+                <th>التقييم</th>
+                <th>المراجعات</th>
+                <th>المنصات الموثقة</th>
+                <th>إعلانات Meta</th>
+                <th>الحالة البيانية</th>
+              </tr>
+            </thead>
+            <tbody id="brands-tbody">
+              <tr><td colspan="6" class="empty-state">جارٍ تحميل البيانات من Supabase...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="panel gaps-panel" aria-label="سجل الفجوات البيانية">
+        <div class="panel-header">
+          <h2 class="panel-title">الفجوات البيانية (شفافية كاملة)</h2>
+          <span class="panel-note">بدون أرقام افتراضية</span>
+        </div>
+        <div id="gaps-summary" class="gap-summary-list"></div>
+        <div id="gaps-list" class="gap-items-scroll"></div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="drawer-backdrop" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer">
+      <div class="drawer-head">
+        <div>
+          <h2 id="drawer-title" class="drawer-title">—</h2>
+          <p id="drawer-subtitle" class="brand-subtitle"></p>
+        </div>
+        <button id="drawer-close" class="close-btn" type="button">إغلاق</button>
+      </div>
+      <div id="drawer-body"></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://rgxpoeslvulyhrpztfwv.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJneHBvZXNsdnVseWhycHp0Znd2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MjQ3NzEsImV4cCI6MjExMjQwMDc3MX0.7zyyIWUvTfbv-QL104c7kMbFvqiCMYuKAd_mTpGT4Y0";
+
+    const SECTORS = [
+      { key: "all", label: "كل القطاعات" },
+      { key: "pizza", label: "البيتزا والمطاعم الإيطالية" },
+      { key: "cafes", label: "الكافيهات والقهوة المختصة" },
+      { key: "fast_food", label: "الوجبات السريعة والبرجر" },
+      { key: "clothing", label: "الملابس والأزياء" },
+      { key: "accessories", label: "الإكسسوارات والمجوهرات" }
+    ];
+
+    const state = {
+      records: [],
+      sector: "all",
+      search: "",
+      sort: "rating_desc",
+      gapsOnly: false,
+      selectedId: null
+    };
+
+    function classifySector(category) {
+      const c = (category || "").toLowerCase();
+      if (c.includes("pizza") || c.includes("pizzeria")) return "pizza";
+      if (c.includes("cafe") || c.includes("coffee")) return "cafes";
+      if (c.includes("burger") || c.includes("chicken") || c.includes("fast food")) return "fast_food";
+      if (c.includes("fashion") || c.includes("clothing") || c.includes("menswear") || c.includes("womenswear")) return "clothing";
+      if (c.includes("accessories") || c.includes("jewelry")) return "accessories";
+      return "other";
+    }
+
+    function sectorLabel(key) {
+      return (SECTORS.find(s => s.key === key) || { label: "أخرى" }).label;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatNumber(n) {
+      if (n === null || n === undefined || Number.isNaN(Number(n))) return "—";
+      return Number(n).toLocaleString("en-US");
+    }
+
+    function formatCompactFollowers(n) {
+      const val = Number(n);
+      if (!val || Number.isNaN(val)) return "0";
+      if (val >= 1_000_000) return (val / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
+      if (val >= 1_000) return (val / 1_000).toFixed(1).replace(/\.0$/, "") + "K";
+      return String(val);
+    }
+
+    async function fetchTable(table, select = "*") {
+      const url = `${SUPABASE_URL}/rest/v1/${table}?select=${encodeURIComponent(select)}`;
+      const res = await fetch(url, {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          Accept: "application/json"
+        }
+      });
+      if (!res.ok) {
+        const body = await res.text();
+        throw new Error(`فشل قراءة جدول ${table} (${res.status}): ${body}`);
+      }
+      return res.json();
+    }
+
+    function normalizeBrandRecords(brands, gmaps, socials, ads) {
+      const gmapByBrand = new Map();
+      for (const row of gmaps) {
+        if (!gmapByBrand.has(row.brand_id)) gmapByBrand.set(row.brand_id, row);
+      }
+
+      const socialsByBrand = new Map();
+      for (const row of socials) {
+        if (!socialsByBrand.has(row.brand_id)) socialsByBrand.set(row.brand_id, []);
+        socialsByBrand.get(row.brand_id).push(row);
+      }
+
+      const adsByBrand = new Map();
+      for (const row of ads) {
+        if (!adsByBrand.has(row.brand_id)) adsByBrand.set(row.brand_id, []);
+        adsByBrand.get(row.brand_id).push(row);
+      }
+
+      return brands.map(b => {
+        const gm = gmapByBrand.get(b.id) || null;
+        const sc = (socialsByBrand.get(b.id) || []).filter(s => Number(s.followers_count) > 0);
+        const adList = (adsByBrand.get(b.id) || []).filter(a => a.is_active !== false);
+        const totalFollowers = sc.reduce((acc, s) => acc + (Number(s.followers_count) || 0), 0);
+
+        const gaps = [];
+        if (!gm || gm.rating === null || gm.rating === undefined) {
+          gaps.push("لا توجد بيانات خرائط جوجل موثقة");
+        } else if ((Number(gm.reviews_count) || 0) <= 3) {
+          gaps.push(`عينة مراجعات محدودة (${gm.reviews_count || 0} مراجعات)`);
+        }
+        if (sc.length === 0) {
+          gaps.push("لا توجد حسابات تواصل اجتماعي موثقة");
+        }
+        if (adList.length === 0) {
+          gaps.push("0 إعلانات ممولة نشطة على Meta Ad Library");
+        }
+
+        return {
+          id: b.id,
+          brand_name: b.brand_name,
+          category: b.category || "غير مصنف",
+          sectorKey: classifySector(b.category),
+          last_updated: b.last_updated,
+          gmaps: gm,
+          rating: gm && gm.rating !== null ? Number(gm.rating) : null,
+          reviews_count: gm && gm.reviews_count !== null ? Number(gm.reviews_count) : 0,
+          recent_reviews: Array.isArray(gm?.recent_reviews) ? gm.recent_reviews : [],
+          socials: sc,
+          totalFollowers,
+          ads: adList,
+          gaps
+        };
+      });
+    }
+
+    function setConnectionStatus(status, text) {
+      const pill = document.getElementById("connection-pill");
+      const label = document.getElementById("connection-text");
+      pill.classList.remove("live", "error");
+      if (status) pill.classList.add(status);
+      label.textContent = text;
+    }
+
+    async function loadDashboardData() {
+      const refreshBtn = document.getElementById("refresh-btn");
+      const errBanner = document.getElementById("error-banner");
+      refreshBtn.disabled = true;
+      errBanner.classList.remove("visible");
+      setConnectionStatus("", "جارٍ مزامنة البيانات الحية...");
+
+      try {
+        const [brands, gmaps, socials, ads] = await Promise.all([
+          fetchTable("brands"),
+          fetchTable("google_maps_data"),
+          fetchTable("social_metrics"),
+          fetchTable("meta_ads")
+        ]);
+
+        state.records = normalizeBrandRecords(brands, gmaps, socials, ads);
+        const nowTime = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+        setConnectionStatus("live", `متصل مباشر بـ Supabase • آخر تحديث ${nowTime}`);
+        renderAll();
+      } catch (err) {
+        console.error(err);
+        setConnectionStatus("error", "تعذر الاتصال بـ Supabase");
+        errBanner.textContent = `حدث خطأ أثناء جلب البيانات الحية: ${err.message}. تأكد من اتصال الإنترنت أو سياسات القراءة (RLS) في Supabase.`;
+        errBanner.classList.add("visible");
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    }
+
+    function getFilteredRecords() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.records.filter(r => {
+        if (state.sector !== "all" && r.sectorKey !== state.sector) return false;
+        if (state.gapsOnly && r.socials.length > 0 && r.ads.length > 0 && r.reviews_count > 3) return false;
+        if (q) {
+          const revText = r.recent_reviews.map(item => typeof item === "string" ? item : (item?.text || "")).join(" ");
+          const hay = `${r.brand_name} ${r.category} ${r.gmaps?.branch_name || ""} ${revText}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        switch (state.sort) {
+          case "rating_desc":
+            return (b.rating ?? -1) - (a.rating ?? -1) || b.reviews_count - a.reviews_count;
+          case "reviews_desc":
+            return b.reviews_count - a.reviews_count || (b.rating ?? -1) - (a.rating ?? -1);
+          case "followers_desc":
+            return b.totalFollowers - a.totalFollowers || (b.rating ?? -1) - (a.rating ?? -1);
+          case "name_asc":
+            return a.brand_name.localeCompare(b.brand_name, "ar");
+          default:
+            return 0;
+        }
+      });
+
+      return filtered;
+    }
+
+    function renderKPIs() {
+      const totalBrands = state.records.length;
+      const rated = state.records.filter(r => r.rating !== null);
+      const avgRating = rated.length ? (rated.reduce((s, r) => s + r.rating, 0) / rated.length).toFixed(2) : "—";
+      const totalReviews = state.records.reduce((s, r) => s + r.reviews_count, 0);
+      const brandsWithSocial = state.records.filter(r => r.socials.length > 0).length;
+      const totalSocialRows = state.records.reduce((s, r) => s + r.socials.length, 0);
+      const totalAds = state.records.reduce((s, r) => s + r.ads.length, 0);
+      const brandsWithAds = state.records.filter(r => r.ads.length > 0).length;
+
+      document.getElementById("kpi-brands").textContent = formatNumber(totalBrands);
+      document.getElementById("kpi-rating").textContent = avgRating;
+      document.getElementById("kpi-reviews-sub").textContent = `${formatNumber(totalReviews)} مراجعة موثقة`;
+      const socialPct = totalBrands ? Math.round((brandsWithSocial / totalBrands) * 100) : 0;
+      document.getElementById("kpi-social").textContent = `${brandsWithSocial} / ${totalBrands} (${socialPct}%)`;
+      document.getElementById("kpi-social-sub").textContent = `${formatNumber(totalSocialRows)} حساباً موثقاً بمشاهدات/متابعين فعليين`;
+      document.getElementById("kpi-ads").textContent = formatNumber(totalAds);
+      document.getElementById("kpi-ads-sub").textContent = totalAds > 0
+        ? `${brandsWithAds} علامة تشغّل إعلانات نشطة`
+        : "لا توجد إعلانات نشطة مرصودة حالياً (فجوة شفافة)";
+    }
+
+    function renderSectorMatrix() {
+      const container = document.getElementById("sector-matrix");
+      const sectorStats = SECTORS.filter(s => s.key !== "all").map(sec => {
+        const items = state.records.filter(r => r.sectorKey === sec.key);
+        const rated = items.filter(r => r.rating !== null);
+        const avg = rated.length ? (rated.reduce((sum, r) => sum + r.rating, 0) / rated.length).toFixed(1) : "—";
+        const withSocial = items.filter(r => r.socials.length > 0).length;
+        const pct = items.length ? Math.round((withSocial / items.length) * 100) : 0;
+        return { ...sec, count: items.length, avg, withSocial, pct };
+      });
+
+      container.innerHTML = sectorStats.map(s => `
+        <div class="sector-row ${state.sector === s.key ? "active" : ""}" data-sector="${s.key}" role="button" tabindex="0">
+          <div>
+            <div class="sector-name">${escapeHtml(s.label)}</div>
+            <div class="sector-sub">${s.count} علامات • تغطية سوشيال ${s.withSocial}/${s.count}</div>
+          </div>
+          <div class="bar-track" title="نسبة التغطية الاجتماعية: ${s.pct}%">
+            <div class="bar-fill-social" style="width: ${s.pct}%"></div>
+          </div>
+          <div class="sector-stats">
+            <span class="rating-badge">★ ${s.avg}</span>
+            <span>${s.pct}%</span>
+          </div>
+        </div>
+      `).join("");
+
+      container.querySelectorAll(".sector-row").forEach(el => {
+        const handler = () => {
+          const key = el.dataset.sector;
+          state.sector = state.sector === key ? "all" : key;
+          renderAll();
+        };
+        el.addEventListener("click", handler);
+        el.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handler();
+          }
+        });
+      });
+    }
+
+    function renderTabs() {
+      const tabsEl = document.getElementById("sector-tabs");
+      tabsEl.innerHTML = SECTORS.map(s => {
+        const count = s.key === "all"
+          ? state.records.length
+          : state.records.filter(r => r.sectorKey === s.key).length;
+        const active = state.sector === s.key;
+        return `<button class="tab-btn ${active ? "active" : ""}" data-sector="${s.key}" role="tab" aria-selected="${active}">${escapeHtml(s.label)} (${count})</button>`;
+      }).join("");
+
+      tabsEl.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.sector = btn.dataset.sector;
+          renderAll();
+        });
+      });
+    }
+
+    function renderBrandsTable() {
+      const tbody = document.getElementById("brands-tbody");
+      const list = getFilteredRecords();
+      document.getElementById("results-count").textContent = `${list.length} علامة من أصل ${state.records.length}`;
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">لا توجد نتائج مطابقة لمعايير التصفية الحالية.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(r => {
+        const socialChips = r.socials.length
+          ? r.socials.map(s => `<span class="chip teal">${escapeHtml(s.platform)} · ${formatCompactFollowers(s.followers_count)}</span>`).join("")
+          : `<span class="chip amber">لا يوجد حساب موثق</span>`;
+
+        const adsChip = r.ads.length
+          ? `<span class="chip teal">${r.ads.length} إعلان نشط</span>`
+          : `<span class="chip muted">0 نشط</span>`;
+
+        const statusChip = r.socials.length === 0
+          ? `<span class="chip amber">فجوة سوشيال</span>`
+          : (r.reviews_count <= 3
+            ? `<span class="chip amber">مراجعات محدودة</span>`
+            : `<span class="chip teal">بيانات مكتملة</span>`);
+
+        return `
+          <tr data-brand-id="${escapeHtml(r.id)}">
+            <td>
+              <div class="brand-cell-title">${escapeHtml(r.brand_name)}</div>
+              <div class="brand-cell-sub">${escapeHtml(sectorLabel(r.sectorKey))} • ${escapeHtml(r.category)}</div>
+            </td>
+            <td><span class="rating-badge">★ ${r.rating !== null ? r.rating.toFixed(1) : "—"}</span></td>
+            <td class="num-cell">${formatNumber(r.reviews_count)}</td>
+            <td><div class="chip-list">${socialChips}</div></td>
+            <td>${adsChip}</td>
+            <td>${statusChip}</td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll("tr[data-brand-id]").forEach(row => {
+        row.addEventListener("click", () => openDrawer(row.dataset.brandId));
+      });
+    }
+
+    function renderDataGaps() {
+      const scoped = state.sector === "all"
+        ? state.records
+        : state.records.filter(r => r.sectorKey === state.sector);
+
+      const missingSocial = scoped.filter(r => r.socials.length === 0);
+      const zeroAds = scoped.filter(r => r.ads.length === 0);
+      const lowReviews = scoped.filter(r => r.reviews_count <= 3);
+
+      document.getElementById("gaps-summary").innerHTML = `
+        <div class="gap-stat-box">
+          <span class="gap-stat-label">علامات بدون حسابات تواصل موثقة</span>
+          <span class="gap-stat-num">${missingSocial.length} / ${scoped.length}</span>
+        </div>
+        <div class="gap-stat-box">
+          <span class="gap-stat-label">علامات بدون إعلانات Meta نشطة</span>
+          <span class="gap-stat-num">${zeroAds.length} / ${scoped.length}</span>
+        </div>
+        <div class="gap-stat-box">
+          <span class="gap-stat-label">علامات بعينة مراجعات &le; 3</span>
+          <span class="gap-stat-num">${lowReviews.length} / ${scoped.length}</span>
+        </div>
+      `;
+
+      const gapRecords = scoped.filter(r => r.socials.length === 0 || r.reviews_count <= 3 || r.ads.length === 0);
+      const listEl = document.getElementById("gaps-list");
+      if (!gapRecords.length) {
+        listEl.innerHTML = `<div class="empty-state">لا توجد فجوات مرصودة في هذا القطاع.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = gapRecords.map(r => `
+        <div class="gap-item" data-brand-id="${escapeHtml(r.id)}" role="button" tabindex="0">
+          <div class="gap-item-title">${escapeHtml(r.brand_name)}</div>
+          <div class="gap-item-desc">${r.gaps.map(g => escapeHtml(g)).join(" • ")}</div>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll(".gap-item").forEach(el => {
+        const handler = () => openDrawer(el.dataset.brandId);
+        el.addEventListener("click", handler);
+        el.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handler();
+          }
+        });
+      });
+    }
+
+    function openDrawer(brandId) {
+      const record = state.records.find(r => r.id === brandId);
+      if (!record) return;
+      state.selectedId = brandId;
+
+      document.getElementById("drawer-title").textContent = record.brand_name;
+      document.getElementById("drawer-subtitle").textContent = `${sectorLabel(record.sectorKey)} — ${record.category}`;
+
+      const reviewsHtml = record.recent_reviews.length
+        ? record.recent_reviews.map(item => {
+            if (typeof item === "string") {
+              return `<div class="review-card">${escapeHtml(item)}</div>`;
+            }
+            const text = item?.text || JSON.stringify(item);
+            const metaParts = [];
+            if (item?.rating) metaParts.push(`التقييم: ★ ${item.rating}`);
+            if (item?.date) metaParts.push(`التاريخ: ${item.date}`);
+            return `
+              <div class="review-card">
+                <div>${escapeHtml(text)}</div>
+                ${metaParts.length ? `<div class="review-meta">${metaParts.map(m => `<span>${escapeHtml(m)}</span>`).join("")}</div>` : ""}
+              </div>
+            `;
+          }).join("")
+        : `<p class="panel-note">لا توجد اقتباسات مراجعات مسجلة.</p>`;
+
+      const socialsHtml = record.socials.length
+        ? record.socials.map(s => {
+            const links = Array.isArray(s.top_posts)
+              ? s.top_posts.map(p => p?.url ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.url)}</a>` : "").filter(Boolean).join(" | ")
+              : "";
+            return `
+              <div class="review-card">
+                <strong>${escapeHtml(s.platform)}</strong> — ${formatNumber(s.followers_count)} متابع
+                ${links ? `<div class="review-meta">${links}</div>` : ""}
+              </div>
+            `;
+          }).join("")
+        : `<p class="panel-note">لا توجد حسابات موثقة في جدول social_metrics (لم يتم إدراج صفوف صفرية وهمية).</p>`;
+
+      const adsHtml = record.ads.length
+        ? record.ads.map(a => `
+            <div class="review-card">
+              <div><strong>${escapeHtml(a.headline || "إعلان نشط")}</strong></div>
+              <div>${escapeHtml(a.ad_text || "")}</div>
+              <div class="review-meta">
+                ${a.media_type ? `<span>النوع: ${escapeHtml(a.media_type)}</span>` : ""}
+                ${a.cta ? `<span>CTA: ${escapeHtml(a.cta)}</span>` : ""}
+              </div>
+            </div>
+          `).join("")
+        : `<p class="panel-note">لا توجد إعلانات مدفوعة نشطة مسجلة من Meta Ad Library.</p>`;
+
+      document.getElementById("drawer-body").innerHTML = `
+        <div class="drawer-section">
+          <h3>بيانات خرائط جوجل (Google Maps)</h3>
+          <p><strong>الفرع المسجل:</strong> ${escapeHtml(record.gmaps?.branch_name || "غير متوفر")}</p>
+          <p><strong>التقييم العام:</strong> ★ ${record.rating !== null ? record.rating.toFixed(1) : "—"} (${formatNumber(record.reviews_count)} مراجعة)</p>
+          ${reviewsHtml}
+        </div>
+        <div class="drawer-section">
+          <h3>التواجد الاجتماعي الموثق (Social Metrics)</h3>
+          ${socialsHtml}
+        </div>
+        <div class="drawer-section">
+          <h3>مكتبة إعلانات ميتا (Meta Ads)</h3>
+          ${adsHtml}
+        </div>
+        <div class="drawer-section">
+          <h3>الفجوات البيانية للعلامة (Data Gaps)</h3>
+          <p class="panel-note">${record.gaps.length ? record.gaps.map(g => escapeHtml(g)).join(" • ") : "لا توجد فجوات حرجة مسجلة."}</p>
+        </div>
+      `;
+
+      document.getElementById("drawer-backdrop").classList.add("open");
+    }
+
+    function closeDrawer() {
+      document.getElementById("drawer-backdrop").classList.remove("open");
+      state.selectedId = null;
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderSectorMatrix();
+      renderTabs();
+      renderBrandsTable();
+      renderDataGaps();
+    }
+
+    document.getElementById("refresh-btn").addEventListener("click", loadDashboardData);
+    document.getElementById("search-input").addEventListener("input", e => {
+      state.search = e.target.value;
+      renderBrandsTable();
+    });
+    document.getElementById("sort-select").addEventListener("change", e => {
+      state.sort = e.target.value;
+      renderBrandsTable();
+    });
+    document.getElementById("gaps-only-btn").addEventListener("click", e => {
+      state.gapsOnly = !state.gapsOnly;
+      e.currentTarget.classList.toggle("active", state.gapsOnly);
+      e.currentTarget.setAttribute("aria-pressed", String(state.gapsOnly));
+      renderBrandsTable();
+    });
+    document.getElementById("drawer-close").addEventListener("click", closeDrawer);
+    document.getElementById("drawer-backdrop").addEventListener("click", e => {
+      if (e.target.id === "drawer-backdrop") closeDrawer();
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeDrawer();
+    });
+
+    loadDashboardData();
+  </script>
+</body>
+</html>

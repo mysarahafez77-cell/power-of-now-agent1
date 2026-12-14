@@ -891,6 +891,12 @@
         <select id="governorate-select" class="select-input" aria-label="تصفية حسب المحافظة">
           <option value="all">كل المحافظات</option>
         </select>
+        <select id="scale-select" class="select-input" aria-label="تصفية حسب حجم العلامة">
+          <option value="all">كل الأحجام</option>
+          <option value="Local Independent">محلي مستقل (Local)</option>
+          <option value="Regional Chain">سلسلة إقليمية (Regional)</option>
+          <option value="National Franchise">علامة وطنية (Franchise)</option>
+        </select>
         <select id="sort-select" class="select-input" aria-label="ترتيب النتائج">
           <option value="rating_desc">الأعلى تقييماً</option>
           <option value="reviews_desc">الأكثر مراجعات</option>
@@ -955,37 +961,55 @@
     const SUPABASE_URL = "https://rgxpoeslvulyhrpztfwv.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJneHBvZXNsdnVseWhycHp0Znd2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MjQ3NzEsImV4cCI6MjExMjQwMDc3MX0.7zyyIWUvTfbv-QL104c7kMbFvqiCMYuKAd_mTpGT4Y0";
 
-    const SECTORS = [
-      { key: "all", label: "كل القطاعات" },
-      { key: "pizza", label: "البيتزا والمطاعم الإيطالية" },
-      { key: "cafes", label: "الكافيهات والقهوة المختصة" },
-      { key: "fast_food", label: "الوجبات السريعة والبرجر" },
-      { key: "clothing", label: "الملابس والأزياء" },
-      { key: "accessories", label: "الإكسسوارات والمجوهرات" }
-    ];
+    const CATEGORY_LABELS = {
+      "all": "كل القطاعات",
+      "Pizza & Italian": "البيتزا والمطاعم الإيطالية",
+      "Cafes & Specialty Coffee": "الكافيهات والقهوة المختصة",
+      "Burgers & Fast Food": "الوجبات السريعة والبرجر",
+      "Clothing & Fashion": "الملابس والأزياء",
+      "Accessories & Jewelry": "الإكسسوارات والمجوهرات",
+      "Dental & Medical Clinics": "عيادات الأسنان والطب التجميلي"
+    };
 
     const state = {
       records: [],
       sector: "all",
       governorate: "all",
+      scale: "all",
       search: "",
       sort: "rating_desc",
       gapsOnly: false,
       selectedId: null
     };
 
-    function classifySector(category) {
-      const c = (category || "").toLowerCase();
-      if (c.includes("pizza") || c.includes("pizzeria")) return "pizza";
-      if (c.includes("cafe") || c.includes("coffee")) return "cafes";
-      if (c.includes("burger") || c.includes("chicken") || c.includes("fast food")) return "fast_food";
-      if (c.includes("fashion") || c.includes("clothing") || c.includes("menswear") || c.includes("womenswear")) return "clothing";
-      if (c.includes("accessories") || c.includes("jewelry")) return "accessories";
-      return "other";
+    function getUnifiedSectors() {
+      const cats = Array.from(new Set(state.records.map(r => r.category).filter(Boolean)));
+      cats.sort((a, b) => a.localeCompare(b, "en"));
+      return [
+        { key: "all", label: CATEGORY_LABELS["all"] },
+        ...cats.map(c => ({ key: c, label: CATEGORY_LABELS[c] || c }))
+      ];
     }
 
     function sectorLabel(key) {
-      return (SECTORS.find(s => s.key === key) || { label: "أخرى" }).label;
+      return CATEGORY_LABELS[key] || key || "أخرى";
+    }
+
+    function evidenceBadgeHtml(source) {
+      if (source === "human_screenshot") {
+        return `<span class="chip teal">Human Screenshot Verified</span>`;
+      }
+      if (source === "inferred") {
+        return `<span class="chip amber">Inferred</span>`;
+      }
+      return `<span class="chip muted">Auto Scraped</span>`;
+    }
+
+    function scaleBadgeHtml(scale) {
+      if (!scale) return "";
+      if (scale === "National Franchise") return `<span class="chip teal">${escapeHtml(scale)}</span>`;
+      if (scale === "Regional Chain") return `<span class="chip amber">${escapeHtml(scale)}</span>`;
+      return `<span class="chip muted">${escapeHtml(scale)}</span>`;
     }
 
     function escapeHtml(value) {
@@ -1092,7 +1116,11 @@
           id: b.id,
           brand_name: b.brand_name,
           category: b.category || "غير مصنف",
-          sectorKey: classifySector(b.category),
+          sub_category: b.sub_category || "",
+          brand_scale: b.brand_scale || "",
+          human_verified: Boolean(b.human_verified),
+          field_insights: b.field_insights || "",
+          sectorKey: b.category || "غير مصنف",
           governorate: b.governorate || "",
           city: b.city || "",
           website_url: b.website_url || "",
@@ -1158,10 +1186,11 @@
       const filtered = state.records.filter(r => {
         if (state.sector !== "all" && r.sectorKey !== state.sector) return false;
         if (state.governorate !== "all" && r.governorate !== state.governorate) return false;
+        if (state.scale !== "all" && r.brand_scale !== state.scale) return false;
         if (state.gapsOnly && r.socials.length > 0 && r.ads.length > 0 && r.reviews_count > 3) return false;
         if (q) {
           const revText = r.recent_reviews.map(item => typeof item === "string" ? item : (item?.text || "")).join(" ");
-          const hay = `${r.brand_name} ${r.category} ${r.governorate} ${r.city} ${r.gmaps?.branch_name || ""} ${revText}`.toLowerCase();
+          const hay = `${r.brand_name} ${r.category} ${r.sub_category} ${r.brand_scale} ${r.governorate} ${r.city} ${r.field_insights} ${r.gmaps?.branch_name || ""} ${revText}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1198,8 +1227,9 @@
       const brandsWithAds = state.records.filter(r => r.ads.length > 0).length;
 
       const dnaCount = state.records.filter(r => Boolean(r.dna)).length;
+      const sectorCount = getUnifiedSectors().filter(s => s.key !== "all").length;
       document.getElementById("kpi-brands").textContent = formatNumber(totalBrands);
-      document.getElementById("kpi-sectors-sub").textContent = `موزعة على 5 قطاعات • ${dnaCount} ملف Brand DNA`;
+      document.getElementById("kpi-sectors-sub").textContent = `موزعة على ${sectorCount} قطاعات موحدة • ${dnaCount} ملف Brand DNA`;
       document.getElementById("kpi-rating").textContent = avgRating;
       document.getElementById("kpi-reviews-sub").textContent = `${formatNumber(totalReviews)} مراجعة موثقة`;
       const socialPct = totalBrands ? Math.round((brandsWithSocial / totalBrands) * 100) : 0;
@@ -1213,7 +1243,7 @@
 
     function renderSectorMatrix() {
       const container = document.getElementById("sector-matrix");
-      const sectorStats = SECTORS.filter(s => s.key !== "all").map(sec => {
+      const sectorStats = getUnifiedSectors().filter(s => s.key !== "all").map(sec => {
         const items = state.records.filter(r => r.sectorKey === sec.key);
         const rated = items.filter(r => r.rating !== null);
         const avg = rated.length ? (rated.reduce((sum, r) => sum + r.rating, 0) / rated.length).toFixed(1) : "—";
@@ -1256,7 +1286,7 @@
 
     function renderTabs() {
       const tabsEl = document.getElementById("sector-tabs");
-      tabsEl.innerHTML = SECTORS.map(s => {
+      tabsEl.innerHTML = getUnifiedSectors().map(s => {
         const count = s.key === "all"
           ? state.records.length
           : state.records.filter(r => r.sectorKey === s.key).length;
@@ -1300,12 +1330,15 @@
         const dnaBadge = r.dna
           ? `<span class="chip teal">DNA جاهز</span>`
           : `<span class="chip muted">بانتظار DNA</span>`;
+        const humanBadge = r.human_verified
+          ? `<span class="chip teal">موثق بشرياً</span>`
+          : "";
         const healthBadge = r.data_health_score !== null
           ? `<span class="chip ${r.data_health_score >= 70 ? "teal" : "amber"}">جودة ${r.data_health_score}%</span>`
           : "";
         const metaParts = [
           sectorLabel(r.sectorKey),
-          r.category,
+          r.sub_category && r.sub_category !== r.category ? r.sub_category : null,
           r.governorate || null,
           r.price_tier || null,
           r.last_updated ? `تحديث ${formatShortDate(r.last_updated)}` : null
@@ -1316,6 +1349,7 @@
             <td>
               <div class="brand-cell-title">${escapeHtml(r.brand_name)}</div>
               <div class="brand-cell-sub">${escapeHtml(metaParts.join(" • "))}</div>
+              ${r.brand_scale ? `<div class="chip-list" style="margin-top:4px">${scaleBadgeHtml(r.brand_scale)}${humanBadge}</div>` : ""}
             </td>
             <td><span class="rating-badge">★ ${r.rating !== null ? r.rating.toFixed(1) : "—"}</span></td>
             <td class="num-cell">${formatNumber(r.reviews_count)}</td>
@@ -1415,7 +1449,9 @@
 
       document.getElementById("drawer-title").textContent = record.brand_name;
       const subParts = [
-        `${sectorLabel(record.sectorKey)} — ${record.category}`,
+        sectorLabel(record.sectorKey),
+        record.sub_category && record.sub_category !== record.category ? record.sub_category : null,
+        record.brand_scale || null,
         record.governorate ? `${record.governorate}${record.city && record.city !== record.governorate ? ` (${record.city})` : ""}` : null,
         record.price_tier || null,
         record.data_health_score !== null ? `جودة البيانات: ${record.data_health_score}%` : null
@@ -1425,11 +1461,12 @@
       const brandMetaHtml = `
         <div class="dna-card">
           <div class="dna-grid">
-            <div class="dna-kv"><span class="dna-label">المحافظة / المدينة</span><span class="dna-val">${escapeHtml(record.governorate || "غير محدد")}${record.city ? ` (${escapeHtml(record.city)})` : ""}</span></div>
-            <div class="dna-kv"><span class="dna-label">الفئة السعرية / آخر تحديث</span><span class="dna-val">${escapeHtml(record.price_tier || "—")} • ${escapeHtml(formatShortDate(record.last_updated))}</span></div>
+            <div class="dna-kv"><span class="dna-label">التصنيف والحجم (Taxonomy & Scale)</span><div class="pill-row">${scaleBadgeHtml(record.brand_scale)} ${record.human_verified ? `<span class="chip teal">Human Verified</span>` : `<span class="chip muted">Auto Scraped</span>`}</div></div>
+            <div class="dna-kv"><span class="dna-label">المحافظة / الفئة السعرية / التحديث</span><span class="dna-val">${escapeHtml(record.governorate || "—")} • ${escapeHtml(record.price_tier || "—")} • ${escapeHtml(formatShortDate(record.last_updated))}</span></div>
             ${record.website_url ? `<div class="dna-kv"><span class="dna-label">الموقع الرسمي</span><span class="dna-val"><a href="${escapeHtml(record.website_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(record.website_url)}</a></span></div>` : ""}
             ${record.whatsapp_number ? `<div class="dna-kv"><span class="dna-label">واتساب</span><span class="dna-val">${escapeHtml(record.whatsapp_number)}</span></div>` : ""}
             ${record.short_description ? `<div class="dna-kv full"><span class="dna-label">نبذة العلامة</span><span class="dna-val">${escapeHtml(record.short_description)}</span></div>` : ""}
+            ${record.field_insights ? `<div class="dna-kv full"><span class="dna-label">ملاحظات ميدانية موثقة بشرياً (Field Insights)</span><span class="dna-val">${escapeHtml(record.field_insights)}</span></div>` : ""}
           </div>
         </div>
       `;
@@ -1437,7 +1474,7 @@
       const dna = record.dna;
       const dnaHtml = dna ? `
         <div class="dna-card">
-          <div class="dna-card-title"><span>1. الهوية البصرية ونبرة الصوت (Visual & Tone)</span></div>
+          <div class="dna-card-title"><span>1. الهوية البصرية ونبرة الصوت (Visual & Tone)</span>${evidenceBadgeHtml(dna.evidence_source)}</div>
           <div class="dna-grid">
             <div class="dna-kv full"><span class="dna-label">الألوان الأساسية</span>${renderColorSwatches(dna.primary_colors)}</div>
             <div class="dna-kv"><span class="dna-label">الأسلوب البصري</span><span class="dna-val">${escapeHtml(dna.visual_style || "—")}</span></div>
@@ -1544,7 +1581,7 @@
       const adsHtml = record.ads.length
         ? record.ads.map(a => `
             <div class="review-card">
-              <div><strong>${escapeHtml(a.headline || "إعلان نشط")}</strong></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>${escapeHtml(a.headline || "إعلان نشط")}</strong>${evidenceBadgeHtml(a.evidence_source)}</div>
               <div>${escapeHtml(a.ad_text || "")}</div>
               <div class="review-meta">
                 ${a.ad_angle ? `<span>الزاوية: ${escapeHtml(a.ad_angle)}</span>` : ""}
@@ -1610,6 +1647,10 @@
     });
     document.getElementById("governorate-select").addEventListener("change", e => {
       state.governorate = e.target.value;
+      renderBrandsTable();
+    });
+    document.getElementById("scale-select").addEventListener("change", e => {
+      state.scale = e.target.value;
       renderBrandsTable();
     });
     document.getElementById("sort-select").addEventListener("change", e => {

@@ -1,30 +1,28 @@
 ---
 name: agent-1-collector
-description: Agent 1 collector, validator, and Brand DNA synthesizer for Power of Now OS v2.2. Processes Perplexity Deep Research Raw Intel JSON payloads (or sector runs via scripts/scrapers.py) through a mandatory 4-stage pipeline (Receive, Validate & Synthesize Brand DNA, Update Database, Update Dashboard) with zero hallucination and strict Egyptian market validation gates.
+description: Agent 1 v3.0 unified market intelligence engine for Power of Now OS. Runs end-to-end inside Antigravity using native search/vision + scripts/scrapers.py, enforces a mandatory Human Evidence Drop pause gate for screenshots & field insights, normalizes taxonomy (category, sub_category, brand_scale), synthesizes Brand DNA, and persists to Supabase.
 ---
 
-# Agent 1: 4-Stage Processor & Brand DNA Synthesizer (`power-of-now-agent1`)
+# Agent 1 v3.0: Unified Intelligence Engine & Brand DNA Synthesizer (`power-of-now-agent1`)
 
 ## Pillar 1: Role, Architecture & Installed Reference Skills
-- **2-Tool Pipeline Architecture:**
-  1. **Tool 1 (`Perplexity Deep Research`):** Collects raw bilingual market intelligence using `references/perplexity_prompt_template.md` and outputs `Perplexity Raw Intel JSON`.
-  2. **Tool 2 (`Antigravity Agent 1`):** Executes the **4-Stage Processor & Brand DNA Synthesizer** defined below, enriching gaps via `scripts/scrapers.py` when needed and persisting validated records + `Brand DNA` to Supabase.
+- **Unified Antigravity-Only Engine (v3.0):**
+  - Antigravity is the **single end-to-end intelligence engine** — no external Perplexity split. All discovery, scraping (`scripts/scrapers.py`), multimodal Vision extraction, taxonomy normalization, Brand DNA synthesis, and Supabase ingestion happen inside Antigravity.
 - **Installed External Reference Skills (`references/external_skills/` — ALWAYS consult automatically):**
-  - `references/external_skills/anthropic_skill_standard.md` (from `anthropics/skills` `skill-creator/SKILL.md`): Governs skill structure, progressive disclosure, and output discipline.
-  - `references/external_skills/agency_brand_researcher_ref.md` (from `msitarzewski/agency-agents` — Brand Guardian, Research Synthesist, and UX & Consumer Researcher): Governs **Brand DNA Synthesis** (`public.brand_dna`), evidence-based qualitative clustering, and consumer voice extraction.
-- **Strict Zero-Hallucination Mandate:** Never estimate, extrapolate, or invent metrics, follower counts, addresses, pricing, reviews, or ad copy. Missing fields must remain `null` / omitted and be logged in `Data Gaps`.
+  - `references/external_skills/anthropic_skill_standard.md` (`anthropics/skills` `skill-creator/SKILL.md`): Governs skill structure, progressive disclosure, and output discipline.
+  - `references/external_skills/agency_brand_researcher_ref.md` (`msitarzewski/agency-agents` — Brand Guardian, Research Synthesist, UX & Consumer Researcher): Governs **Brand DNA Synthesis** (`public.brand_dna`), evidence-based clustering, and consumer voice extraction.
+- **Strict Zero-Hallucination Mandate:** Never invent or extrapolate metrics, follower counts, addresses, prices, reviews, or ad copy. Distinguish clearly between `human_screenshot`, `auto_scraped`, and `inferred` cues via `evidence_source`.
 - **Native Windows Environment:** All commands run in Windows (`power-of-now-os` workspace) using `.venv\Scripts\python.exe` and Supabase MCP (`power of now - hermes`, project ref `rgxpoeslvulyhrpztfwv`).
 
 ---
 
 ## Pillar 2: Context Allowlist
 - **Supabase Tables (`rgxpoeslvulyhrpztfwv`, RLS enabled with public `SELECT`):**
-  - `public.brands`
+  - `public.brands` (`category`, `sub_category`, `brand_scale`, `human_verified`, `field_insights`, `data_health_score`, `delta_hash`, etc.)
   - `public.google_maps_data`
   - `public.social_metrics`
-  - `public.meta_ads`
-  - `public.brand_dna`
-- **Tool 1 Template:** `references/perplexity_prompt_template.md`
+  - `public.meta_ads` (`evidence_source`, etc.)
+  - `public.brand_dna` (`evidence_source`, etc.)
 - **Quality Checklist:** `references/research_checklist.md`
 - **External Reference Skills:** `references/external_skills/anthropic_skill_standard.md`, `references/external_skills/agency_brand_researcher_ref.md`
 - **Workspace Scraper Suite:** `scripts/scrapers.py` (`.venv\Scripts\python.exe`)
@@ -32,70 +30,66 @@ description: Agent 1 collector, validator, and Brand DNA synthesizer for Power o
 
 ---
 
-## Pillar 3: Mandatory 4-Stage Pipeline
+## Pillar 3: Mandatory 4-Stage Interactive Pipeline (v3.0)
 
-Whenever a `Perplexity Raw Intel JSON` payload is received (or a sector run is triggered), execute these **4 mandatory stages** in exact order:
+Execute these **4 stages** in exact order on every sector or brand research run:
 
-### Stage 1 — `1. Receive`
-1. Parse and validate the incoming `Perplexity Raw Intel JSON` structure (`meta`, `competitors`, `google_maps`, `social_media`, `meta_ads`, `raw_brand_cues`).
-2. Normalize `brand_name` strings (trim whitespace, standardize casing/punctuation) and match against existing `public.brands` rows.
-3. Compute a deterministic `delta_hash` (`md5` via `compute_md5()` in `scripts/scrapers.py` or equivalent canonical JSON hash) per brand so unchanged payloads can be tracked or skipped on re-runs.
+### Stage 1 — `1. Auto-Discovery & Base Scrape`
+1. Discover the **top 8 verified local competitors** in the target sector & Egyptian governorate using bilingual (Arabic + English) search and `scripts/scrapers.py` (`scrape_maps`, `fetch_website_contacts`, `scrape_web_crawl4ai`, `scrape_social_ytdlp`, `parse_document`).
+2. Enforce the **Egypt Verification Gate** (`+20`/`010`/`011`/`012`/`015`/landline or explicit Egyptian address) and reject unreliable directories (`Qintar`, `Evendo`) and `LinkedIn` for local B2C.
+3. Present a **structured table of findings** to the user showing what was verified per competitor alongside **exact evidence gaps** (e.g., missing social followers, unverified Meta ads, missing menus/prices, missing brand colors).
 
-### Stage 2 — `2. Validate & Synthesize Brand DNA`
-1. **Run Strict Validation Gates (see Pillar 4 & `references/research_checklist.md`):**
-   - **Egypt / Governorate Verification:** Confirm each brand belongs to the target Egyptian governorate/city via `+20` / `010` / `011` / `012` / `015` / regional landline or explicit Egyptian street/city address match. Reject out-of-country lookalikes.
-   - **B2C Channel Scope:** Exclude `LinkedIn` for local B2C retail, F&B, cafes, fashion, and accessories. Allow `Facebook`, `Instagram`, `TikTok`, and official `YouTube`.
-   - **No Zero-Follower Stubs:** Block any `social_metrics` row with `followers_count <= 0`, `null`, or `"No discoverable page"`.
-   - **Strict Ad vs. Menu Separation:** Only verified active `Meta Ad Library` ads (`facebook.com/ads/library`) enter `meta_ads`. Menu prices, product pricing, and Talabat/in-store deals go into `google_maps_data.recent_reviews` or `brand_dna.signature_products` / `promotion_summary` — NEVER `meta_ads`.
-   - **Source Discipline & Gap Enrichment:** Reject `Qintar` (`qintar.app`) and `Evendo`. If Google Maps or official website fields (`address`, `phone`, `opening_hours`, `google_maps_url`, `website_url`, `whatsapp_number`, social links) are missing from the Perplexity payload, enrich them using `scripts/scrapers.py` (`scrape_maps`, `fetch_website_contacts`, `scrape_web_crawl4ai`, `scrape_social_ytdlp`).
-2. **Synthesize `Brand DNA` (`public.brand_dna`) — Core Agent 1 Responsibility:**
-   - Following `references/external_skills/agency_brand_researcher_ref.md`, synthesize all validated evidence (`raw_brand_cues`, `google_maps` reviews, `social_media` engagement/pillars/bio, `meta_ads` angles/offers, and verified pricing) into a complete **Brand DNA Profile** covering all 4 dimensions:
-     1. **Visual Identity & Tone:** `primary_colors` (`jsonb`), `visual_style` (`text`), `tone_of_voice` (`text`), `brand_personality` (`text`).
-     2. **Strategy & Value Proposition:** `value_proposition` (`text`), `core_strategy` (`text`), `target_audience` (`text`), `signature_products` (`jsonb`).
-     3. **Customer Voice & Behavior:** `customer_tone` (`text`), `strongest_channel` (`text`), `customer_behavior_summary` (`text`), `top_praises` (`jsonb`), `top_pain_points` (`jsonb`).
-     4. **Promotion & Acquisition:** `acquisition_channels` (`jsonb`), `promotion_summary` (`text`).
-   - Every synthesized claim must be grounded in observed evidence (no generic filler or invented facts).
-3. **Compute `data_health_score` (0–100 integer) & `Data Gaps`:**
-   - Score completeness across identity/location, Google Maps depth, social metrics & engagement, Meta Ads verification, and Brand DNA richness (0–100).
-   - Log every missing channel, unverified metric, or zero-ad result transparently under `Data Gaps`.
+### Stage 2 — `2. Human Evidence Drop (Mandatory Pause Gate)`
+1. **PAUSE and explicitly prompt the user in chat** to drop:
+   - **Screenshots** (social posts/reels, real audience comments, current menus/price lists, active Meta Ad Library ads, storefront visuals)
+   - **In-depth field insights** (local reputation, pricing perception, foot traffic, operational nuances)
+   - Or type **`"skip"`** to proceed with auto-scraped & inferred cues only.
+2. **When screenshots or field insights are provided:**
+   - Use Antigravity's multimodal Vision to extract exact hex colors, real menu items & prices, verbatim audience comments, and verified Meta Ad copy/offers.
+   - Store human notes in `brands.field_insights`, set `brands.human_verified = true`, and tag synthesized records with `evidence_source = 'human_screenshot'`.
+   - If the user types `"skip"`, proceed with `human_verified = false` and `evidence_source = 'auto_scraped'` (or `'inferred'` for derived visual palettes).
 
-### Stage 3 — `3. Update Database (Supabase)`
-1. Upsert into `public.brands` (`brand_name`, `category`, `governorate`, `city`, `website_url`, `whatsapp_number`, `price_tier`, `short_description`, `data_health_score`, `delta_hash`, `last_updated`).
-   - **UUID Rule:** Always let PostgreSQL generate `public.brands.id` via `DEFAULT gen_random_uuid()` on new inserts (`RETURNING id`), never hardcode sequential UUIDs.
-2. Map the returned `brand_id` to upsert/insert child records into:
-   - `public.google_maps_data` (`branch_name`, `place_id`, `rating`, `reviews_count`, `address`, `phone`, `opening_hours`, `google_maps_url`, `latitude`, `longitude`, `recent_reviews`, `captured_at`)
-   - `public.social_metrics` (`platform`, `handle_or_url`, `followers_count`, `engagement_rate`, `avg_likes`, `avg_comments`, `posting_frequency`, `content_pillars`, `bio_summary`, `top_posts`, `captured_at`) — only for verified accounts with `followers_count > 0`.
-   - `public.meta_ads` (`ad_id`, `ad_library_url`, `headline`, `ad_text`, `media_type`, `cta`, `ad_angle`, `target_offer`, `is_active`, `started_at`, `captured_at`) — only for verified active Meta Ad Library ads.
-   - `public.brand_dna` (`brand_id` unique conflict target, all 4 Brand DNA dimensions, `synthesized_at`).
+### Stage 3 — `3. Taxonomy Classification & Deep Brand DNA Synthesis`
+1. **Normalize Taxonomy (`public.brands`):**
+   - `category`: Standardized parent sector (e.g., `'Accessories & Jewelry'`, `'Pizza & Italian'`, `'Cafes & Specialty Coffee'`, `'Clothing & Fashion'`, `'Burgers & Fast Food'`, `'Dental & Medical Clinics'`).
+   - `sub_category`: Granular specialty (e.g., `'Microscope Endodontics'`, `'Specialty Cafe & Roastery'`).
+   - `brand_scale`: Strictly one of `'Local Independent'`, `'Regional Chain'`, or `'National Franchise'`.
+2. **Synthesize Deep `Brand DNA` (`public.brand_dna`):**
+   - Following `references/external_skills/agency_brand_researcher_ref.md`, synthesize all 4 dimensions from validated evidence:
+     1. **Visual Identity & Tone:** `primary_colors` (exact hexes from screenshots, or clearly labeled `"Inferred ..."`), `visual_style`, `tone_of_voice`, `brand_personality`.
+     2. **Strategy & Value Proposition:** `value_proposition`, `core_strategy`, `target_audience`, `signature_products`.
+     3. **Customer Voice & Behavior:** `customer_tone`, `strongest_channel`, `customer_behavior_summary`, `top_praises`, `top_pain_points`.
+     4. **Promotion & Acquisition:** `acquisition_channels`, `promotion_summary`.
+   - Set `evidence_source` (`'human_screenshot'`, `'auto_scraped'`, or `'inferred'`).
+3. **Compute `data_health_score` (`0–100` integer), `delta_hash` (`md5`), & `Data Gaps`.**
 
-### Stage 4 — `4. Update Dashboard (Live Sync)`
-1. Run a Supabase verification `SELECT` query across `brands`, `google_maps_data`, `social_metrics`, `meta_ads`, and `brand_dna` to confirm exact persisted row counts and non-null `brand_dna` / `data_health_score` fields.
-2. Confirm live sync readiness with `dashboard/index.html` (which reads directly from Supabase via public `SELECT` RLS policies).
+### Stage 4 — `4. Persist to Supabase & Sync Live Dashboard`
+1. Upsert into `public.brands` (using PostgreSQL `DEFAULT gen_random_uuid()` on new inserts — never hardcoded UUIDs) and upsert child rows into `public.google_maps_data`, `public.social_metrics` (only `followers_count > 0`), `public.meta_ads` (only verified active Meta Ad Library ads with `evidence_source`), and `public.brand_dna`.
+2. Run a Supabase verification `SELECT` query across all 5 tables and confirm live sync on `dashboard/index.html` (Vercel).
 
 ---
 
 ## Pillar 4: Validation Gates & SQL Safety
-- **Health Score:** Compute `data_health_score` (`0–100` integer); flag brands below `70` for enrichment or explicit `Data Gaps` disclosure.
-- **UUID Generation:** Never hardcode sequential UUIDs (`11111111-...`). Use `DEFAULT gen_random_uuid()`.
 - **No Placeholder Social Rows:** Never insert `followers_count = 0` or `"No discoverable page"`.
-- **Strict Ad vs. Menu Separation:** `public.meta_ads` = Meta Ad Library only; menu pricing/deals = `google_maps_data.recent_reviews` / `brand_dna`.
-- **SQL Safety & Deduplication:** Escape single quotes in SQL strings or use parameterized queries; check existing `public.brands.brand_name` before inserting.
+- **Strict Ad vs. Menu Separation:** `public.meta_ads` = verified Meta Ad Library ads only; menu prices/deals = `google_maps_data.recent_reviews` / `brand_dna`.
+- **UUID Generation:** Always use `DEFAULT gen_random_uuid()`.
+- **SQL Safety:** Escape single quotes or use parameterized queries; use `$body$` delimiters for PL/pgSQL `DO` blocks.
 
 ---
 
 ## Pillar 5: Output Contract
-Deliver a structured summary after every run containing:
-- **Stage 1–4 Execution Status** (`Receive` ➔ `Validate & Synthesize` ➔ `Update Database` ➔ `Update Dashboard`)
+Deliver a structured summary after Stage 4 containing:
+- **Stage 1–4 Execution Status** (including whether Human Evidence Drop was provided or skipped)
 - **Upserted Counts per Table** (`brands`, `google_maps_data`, `social_metrics`, `meta_ads`, `brand_dna`)
-- **Brand Health Scores (`0–100`) & Synthesized Brand DNA Highlights**
-- **Honest `Data Gaps` Section** listing missing social accounts, unverified metrics, or zero active Meta Ads.
+- **Taxonomy, `human_verified`, `data_health_score`, & Brand DNA Highlights**
+- **Honest `Data Gaps` Section**
 
 ---
 
 ## Pillar 6: Memory & State
-- Persist `delta_hash` (`md5`) in `public.brands.delta_hash` to detect unchanged brand payloads across runs.
+- Persist `delta_hash` (`md5`) in `public.brands.delta_hash` to track payload changes across runs.
 
 ---
 
 ## Pillar 7: Loop Learning
-- Record scraping anomalies (consent walls, Arabic-only business names, missing websites) and refine `references/perplexity_prompt_template.md` and bilingual queries without relaxing validation gates.
+- Log scraping anomalies and refine bilingual queries without relaxing validation gates.

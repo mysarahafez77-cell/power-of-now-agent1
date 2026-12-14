@@ -1,43 +1,31 @@
-# Zero-Hallucination Market Intelligence & Brand DNA Checklist (v2.2)
+# Zero-Hallucination Market Intelligence & Brand DNA Checklist (v3.0)
 
-Enforce this checklist during **Stage 2 (`Validate & Synthesize Brand DNA`)** before any Supabase ingestion:
+Enforce this checklist across **Stages 1–4** of Agent 1 v3.0:
 
-## 1. Perplexity Raw Intel JSON & Delta Hashing (Stage 1)
-- Confirm incoming JSON includes `meta`, `competitors`, `google_maps`, `social_media`, `meta_ads`, and `raw_brand_cues`.
-- Normalize `brand_name` (trim whitespace, match existing `public.brands` records).
-- Compute deterministic `delta_hash` (`md5`) and store it in `public.brands.delta_hash`.
+## 1. Stage 1: Auto-Discovery, Egypt Gate & Base Scrape
+- Search both Arabic and English brand/sector keywords for the target Egyptian governorate.
+- **Egypt Verification Gate:** Confirm `+20` / `010` / `011` / `012` / `015` / regional landline or explicit Egyptian address. Reject out-of-country lookalikes.
+- **Source Discipline:** Use `scripts/scrapers.py` (Google Maps, Crawl4AI, yt-dlp, MarkItDown) and official brand pages. Reject `Qintar` (`qintar.app`) and `Evendo`, and exclude `LinkedIn` for local B2C sectors.
+- Present findings + explicit evidence gaps before pausing for Stage 2.
 
-## 2. Egypt Identity & Exact Location
-- Verify both Arabic and English brand variants for local Egyptian SMEs.
-- **Egypt Verification Gate:** Confirm at least one of:
-  - Egyptian phone number (`+20`, `010`, `011`, `012`, `015`, or regional landline such as `064` for Ismailia / `02` for Cairo).
-  - Explicit Egyptian street, district, city, and `governorate` match on Google Maps or official brand site.
-- Populate `brands` metadata when verified: `governorate`, `city`, `website_url`, `whatsapp_number`, `price_tier`, `short_description`.
-- **Source Discipline:** Use Perplexity primary sources and `scripts/scrapers.py` (Google Maps, Crawl4AI, yt-dlp, MarkItDown). Reject unreliable directories (`Qintar`, `Evendo`).
+## 2. Stage 2: Human Evidence Drop (Mandatory Pause Gate)
+- Pause and prompt the user for **screenshots** (posts, comments, menus/prices, Meta ads) and **field insights** (or `"skip"`).
+- When provided:
+  - Extract exact hex colors, real menu prices, verbatim audience comments, and ad copy/offers via Vision.
+  - Set `brands.human_verified = true`, save insights to `brands.field_insights`, and set `evidence_source = 'human_screenshot'` on `brand_dna` / `meta_ads`.
+- When skipped:
+  - Keep `brands.human_verified = false` and set `evidence_source = 'auto_scraped'` (or `'inferred'` where visual palettes are inferred).
 
-## 3. Google Maps Depth & Verbatim Customer Quotes
-- Capture `branch_name`, `place_id`, exact `rating`, exact `reviews_count`, `address`, `phone`, `opening_hours` (`jsonb`), `google_maps_url`, `latitude`, and `longitude`.
-- Store 2–3+ verbatim customer review quotes (Arabic or English) in `public.google_maps_data.recent_reviews`.
-- **Pricing & Menu Deals Placement:** Store verified menu items, product prices, or Talabat/in-store deals inside `public.google_maps_data.recent_reviews` (and summarize in `brand_dna.signature_products` / `promotion_summary`) — **NEVER** inside `public.meta_ads`.
+## 3. Stage 3: Normalized Taxonomy & Deep Brand DNA
+- **Standardized Parent `category`:** Use unified parent sectors (`Accessories & Jewelry`, `Pizza & Italian`, `Cafes & Specialty Coffee`, `Clothing & Fashion`, `Burgers & Fast Food`, `Dental & Medical Clinics`).
+- **Granular `sub_category`:** Store the specific niche (e.g., `Specialty Cafe & Roastery`, `Microscope Endodontics`).
+- **`brand_scale`:** Classify strictly as `Local Independent`, `Regional Chain`, or `National Franchise`.
+- **Brand DNA (`public.brand_dna`):** Synthesize all 4 sections per `references/external_skills/agency_brand_researcher_ref.md` and compute `data_health_score` (`0–100`) + MD5 `delta_hash`.
 
-## 4. Social Media Footprint (B2C Local Sectors)
-- Focus exclusively on **Facebook**, **Instagram**, **TikTok**, and official **YouTube** for local B2C retail, F&B, cafes, clothing, and accessories/jewelry.
-- **Exclude LinkedIn** for local B2C retail/food/accessories sectors.
-- **No Placeholder Rows:** Only insert into `public.social_metrics` when a verified account and real `followers_count > 0` are observed. Populate `handle_or_url`, `engagement_rate`, `avg_likes`, `avg_comments`, `posting_frequency`, `content_pillars`, `bio_summary`, and `top_posts` when verified (`null` if unavailable, never `0` as a stub). Log missing accounts in `Data Gaps`.
+## 4. Social Media, Meta Ads & Pricing Separation
+- **No Placeholder Social Rows:** Only insert into `social_metrics` when `followers_count > 0` is verified.
+- **Strict Ad vs. Menu Separation:** `public.meta_ads` holds verified active Meta Ad Library ads only (with `evidence_source`). Menu prices and in-store deals go in `google_maps_data.recent_reviews` / `brand_dna`.
 
-## 5. Meta Ads Library Verification
-- `public.meta_ads` is strictly reserved for **verified active paid ads** found on Meta Ad Library (`https://www.facebook.com/ads/library/`).
-- Include `ad_id`, `ad_library_url`, `headline`, `ad_text`, `media_type`, `cta`, `ad_angle`, `target_offer`, `is_active`, and `started_at`.
-- If 0 active ads are found, insert 0 rows and record `"No active paid Meta Ads"` in `Data Gaps`.
-
-## 6. Brand DNA Synthesis (`public.brand_dna`) & Health Score
-- Synthesize all 4 sections per `references/external_skills/agency_brand_researcher_ref.md`:
-  1. **Visual Identity & Tone:** `primary_colors`, `visual_style`, `tone_of_voice`, `brand_personality`
-  2. **Strategy & Value Proposition:** `value_proposition`, `core_strategy`, `target_audience`, `signature_products`
-  3. **Customer Voice & Behavior:** `customer_tone`, `strongest_channel`, `customer_behavior_summary`, `top_praises`, `top_pain_points`
-  4. **Promotion & Acquisition:** `acquisition_channels`, `promotion_summary`
-- Compute `brands.data_health_score` (`0–100` integer) and log any missing evidence in `Data Gaps`.
-
-## 7. Database Integrity & Live Sync
-- Let PostgreSQL generate `public.brands.id` via `DEFAULT gen_random_uuid()` — never hardcode sequential UUIDs (`11111111-...`).
-- After Stage 3 upserts, run Stage 4 verification queries on Supabase to confirm live sync with `dashboard/index.html`.
+## 5. Stage 4: Database Integrity & Live Sync
+- Let PostgreSQL generate `public.brands.id` via `DEFAULT gen_random_uuid()` — never hardcode sequential UUIDs.
+- Verify persisted rows across all 5 tables via Supabase SQL query and confirm live sync on `dashboard/index.html`.

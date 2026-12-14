@@ -710,6 +710,118 @@
         min-width: 0;
       }
     }
+
+    /* v2.2 Executive Brand DNA Dossier & Enriched Cards */
+    .dna-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .dna-card-title {
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--accent-brass);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .dna-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .dna-kv {
+      background: rgba(10, 14, 20, 0.45);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+    }
+    .dna-kv.full {
+      grid-column: 1 / -1;
+    }
+    .dna-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+      display: block;
+    }
+    .dna-val {
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+    .color-swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .color-swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(10, 14, 20, 0.65);
+      border: 1px solid var(--border-strong);
+      font-size: 0.8rem;
+    }
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      flex-shrink: 0;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .praise-card {
+      background: rgba(46, 196, 182, 0.08);
+      border: 1px solid rgba(46, 196, 182, 0.28);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      margin-top: 8px;
+      font-size: 0.86rem;
+    }
+    .pain-card {
+      background: rgba(224, 108, 117, 0.08);
+      border: 1px solid rgba(224, 108, 117, 0.28);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      margin-top: 8px;
+      font-size: 0.86rem;
+    }
+    .social-stat-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+    .branch-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      margin-bottom: 10px;
+    }
+    .dna-fallback {
+      background: rgba(212, 168, 83, 0.08);
+      border: 1px dashed rgba(212, 168, 83, 0.4);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+    }
   </style>
 </head>
 <body>
@@ -775,11 +887,15 @@
     <section class="workbench" aria-label="أدوات البحث والتصفية">
       <div id="sector-tabs" class="sector-tabs" role="tablist" aria-label="تصنيف القطاعات"></div>
       <div class="controls-group">
-        <input id="search-input" class="search-input" type="search" placeholder="ابحث باسم البراند، الفئة، أو المراجعة..." aria-label="بحث في العلامات التجارية" />
+        <input id="search-input" class="search-input" type="search" placeholder="ابحث باسم البراند، الفئة، المحافظة، أو المراجعة..." aria-label="بحث في العلامات التجارية" />
+        <select id="governorate-select" class="select-input" aria-label="تصفية حسب المحافظة">
+          <option value="all">كل المحافظات</option>
+        </select>
         <select id="sort-select" class="select-input" aria-label="ترتيب النتائج">
           <option value="rating_desc">الأعلى تقييماً</option>
           <option value="reviews_desc">الأكثر مراجعات</option>
           <option value="followers_desc">الأكثر متابعين</option>
+          <option value="health_desc">الأعلى جودة بيانات</option>
           <option value="name_asc">الاسم (أبجدي)</option>
         </select>
         <button id="gaps-only-btn" class="toggle-gap-btn" type="button" aria-pressed="false">إظهار الفجوات فقط</button>
@@ -851,6 +967,7 @@
     const state = {
       records: [],
       sector: "all",
+      governorate: "all",
       search: "",
       sort: "rating_desc",
       gapsOnly: false,
@@ -909,10 +1026,18 @@
       return res.json();
     }
 
-    function normalizeBrandRecords(brands, gmaps, socials, ads) {
-      const gmapByBrand = new Map();
+    function formatShortDate(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "—";
+      return d.toLocaleDateString("ar-EG", { year: "numeric", month: "short", day: "numeric" });
+    }
+
+    function normalizeBrandRecords(brands, gmaps, socials, ads, dnas) {
+      const gmapsByBrand = new Map();
       for (const row of gmaps) {
-        if (!gmapByBrand.has(row.brand_id)) gmapByBrand.set(row.brand_id, row);
+        if (!gmapsByBrand.has(row.brand_id)) gmapsByBrand.set(row.brand_id, []);
+        gmapsByBrand.get(row.brand_id).push(row);
       }
 
       const socialsByBrand = new Map();
@@ -927,17 +1052,31 @@
         adsByBrand.get(row.brand_id).push(row);
       }
 
+      const dnaByBrand = new Map();
+      for (const row of (dnas || [])) {
+        if (!dnaByBrand.has(row.brand_id)) dnaByBrand.set(row.brand_id, row);
+      }
+
       return brands.map(b => {
-        const gm = gmapByBrand.get(b.id) || null;
+        const gmList = gmapsByBrand.get(b.id) || [];
+        const gm = gmList[0] || null;
+        const ratedBranches = gmList.filter(x => x.rating !== null && x.rating !== undefined);
+        const aggRating = ratedBranches.length
+          ? ratedBranches.reduce((sum, x) => sum + Number(x.rating), 0) / ratedBranches.length
+          : null;
+        const aggReviewsCount = gmList.reduce((sum, x) => sum + (Number(x.reviews_count) || 0), 0);
+        const allReviews = gmList.flatMap(x => Array.isArray(x.recent_reviews) ? x.recent_reviews : []);
+
         const sc = (socialsByBrand.get(b.id) || []).filter(s => Number(s.followers_count) > 0);
         const adList = (adsByBrand.get(b.id) || []).filter(a => a.is_active !== false);
         const totalFollowers = sc.reduce((acc, s) => acc + (Number(s.followers_count) || 0), 0);
+        const dna = dnaByBrand.get(b.id) || null;
 
         const gaps = [];
-        if (!gm || gm.rating === null || gm.rating === undefined) {
+        if (gmList.length === 0 || aggRating === null) {
           gaps.push("لا توجد بيانات خرائط جوجل موثقة");
-        } else if ((Number(gm.reviews_count) || 0) <= 3) {
-          gaps.push(`عينة مراجعات محدودة (${gm.reviews_count || 0} مراجعات)`);
+        } else if (aggReviewsCount <= 3) {
+          gaps.push(`عينة مراجعات محدودة (${aggReviewsCount} مراجعات)`);
         }
         if (sc.length === 0) {
           gaps.push("لا توجد حسابات تواصل اجتماعي موثقة");
@@ -945,20 +1084,32 @@
         if (adList.length === 0) {
           gaps.push("0 إعلانات ممولة نشطة على Meta Ad Library");
         }
+        if (!dna) {
+          gaps.push("بانتظار تحليل Brand DNA");
+        }
 
         return {
           id: b.id,
           brand_name: b.brand_name,
           category: b.category || "غير مصنف",
           sectorKey: classifySector(b.category),
+          governorate: b.governorate || "",
+          city: b.city || "",
+          website_url: b.website_url || "",
+          whatsapp_number: b.whatsapp_number || "",
+          price_tier: b.price_tier || "",
+          short_description: b.short_description || "",
+          data_health_score: b.data_health_score !== null && b.data_health_score !== undefined ? Number(b.data_health_score) : null,
           last_updated: b.last_updated,
           gmaps: gm,
-          rating: gm && gm.rating !== null ? Number(gm.rating) : null,
-          reviews_count: gm && gm.reviews_count !== null ? Number(gm.reviews_count) : 0,
-          recent_reviews: Array.isArray(gm?.recent_reviews) ? gm.recent_reviews : [],
+          gmapsList: gmList,
+          rating: aggRating,
+          reviews_count: aggReviewsCount,
+          recent_reviews: allReviews,
           socials: sc,
           totalFollowers,
           ads: adList,
+          dna,
           gaps
         };
       });
@@ -980,14 +1131,15 @@
       setConnectionStatus("", "جارٍ مزامنة البيانات الحية...");
 
       try {
-        const [brands, gmaps, socials, ads] = await Promise.all([
+        const [brands, gmaps, socials, ads, dnas] = await Promise.all([
           fetchTable("brands"),
           fetchTable("google_maps_data"),
           fetchTable("social_metrics"),
-          fetchTable("meta_ads")
+          fetchTable("meta_ads"),
+          fetchTable("brand_dna")
         ]);
 
-        state.records = normalizeBrandRecords(brands, gmaps, socials, ads);
+        state.records = normalizeBrandRecords(brands, gmaps, socials, ads, dnas);
         const nowTime = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
         setConnectionStatus("live", `متصل مباشر بـ Supabase • آخر تحديث ${nowTime}`);
         renderAll();
@@ -1005,10 +1157,11 @@
       const q = state.search.trim().toLowerCase();
       const filtered = state.records.filter(r => {
         if (state.sector !== "all" && r.sectorKey !== state.sector) return false;
+        if (state.governorate !== "all" && r.governorate !== state.governorate) return false;
         if (state.gapsOnly && r.socials.length > 0 && r.ads.length > 0 && r.reviews_count > 3) return false;
         if (q) {
           const revText = r.recent_reviews.map(item => typeof item === "string" ? item : (item?.text || "")).join(" ");
-          const hay = `${r.brand_name} ${r.category} ${r.gmaps?.branch_name || ""} ${revText}`.toLowerCase();
+          const hay = `${r.brand_name} ${r.category} ${r.governorate} ${r.city} ${r.gmaps?.branch_name || ""} ${revText}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1022,6 +1175,8 @@
             return b.reviews_count - a.reviews_count || (b.rating ?? -1) - (a.rating ?? -1);
           case "followers_desc":
             return b.totalFollowers - a.totalFollowers || (b.rating ?? -1) - (a.rating ?? -1);
+          case "health_desc":
+            return (b.data_health_score ?? -1) - (a.data_health_score ?? -1) || (b.rating ?? -1) - (a.rating ?? -1);
           case "name_asc":
             return a.brand_name.localeCompare(b.brand_name, "ar");
           default:
@@ -1042,7 +1197,9 @@
       const totalAds = state.records.reduce((s, r) => s + r.ads.length, 0);
       const brandsWithAds = state.records.filter(r => r.ads.length > 0).length;
 
+      const dnaCount = state.records.filter(r => Boolean(r.dna)).length;
       document.getElementById("kpi-brands").textContent = formatNumber(totalBrands);
+      document.getElementById("kpi-sectors-sub").textContent = `موزعة على 5 قطاعات • ${dnaCount} ملف Brand DNA`;
       document.getElementById("kpi-rating").textContent = avgRating;
       document.getElementById("kpi-reviews-sub").textContent = `${formatNumber(totalReviews)} مراجعة موثقة`;
       const socialPct = totalBrands ? Math.round((brandsWithSocial / totalBrands) * 100) : 0;
@@ -1140,17 +1297,31 @@
             ? `<span class="chip amber">مراجعات محدودة</span>`
             : `<span class="chip teal">بيانات مكتملة</span>`);
 
+        const dnaBadge = r.dna
+          ? `<span class="chip teal">DNA جاهز</span>`
+          : `<span class="chip muted">بانتظار DNA</span>`;
+        const healthBadge = r.data_health_score !== null
+          ? `<span class="chip ${r.data_health_score >= 70 ? "teal" : "amber"}">جودة ${r.data_health_score}%</span>`
+          : "";
+        const metaParts = [
+          sectorLabel(r.sectorKey),
+          r.category,
+          r.governorate || null,
+          r.price_tier || null,
+          r.last_updated ? `تحديث ${formatShortDate(r.last_updated)}` : null
+        ].filter(Boolean);
+
         return `
           <tr data-brand-id="${escapeHtml(r.id)}">
             <td>
               <div class="brand-cell-title">${escapeHtml(r.brand_name)}</div>
-              <div class="brand-cell-sub">${escapeHtml(sectorLabel(r.sectorKey))} • ${escapeHtml(r.category)}</div>
+              <div class="brand-cell-sub">${escapeHtml(metaParts.join(" • "))}</div>
             </td>
             <td><span class="rating-badge">★ ${r.rating !== null ? r.rating.toFixed(1) : "—"}</span></td>
             <td class="num-cell">${formatNumber(r.reviews_count)}</td>
             <td><div class="chip-list">${socialChips}</div></td>
             <td>${adsChip}</td>
-            <td>${statusChip}</td>
+            <td><div class="chip-list">${statusChip}${dnaBadge}${healthBadge}</div></td>
           </tr>
         `;
       }).join("");
@@ -1210,13 +1381,121 @@
       });
     }
 
+    function renderGovernorateFilter() {
+      const sel = document.getElementById("governorate-select");
+      if (!sel) return;
+      const govs = Array.from(new Set(state.records.map(r => r.governorate).filter(Boolean))).sort((a, b) => a.localeCompare(b, "ar"));
+      const current = state.governorate;
+      sel.innerHTML = `<option value="all">كل المحافظات (${govs.length || 0})</option>` +
+        govs.map(g => `<option value="${escapeHtml(g)}" ${g === current ? "selected" : ""}>${escapeHtml(g)}</option>`).join("");
+    }
+
+    function renderArrayPills(arr, chipClass = "muted") {
+      if (!Array.isArray(arr) || !arr.length) return `<span class="panel-note">غير متوفر</span>`;
+      return `<div class="pill-row">${arr.map(item => {
+        const label = typeof item === "string" ? item : (item?.name || item?.title || JSON.stringify(item));
+        return `<span class="chip ${chipClass}">${escapeHtml(label)}</span>`;
+      }).join("")}</div>`;
+    }
+
+    function renderColorSwatches(colors) {
+      if (!Array.isArray(colors) || !colors.length) return `<span class="panel-note">غير مرصود</span>`;
+      return `<div class="color-swatch-row">${colors.map(c => {
+        const hex = typeof c === "string" ? c : (c?.hex || c?.color || "#888888");
+        const label = typeof c === "string" ? c : (c?.name ? `${c.name} (${hex})` : hex);
+        const safeHex = /^#[0-9a-fA-F]{3,8}$/.test(hex) ? hex : "#888888";
+        return `<span class="color-swatch"><span class="color-dot" style="background:${safeHex}"></span><span>${escapeHtml(label)}</span></span>`;
+      }).join("")}</div>`;
+    }
+
     function openDrawer(brandId) {
       const record = state.records.find(r => r.id === brandId);
       if (!record) return;
       state.selectedId = brandId;
 
       document.getElementById("drawer-title").textContent = record.brand_name;
-      document.getElementById("drawer-subtitle").textContent = `${sectorLabel(record.sectorKey)} — ${record.category}`;
+      const subParts = [
+        `${sectorLabel(record.sectorKey)} — ${record.category}`,
+        record.governorate ? `${record.governorate}${record.city && record.city !== record.governorate ? ` (${record.city})` : ""}` : null,
+        record.price_tier || null,
+        record.data_health_score !== null ? `جودة البيانات: ${record.data_health_score}%` : null
+      ].filter(Boolean);
+      document.getElementById("drawer-subtitle").textContent = subParts.join(" • ");
+
+      const brandMetaHtml = `
+        <div class="dna-card">
+          <div class="dna-grid">
+            <div class="dna-kv"><span class="dna-label">المحافظة / المدينة</span><span class="dna-val">${escapeHtml(record.governorate || "غير محدد")}${record.city ? ` (${escapeHtml(record.city)})` : ""}</span></div>
+            <div class="dna-kv"><span class="dna-label">الفئة السعرية / آخر تحديث</span><span class="dna-val">${escapeHtml(record.price_tier || "—")} • ${escapeHtml(formatShortDate(record.last_updated))}</span></div>
+            ${record.website_url ? `<div class="dna-kv"><span class="dna-label">الموقع الرسمي</span><span class="dna-val"><a href="${escapeHtml(record.website_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(record.website_url)}</a></span></div>` : ""}
+            ${record.whatsapp_number ? `<div class="dna-kv"><span class="dna-label">واتساب</span><span class="dna-val">${escapeHtml(record.whatsapp_number)}</span></div>` : ""}
+            ${record.short_description ? `<div class="dna-kv full"><span class="dna-label">نبذة العلامة</span><span class="dna-val">${escapeHtml(record.short_description)}</span></div>` : ""}
+          </div>
+        </div>
+      `;
+
+      const dna = record.dna;
+      const dnaHtml = dna ? `
+        <div class="dna-card">
+          <div class="dna-card-title"><span>1. الهوية البصرية ونبرة الصوت (Visual & Tone)</span></div>
+          <div class="dna-grid">
+            <div class="dna-kv full"><span class="dna-label">الألوان الأساسية</span>${renderColorSwatches(dna.primary_colors)}</div>
+            <div class="dna-kv"><span class="dna-label">الأسلوب البصري</span><span class="dna-val">${escapeHtml(dna.visual_style || "—")}</span></div>
+            <div class="dna-kv"><span class="dna-label">نبرة الصوت</span><span class="dna-val">${escapeHtml(dna.tone_of_voice || "—")}</span></div>
+            <div class="dna-kv full"><span class="dna-label">شخصية العلامة</span><span class="dna-val">${escapeHtml(dna.brand_personality || "—")}</span></div>
+          </div>
+        </div>
+        <div class="dna-card">
+          <div class="dna-card-title"><span>2. الاستراتيجية وعرض القيمة (Strategy & Value)</span></div>
+          <div class="dna-grid">
+            <div class="dna-kv full"><span class="dna-label">عرض القيمة (Value Proposition)</span><span class="dna-val">${escapeHtml(dna.value_proposition || "—")}</span></div>
+            <div class="dna-kv"><span class="dna-label">الاستراتيجية الأساسية</span><span class="dna-val">${escapeHtml(dna.core_strategy || "—")}</span></div>
+            <div class="dna-kv"><span class="dna-label">الجمهور المستهدف</span><span class="dna-val">${escapeHtml(dna.target_audience || "—")}</span></div>
+            <div class="dna-kv full"><span class="dna-label">المنتجات المميزة والأسعار</span>${renderArrayPills(dna.signature_products, "teal")}</div>
+          </div>
+        </div>
+        <div class="dna-card">
+          <div class="dna-card-title"><span>3. صوت العميل وسلوكه (Customer Voice)</span></div>
+          <div class="dna-grid">
+            <div class="dna-kv"><span class="dna-label">أقوى قناة تواصل</span><span class="dna-val">${escapeHtml(dna.strongest_channel || "—")}</span></div>
+            <div class="dna-kv"><span class="dna-label">نبرة العملاء</span><span class="dna-val">${escapeHtml(dna.customer_tone || "—")}</span></div>
+            <div class="dna-kv full"><span class="dna-label">ملخص سلوك العملاء</span><span class="dna-val">${escapeHtml(dna.customer_behavior_summary || "—")}</span></div>
+          </div>
+          ${Array.isArray(dna.top_praises) && dna.top_praises.length ? dna.top_praises.map(p => `<div class="praise-card"><strong>نقطة قوة:</strong> ${escapeHtml(typeof p === "string" ? p : JSON.stringify(p))}</div>`).join("") : ""}
+          ${Array.isArray(dna.top_pain_points) && dna.top_pain_points.length ? dna.top_pain_points.map(p => `<div class="pain-card"><strong>نقطة ألم:</strong> ${escapeHtml(typeof p === "string" ? p : JSON.stringify(p))}</div>`).join("") : ""}
+        </div>
+        <div class="dna-card">
+          <div class="dna-card-title"><span>4. الترويج وقنوات الاستحواذ (Promotion & Acquisition)</span></div>
+          <div class="dna-grid">
+            <div class="dna-kv full"><span class="dna-label">قنوات الاستحواذ</span>${renderArrayPills(dna.acquisition_channels, "teal")}</div>
+            <div class="dna-kv full"><span class="dna-label">ملخص الترويج والعروض</span><span class="dna-val">${escapeHtml(dna.promotion_summary || "—")}</span></div>
+          </div>
+        </div>
+      ` : `
+        <div class="dna-fallback">
+          <strong>Pending Brand DNA synthesis — run Agent 1 v2.2 on this sector</strong><br/>
+          لم يتم توليد ملف Brand DNA لهذه العلامة بعد. شغّل Agent 1 v2.2 لتحديث هذا القطاع.
+        </div>
+      `;
+
+      const branchesHtml = record.gmapsList.length
+        ? record.gmapsList.map(gm => {
+            const hoursText = gm.opening_hours
+              ? (typeof gm.opening_hours === "string" ? gm.opening_hours : JSON.stringify(gm.opening_hours))
+              : null;
+            return `
+              <div class="branch-card">
+                <div><strong>${escapeHtml(gm.branch_name || record.brand_name)}</strong> — ★ ${gm.rating !== null && gm.rating !== undefined ? Number(gm.rating).toFixed(1) : "—"} (${formatNumber(gm.reviews_count)} مراجعة)</div>
+                ${gm.address ? `<div class="review-meta"><span>العنوان: ${escapeHtml(gm.address)}</span></div>` : ""}
+                <div class="review-meta">
+                  ${gm.phone ? `<span>الهاتف: ${escapeHtml(gm.phone)}</span>` : ""}
+                  ${hoursText ? `<span>ساعات العمل: ${escapeHtml(hoursText)}</span>` : ""}
+                  ${gm.google_maps_url ? `<a href="${escapeHtml(gm.google_maps_url)}" target="_blank" rel="noopener noreferrer">رابط خرائط جوجل</a>` : ""}
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<p class="panel-note">لا توجد فروع مسجلة في جدول google_maps_data.</p>`;
 
       const reviewsHtml = record.recent_reviews.length
         ? record.recent_reviews.map(item => {
@@ -1239,12 +1518,24 @@
       const socialsHtml = record.socials.length
         ? record.socials.map(s => {
             const links = Array.isArray(s.top_posts)
-              ? s.top_posts.map(p => p?.url ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.url)}</a>` : "").filter(Boolean).join(" | ")
+              ? s.top_posts.map(p => {
+                  const topic = p?.caption_summary || p?.topic || p?.type || "";
+                  const urlPart = p?.url ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.url)}</a>` : "";
+                  return [topic ? escapeHtml(topic) : "", urlPart].filter(Boolean).join(" — ");
+                }).filter(Boolean).join("<br/>")
               : "";
             return `
               <div class="review-card">
-                <strong>${escapeHtml(s.platform)}</strong> — ${formatNumber(s.followers_count)} متابع
-                ${links ? `<div class="review-meta">${links}</div>` : ""}
+                <div><strong>${escapeHtml(s.platform)}</strong> — ${formatNumber(s.followers_count)} متابع ${s.handle_or_url ? `• <a href="${escapeHtml(s.handle_or_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.handle_or_url)}</a>` : ""}</div>
+                ${s.bio_summary ? `<div class="panel-note" style="margin-top:4px">${escapeHtml(s.bio_summary)}</div>` : ""}
+                <div class="social-stat-grid">
+                  ${s.engagement_rate !== null && s.engagement_rate !== undefined ? `<span>التفاعل: ${s.engagement_rate}%</span>` : ""}
+                  ${s.avg_likes !== null && s.avg_likes !== undefined ? `<span>متوسط الإعجابات: ${formatNumber(s.avg_likes)}</span>` : ""}
+                  ${s.avg_comments !== null && s.avg_comments !== undefined ? `<span>متوسط التعليقات: ${formatNumber(s.avg_comments)}</span>` : ""}
+                  ${s.posting_frequency ? `<span>النشر: ${escapeHtml(s.posting_frequency)}</span>` : ""}
+                </div>
+                ${Array.isArray(s.content_pillars) && s.content_pillars.length ? renderArrayPills(s.content_pillars, "teal") : ""}
+                ${links ? `<div class="review-meta" style="margin-top:6px;display:block">${links}</div>` : ""}
               </div>
             `;
           }).join("")
@@ -1256,8 +1547,11 @@
               <div><strong>${escapeHtml(a.headline || "إعلان نشط")}</strong></div>
               <div>${escapeHtml(a.ad_text || "")}</div>
               <div class="review-meta">
+                ${a.ad_angle ? `<span>الزاوية: ${escapeHtml(a.ad_angle)}</span>` : ""}
+                ${a.target_offer ? `<span>العرض: ${escapeHtml(a.target_offer)}</span>` : ""}
                 ${a.media_type ? `<span>النوع: ${escapeHtml(a.media_type)}</span>` : ""}
                 ${a.cta ? `<span>CTA: ${escapeHtml(a.cta)}</span>` : ""}
+                ${a.ad_library_url ? `<a href="${escapeHtml(a.ad_library_url)}" target="_blank" rel="noopener noreferrer">رابط Meta Ad Library</a>` : ""}
               </div>
             </div>
           `).join("")
@@ -1265,9 +1559,17 @@
 
       document.getElementById("drawer-body").innerHTML = `
         <div class="drawer-section">
-          <h3>بيانات خرائط جوجل (Google Maps)</h3>
-          <p><strong>الفرع المسجل:</strong> ${escapeHtml(record.gmaps?.branch_name || "غير متوفر")}</p>
-          <p><strong>التقييم العام:</strong> ★ ${record.rating !== null ? record.rating.toFixed(1) : "—"} (${formatNumber(record.reviews_count)} مراجعة)</p>
+          <h3>ملف العلامة التجارية (Brand Overview)</h3>
+          ${brandMetaHtml}
+        </div>
+        <div class="drawer-section">
+          <h3>ملف الحمض النووي للعلامة (Brand DNA Dossier)</h3>
+          ${dnaHtml}
+        </div>
+        <div class="drawer-section">
+          <h3>فروع خرائط جوجل (${record.gmapsList.length} فرع)</h3>
+          <p><strong>التقييم الإجمالي:</strong> ★ ${record.rating !== null ? record.rating.toFixed(1) : "—"} (${formatNumber(record.reviews_count)} مراجعة)</p>
+          ${branchesHtml}
           ${reviewsHtml}
         </div>
         <div class="drawer-section">
@@ -1296,6 +1598,7 @@
       renderKPIs();
       renderSectorMatrix();
       renderTabs();
+      renderGovernorateFilter();
       renderBrandsTable();
       renderDataGaps();
     }
@@ -1303,6 +1606,10 @@
     document.getElementById("refresh-btn").addEventListener("click", loadDashboardData);
     document.getElementById("search-input").addEventListener("input", e => {
       state.search = e.target.value;
+      renderBrandsTable();
+    });
+    document.getElementById("governorate-select").addEventListener("change", e => {
+      state.governorate = e.target.value;
       renderBrandsTable();
     });
     document.getElementById("sort-select").addEventListener("change", e => {

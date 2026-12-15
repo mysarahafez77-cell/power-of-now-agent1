@@ -69,9 +69,14 @@ Execute these **4 stages** in exact order on every sector or brand research run:
 2. Run a Supabase verification `SELECT` query across all 5 tables and confirm live sync on `dashboard/index.html` (Vercel).
 
 ### Stage 5 — `5. Watchlist & Google Calendar Reminders`
-1. Mark `human_verified = true` brands and top market leaders with `is_watched = true`, `watch_interval_days = 14`, `next_review_at = now() + interval '14 days'`, and `watch_triggers` (e.g., `["new_meta_ad", "rating_drop", "seasonal_offer", "periodic_delta_check"]`).
-2. Run `.\.venv\Scripts\python.exe scripts\watchlist_reminders.py` to scan watched brands, due reviews, delta changes, and `0`-Meta-Ad opportunities into structured Google Calendar event payloads (`summary`, `description`, `start_time`, `end_time`).
-3. If Google Calendar MCP is connected, schedule the reminder events directly on the user's personal calendar; if not connected, output the ready-to-import `.ics` file (`--ics`) or event JSON payloads at the end of the run.
+1. **Selective 5-Criteria Watchlist Gate (NEVER watch all brands):** Set `is_watched = true`, `watch_interval_days = 14`, `next_review_at = now() + interval '14 days'`, `watch_reason`, and `watch_triggers` **ONLY** for brands meeting at least one of these 5 criteria:
+   1. `human_verified = true` (human screenshot verified brands)
+   2. Top market leader per sector (`Market Leader` quadrant)
+   3. Active paid ads detected (`meta_ads` count > 0)
+   4. Rating drop / critical pain point detected
+   5. Golden ad-vacuum opportunity (`0` active ads in a high-demand sector)
+2. Run `.\.venv\Scripts\python.exe scripts\watchlist_reminders.py` to scan watched brands into structured Google Calendar event payloads (`summary`, `description`, `start_time`, `end_time`).
+3. **Google Calendar MCP Direct Sync:** Whenever Google Calendar MCP is connected, Antigravity **directly creates the reminder events on the user's Google Calendar** at the end of Stage 5. Only fall back to `.ics` export (`--ics`) if Google Calendar MCP is disconnected.
 
 ---
 

@@ -1054,6 +1054,56 @@
         grid-template-columns: 1fr;
       }
     }
+
+    /* Watchlist Task Manager Strip */
+    .watchlist-panel {
+      margin-bottom: 20px;
+    }
+    .watchlist-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .watch-task-card {
+      background: var(--bg-elevated);
+      border: 1px solid rgba(212, 168, 83, 0.28);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      transition: border-color 0.2s ease, opacity 0.2s ease;
+    }
+    .watch-task-card.just-done {
+      border-color: rgba(46, 196, 182, 0.55);
+      background: rgba(46, 196, 182, 0.07);
+    }
+    .watch-task-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .mark-done-btn {
+      padding: 5px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(46, 196, 182, 0.45);
+      background: rgba(46, 196, 182, 0.14);
+      color: var(--accent-teal);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mark-done-btn:hover:not(:disabled) {
+      background: rgba(46, 196, 182, 0.24);
+    }
+    .mark-done-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
   </style>
 </head>
 <body>
@@ -1138,6 +1188,7 @@
           <option value="name_asc">الاسم (أبجدي)</option>
         </select>
         <button id="gaps-only-btn" class="toggle-gap-btn" type="button" aria-pressed="false">إظهار الفجوات فقط</button>
+        <button id="watchlist-only-btn" class="toggle-gap-btn" type="button" aria-pressed="false">🔔 قائمة المهام والمراقبة (Watchlist Tasks)</button>
         <button id="compare-mode-btn" class="btn" type="button" aria-pressed="false">⚔️ قارن بين منافسين (Compare)</button>
         <button id="open-compare-btn" class="btn" type="button" style="display:none;border-color:var(--accent-teal);color:var(--accent-teal)">مقارنة المختارين (0)</button>
       </div>
@@ -1153,6 +1204,17 @@
       </div>
       <div id="sector-intel-grid" class="sector-intel-grid"></div>
       <div id="strategic-suite-grid" class="strategic-suite-grid"></div>
+    </section>
+
+    <section id="watchlist-panel" class="panel watchlist-panel" aria-label="قائمة مهام المراقبة والتنبيهات">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">🔔 قائمة المهام والمراقبة (Watchlist Tasks)</h2>
+          <span id="watchlist-sub" class="panel-note">المنافسون المختارون وفق معايير المراقبة الـ 5</span>
+        </div>
+        <button id="download-ics-btn" class="btn" type="button">📅 تحميل تذكيرات التقويم (.ics)</button>
+      </div>
+      <div id="watchlist-grid" class="watchlist-grid"></div>
     </section>
 
     <main class="workspace-grid">
@@ -1240,6 +1302,7 @@
       search: "",
       sort: "rating_desc",
       gapsOnly: false,
+      watchlistOnly: false,
       compareMode: false,
       compareIds: [],
       selectedId: null
@@ -1415,6 +1478,8 @@
           is_watched: Boolean(b.is_watched),
           watch_interval_days: b.watch_interval_days || 14,
           next_review_at: b.next_review_at || null,
+          last_completed_at: b.last_completed_at || null,
+          watch_reason: b.watch_reason || "",
           watch_triggers: Array.isArray(b.watch_triggers) ? b.watch_triggers : [],
           sectorKey: b.category || "غير مصنف",
           governorate: b.governorate || "",
@@ -1485,6 +1550,7 @@
         if (state.sector !== "all" && r.sectorKey !== state.sector) return false;
         if (state.governorate !== "all" && r.governorate !== state.governorate) return false;
         if (state.scale !== "all" && r.brand_scale !== state.scale) return false;
+        if (state.watchlistOnly && !r.is_watched) return false;
         if (state.gapsOnly && r.socials.length > 0 && r.ads.length > 0 && r.reviews_count > 3) return false;
         if (q) {
           const revText = r.recent_reviews.map(item => typeof item === "string" ? item : (item?.text || "")).join(" ");
@@ -2267,12 +2333,143 @@
       document.getElementById("compare-backdrop").classList.remove("open");
     }
 
+    async function markWatchlistTaskDone(brandId, btnEl) {
+      const rec = state.records.find(r => r.id === brandId);
+      if (!rec) return;
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "جارٍ الحفظ...";
+      }
+      const now = new Date();
+      const days = Number(rec.watch_interval_days) || 14;
+      const next = new Date(now.getTime() + days * 86400000);
+      const nowIso = now.toISOString();
+      const nextIso = next.toISOString();
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/brands?id=eq.${encodeURIComponent(brandId)}`, {
+          method: "PATCH",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal"
+          },
+          body: JSON.stringify({ last_completed_at: nowIso, next_review_at: nextIso })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        rec.last_completed_at = nowIso;
+        rec.next_review_at = nextIso;
+        rec._justDone = true;
+        renderWatchlistTasks();
+        renderBrandsTable();
+      } catch (err) {
+        alert(`تعذر تحديث حالة المهمة: ${err.message}`);
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = "✓ تم التنفيذ (Mark Done)";
+        }
+      }
+    }
+
+    function downloadWatchlistIcs() {
+      const watched = state.records.filter(r => r.is_watched);
+      if (!watched.length) {
+        alert("لا توجد علامات تجارية في قائمة المراقبة حالياً.");
+        return;
+      }
+      const fmtIcsDate = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+      const nowStamp = fmtIcsDate(new Date());
+      const lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Power of Now OS//Watchlist Tasks//EN",
+        "CALSCALE:GREGORIAN"
+      ];
+      for (const r of watched) {
+        const base = r.next_review_at ? new Date(r.next_review_at) : new Date(Date.now() + 14 * 86400000);
+        base.setUTCHours(10, 0, 0, 0);
+        const end = new Date(base.getTime() + 30 * 60000);
+        const desc = [
+          `Brand: ${r.brand_name}`,
+          `Sector: ${r.category}`,
+          `Watch Reason: ${r.watch_reason || "Selective Watchlist"}`,
+          "Action: Run Agent 1 v3.0 delta check & inspect Meta Ad Library / recent reviews."
+        ].join("\\n");
+        lines.push(
+          "BEGIN:VEVENT",
+          `UID:pon-${r.id}@powerofnow.os`,
+          `DTSTAMP:${nowStamp}`,
+          `DTSTART:${fmtIcsDate(base)}`,
+          `DTEND:${fmtIcsDate(end)}`,
+          `SUMMARY:[Power of Now Watchlist] Review ${r.brand_name.split("|")[0].trim()}`,
+          `DESCRIPTION:${desc}`,
+          "END:VEVENT"
+        );
+      }
+      lines.push("END:VCALENDAR");
+      const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "power-of-now-watchlist.ics";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function renderWatchlistTasks() {
+      const gridEl = document.getElementById("watchlist-grid");
+      const subEl = document.getElementById("watchlist-sub");
+      if (!gridEl) return;
+
+      const watched = state.records
+        .filter(r => r.is_watched)
+        .sort((a, b) => new Date(a.next_review_at || 0) - new Date(b.next_review_at || 0));
+
+      if (subEl) {
+        subEl.textContent = `${watched.length} علامة مراقبة حالياً وفق معايير المراقبة الانتقائية الـ 5`;
+      }
+      if (!watched.length) {
+        gridEl.innerHTML = `<div class="panel-note">لا توجد مهام مراقبة نشطة حالياً.</div>`;
+        return;
+      }
+
+      gridEl.innerHTML = watched.map(r => {
+        const doneNote = r.last_completed_at
+          ? `<span class="chip teal">آخر إنجاز: ${escapeHtml(formatShortDate(r.last_completed_at))}</span>`
+          : "";
+        return `
+          <div class="watch-task-card ${r._justDone ? "just-done" : ""}" data-watch-id="${escapeHtml(r.id)}">
+            <div>
+              <div class="brand-cell-title" style="cursor:pointer" data-open-id="${escapeHtml(r.id)}">${escapeHtml(r.brand_name)}</div>
+              <div class="brand-cell-sub">${escapeHtml(sectorLabel(r.sectorKey))}</div>
+              <div class="pill-row" style="margin-top:6px">
+                ${r.watch_reason ? `<span class="chip brass">${escapeHtml(r.watch_reason)}</span>` : ""}
+                ${doneNote}
+              </div>
+            </div>
+            <div class="watch-task-foot">
+              <span class="panel-note">الاستحقاق: <strong>${escapeHtml(formatShortDate(r.next_review_at))}</strong></span>
+              <button type="button" class="mark-done-btn" data-done-id="${escapeHtml(r.id)}">${r._justDone ? "تم التنفيذ ✓" : "✓ تم التنفيذ (Mark Done)"}</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      gridEl.querySelectorAll("[data-open-id]").forEach(el => {
+        el.addEventListener("click", () => openDrawer(el.dataset.openId));
+      });
+      gridEl.querySelectorAll("[data-done-id]").forEach(btn => {
+        btn.addEventListener("click", () => markWatchlistTaskDone(btn.dataset.doneId, btn));
+      });
+    }
+
     function renderAll() {
       renderKPIs();
       renderSectorMatrix();
       renderTabs();
       renderGovernorateFilter();
       renderLiveSectorAnalysis();
+      renderWatchlistTasks();
       renderBrandsTable();
       renderDataGaps();
     }
@@ -2324,6 +2521,13 @@
       e.currentTarget.setAttribute("aria-pressed", String(state.gapsOnly));
       renderBrandsTable();
     });
+    document.getElementById("watchlist-only-btn").addEventListener("click", e => {
+      state.watchlistOnly = !state.watchlistOnly;
+      e.currentTarget.classList.toggle("active", state.watchlistOnly);
+      e.currentTarget.setAttribute("aria-pressed", String(state.watchlistOnly));
+      renderBrandsTable();
+    });
+    document.getElementById("download-ics-btn").addEventListener("click", downloadWatchlistIcs);
     document.getElementById("drawer-close").addEventListener("click", closeDrawer);
     document.getElementById("drawer-backdrop").addEventListener("click", e => {
       if (e.target.id === "drawer-backdrop") closeDrawer();

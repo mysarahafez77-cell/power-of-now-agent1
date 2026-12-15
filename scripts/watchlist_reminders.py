@@ -96,7 +96,9 @@ def build_calendar_events(brands: list[dict], ad_counts: dict[str, int], include
         description = (
             f"Brand: {name}\n"
             f"Sector: {category}\n"
+            f"Watch Reason: {b.get('watch_reason') or 'Selective Watchlist'}\n"
             f"Human Verified: {'Yes' if b.get('human_verified') else 'No'}\n"
+            f"Last Completed: {b.get('last_completed_at') or 'Never'}\n"
             f"Watch Triggers: {', '.join(triggers)}\n"
             f"Trigger Reason: {' | '.join(reasons)}\n"
             f"Recommended Action: {action}"

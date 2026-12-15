@@ -796,10 +796,24 @@ def scrape_video_intel(video_url: str, model_size: str = "small") -> dict[str, A
                 result["error"] = "No audio file downloaded for transcription"
                 return result
 
+            import av
+            import numpy as np
             from faster_whisper import WhisperModel
 
+            container = av.open(audio_files[0])
+            resampler = av.audio.resampler.AudioResampler(format="flt", layout="mono", rate=16000)
+            chunks: list[np.ndarray] = []
+            for frame in container.decode(audio=0):
+                for out_frame in resampler.resample(frame):
+                    chunks.append(out_frame.to_ndarray().reshape(-1))
+            container.close()
+            if not chunks:
+                result["error"] = "No decodable audio stream found in media file"
+                return result
+            audio_array = np.concatenate(chunks).astype(np.float32)
+
             model = WhisperModel(model_size, device="cpu", compute_type="int8")
-            segments, seg_info = model.transcribe(audio_files[0], beam_size=5)
+            segments, seg_info = model.transcribe(audio_array, beam_size=5)
             transcript_text = " ".join(seg.text.strip() for seg in segments if seg.text.strip()).strip()
             result["transcript_source"] = f"faster_whisper_{model_size}"
             result["detected_language"] = getattr(seg_info, "language", None)

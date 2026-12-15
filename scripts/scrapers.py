@@ -693,6 +693,123 @@ def extract_dominant_colors(image_url: str, num_colors: int = 3) -> dict[str, An
         return {"image_url": image_url, "error": str(exc), "colors": []}
 
 
+def _parse_subtitle_text(raw_text: str) -> str:
+    """Strip WebVTT/SRT timestamps and formatting tags into clean transcript text."""
+    lines: list[str] = []
+    seen: set[str] = set()
+    for line in raw_text.splitlines():
+        s = re.sub(r"<[^>]+>", "", line).strip()
+        if (
+            not s
+            or s.startswith("WEBVTT")
+            or s.startswith("Kind:")
+            or s.startswith("Language:")
+            or "-->" in s
+            or s.isdigit()
+        ):
+            continue
+        if s not in seen:
+            seen.add(s)
+            lines.append(s)
+    return " ".join(lines).strip()
+
+
+def scrape_video_intel(video_url: str, model_size: str = "small") -> dict[str, Any]:
+    """Extract video metadata, subtitles, or local faster-whisper speech transcript."""
+    import os
+    import shutil
+    import tempfile
+    import yt_dlp
+
+    result: dict[str, Any] = {
+        "url": video_url,
+        "title": None,
+        "description": None,
+        "uploader": None,
+        "views": None,
+        "likes": None,
+        "duration_seconds": None,
+        "thumbnail_url": None,
+        "transcript_source": "none",
+        "detected_language": None,
+        "transcript": "",
+    }
+
+    try:
+        ydl_meta_opts = {"quiet": True, "no_warnings": True, "skip_download": True}
+        with yt_dlp.YoutubeDL(ydl_meta_opts) as ydl:
+            info = ydl.extract_info(video_url, download=False)
+
+        result.update({
+            "url": info.get("webpage_url") or video_url,
+            "title": info.get("title"),
+            "description": (info.get("description") or "")[:1000],
+            "uploader": info.get("uploader") or info.get("channel"),
+            "views": info.get("view_count"),
+            "likes": info.get("like_count"),
+            "duration_seconds": info.get("duration"),
+            "thumbnail_url": info.get("thumbnail"),
+        })
+
+        # 1. Check available subtitles / auto-captions (prefer Arabic or English)
+        subs_pool = info.get("subtitles") or {}
+        auto_pool = info.get("automatic_captions") or {}
+        for source_name, pool in [("subtitles", subs_pool), ("auto_captions", auto_pool)]:
+            for lang in ("ar", "ar-EG", "en", "en-US"):
+                tracks = pool.get(lang) or []
+                vtt_track = next((t for t in tracks if t.get("ext") in ("vtt", "srt") and t.get("url")), None)
+                if vtt_track:
+                    resp = requests.get(vtt_track["url"], timeout=15)
+                    if resp.ok:
+                        cleaned = _parse_subtitle_text(resp.text)
+                        if cleaned:
+                            result["transcript_source"] = source_name
+                            result["detected_language"] = lang
+                            result["transcript"] = cleaned[:4000]
+                            return result
+
+        # 2. Subtitles absent: download lightweight audio track & transcribe via faster-whisper
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_tmpl = os.path.join(tmpdir, "audio.%(ext)s")
+            ydl_dl_opts: dict[str, Any] = {
+                "quiet": True,
+                "no_warnings": True,
+                "format": "bestaudio[ext=m4a]/bestaudio/best",
+                "outtmpl": out_tmpl,
+            }
+            if shutil.which("ffmpeg"):
+                ydl_dl_opts["postprocessors"] = [{
+                    "key": "FFmpegExtractAudio",
+                    "preferredcodec": "mp3",
+                    "preferredquality": "96",
+                }]
+
+            with yt_dlp.YoutubeDL(ydl_dl_opts) as ydl:
+                ydl.download([video_url])
+
+            audio_files = [
+                os.path.join(tmpdir, f)
+                for f in os.listdir(tmpdir)
+                if os.path.isfile(os.path.join(tmpdir, f))
+            ]
+            if not audio_files:
+                result["error"] = "No audio file downloaded for transcription"
+                return result
+
+            from faster_whisper import WhisperModel
+
+            model = WhisperModel(model_size, device="cpu", compute_type="int8")
+            segments, seg_info = model.transcribe(audio_files[0], beam_size=5)
+            transcript_text = " ".join(seg.text.strip() for seg in segments if seg.text.strip()).strip()
+            result["transcript_source"] = f"faster_whisper_{model_size}"
+            result["detected_language"] = getattr(seg_info, "language", None)
+            result["transcript"] = transcript_text[:4000]
+            return result
+    except Exception as exc:
+        result["error"] = str(exc)
+        return result
+
+
 def main() -> int:
     _configure_utf8_stdio()
     parser = argparse.ArgumentParser(description="Power of Now OS — Agent 1 Scraper Suite")
@@ -705,6 +822,7 @@ def main() -> int:
     parser.add_argument("--social-deep", type=str, help="Deep-scrape Instagram profile + last 6 posts via Instaloader")
     parser.add_argument("--meta-ads", type=str, help="Query Meta Ad Library (Egypt) for active ads")
     parser.add_argument("--colors", type=str, help="Extract top 3 dominant HEX colors from an image URL")
+    parser.add_argument("--video-intel", type=str, help="Extract video metadata, captions, or faster-whisper speech transcript")
     parser.add_argument("--doc", type=str, help="Parse local document via MarkItDown")
     args = parser.parse_args()
 
@@ -731,6 +849,9 @@ def main() -> int:
         return 0
     if args.colors:
         print(json.dumps(extract_dominant_colors(args.colors), indent=2, ensure_ascii=False))
+        return 0
+    if args.video_intel:
+        print(json.dumps(scrape_video_intel(args.video_intel), indent=2, ensure_ascii=False))
         return 0
     if args.doc:
         print(parse_document(args.doc))

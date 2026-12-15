@@ -36,13 +36,15 @@ description: Agent 1 v3.0 unified market intelligence engine for Power of Now OS
 Execute these **4 stages** in exact order on every sector or brand research run:
 
 ### Stage 1 — `1. Auto-Discovery & Base Scrape`
-1. Discover the **top 8 verified local competitors** in the target sector & Egyptian governorate using bilingual (Arabic + English) search and `scripts/scrapers.py` (`scrape_maps`, `fetch_website_contacts`, `scrape_web_crawl4ai`, `scrape_social_ytdlp`, `parse_document`).
-2. Enforce the **Egypt Verification Gate** (`+20`/`010`/`011`/`012`/`015`/landline or explicit Egyptian address) and reject unreliable directories (`Qintar`, `Evendo`) and `LinkedIn` for local B2C.
-3. Present a **structured table of findings** to the user showing what was verified per competitor alongside **exact evidence gaps** (e.g., missing social followers, unverified Meta ads, missing menus/prices, missing brand colors).
+1. Discover the **top 8 verified local competitors** in the target sector & Egyptian governorate using bilingual (Arabic + English) search and `scripts/scrapers.py` (`--maps`, `--web`, `--crawl`, `--social-deep`, `--meta-ads`, `--colors`).
+2. **Automatic Video Intelligence Mode:** Whenever `--social-deep` discovers high-engagement video/Reel URLs (`is_video: true` or top Reels/Shorts) for a competitor, automatically run `.\.venv\Scripts\python.exe scripts\scrapers.py --video-intel "<video_url>"` on the top **1–2 videos** to extract spoken Egyptian Arabic/English hooks, offers, prices, and CTAs—enriching `Brand DNA` (`signature_products`, `tone_of_voice`, `promotion_summary`) and `Signal-Driven Watchlist` evidence.
+3. Enforce the **Egypt Verification Gate** (`+20`/`010`/`011`/`012`/`015`/landline or explicit Egyptian address) and reject unreliable directories (`Qintar`, `Evendo`) and `LinkedIn` for local B2C.
+4. Present a **structured table of findings** to the user showing what was verified per competitor alongside **exact evidence gaps** (e.g., missing social followers, unverified Meta ads, missing menus/prices, missing brand colors).
 
 ### Stage 2 — `2. Human Evidence Drop (Mandatory Pause Gate)`
 1. **PAUSE and explicitly prompt the user in chat** to drop:
    - **Screenshots** (social posts/reels, real audience comments, current menus/price lists, active Meta Ad Library ads, storefront visuals)
+   - **Video Links (Manual Video Intel Mode):** Any competitor Instagram Reel, TikTok, Facebook Video, or YouTube Shorts/Video URL—triggering `.\.venv\Scripts\python.exe scripts\scrapers.py --video-intel "<url>"` on demand to extract metadata, captions, or local `faster-whisper` (`small`) speech transcripts
    - **In-depth field insights** (local reputation, pricing perception, foot traffic, operational nuances)
    - Or type **`"skip"`** to proceed with auto-scraped & inferred cues only.
 2. **When screenshots or field insights are provided:**

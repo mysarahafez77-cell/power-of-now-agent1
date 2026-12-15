@@ -822,6 +822,102 @@
       color: var(--text-secondary);
       font-size: 0.88rem;
     }
+
+    /* Live Sector Analysis Panel */
+    .sector-intel-panel {
+      margin-bottom: 20px;
+    }
+    .sector-intel-panel.collapsed .sector-intel-grid {
+      display: none;
+    }
+    .sector-intel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .intel-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .intel-card-title {
+      font-family: var(--font-display);
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--accent-brass);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .dist-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 44px;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+    .dist-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+    .dist-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-brass), var(--accent-teal));
+    }
+    .voice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .voice-item {
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    .voice-item.praise {
+      background: rgba(46, 196, 182, 0.09);
+      border: 1px solid rgba(46, 196, 182, 0.28);
+    }
+    .voice-item.pain {
+      background: rgba(224, 108, 117, 0.09);
+      border: 1px solid rgba(224, 108, 117, 0.28);
+    }
+    .leader-box {
+      background: rgba(10, 14, 20, 0.45);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 0.83rem;
+    }
+    .leader-label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 2px;
+    }
+    .ad-alert {
+      background: rgba(212, 168, 83, 0.11);
+      border: 1px solid rgba(212, 168, 83, 0.38);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 0.82rem;
+      color: var(--text-primary);
+    }
+    @media (max-width: 1080px) {
+      .sector-intel-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
@@ -906,6 +1002,17 @@
         </select>
         <button id="gaps-only-btn" class="toggle-gap-btn" type="button" aria-pressed="false">إظهار الفجوات فقط</button>
       </div>
+    </section>
+
+    <section id="sector-intel-panel" class="panel sector-intel-panel" aria-label="تحليل القطاع اللحظي">
+      <div class="panel-header">
+        <div>
+          <h2 id="sector-intel-title" class="panel-title">تحليل القطاع اللحظي (Live Sector Analysis)</h2>
+          <span id="sector-intel-sub" class="panel-note">ملخص فوري للمنافسين في النطاق المحدد</span>
+        </div>
+        <button id="toggle-sector-intel" class="btn" type="button" aria-expanded="true">إخفاء التحليل</button>
+      </div>
+      <div id="sector-intel-grid" class="sector-intel-grid"></div>
     </section>
 
     <main class="workspace-grid">
@@ -1632,14 +1739,165 @@
       state.selectedId = null;
     }
 
+    function renderLiveSectorAnalysis() {
+      const gridEl = document.getElementById("sector-intel-grid");
+      const titleEl = document.getElementById("sector-intel-title");
+      const subEl = document.getElementById("sector-intel-sub");
+      if (!gridEl) return;
+
+      const scoped = state.records.filter(r => {
+        if (state.sector !== "all" && r.sectorKey !== state.sector) return false;
+        if (state.governorate !== "all" && r.governorate !== state.governorate) return false;
+        if (state.scale !== "all" && r.brand_scale !== state.scale) return false;
+        return true;
+      });
+
+      const scopeName = state.sector === "all" ? "كل القطاعات" : sectorLabel(state.sector);
+      const govName = state.governorate === "all" ? "كل المحافظات" : state.governorate;
+      titleEl.textContent = `تحليل القطاع اللحظي — ${scopeName}`;
+      subEl.textContent = `${scoped.length} علامة تجارية • النطاق: ${govName}`;
+
+      if (!scoped.length) {
+        gridEl.innerHTML = `<div class="intel-card" style="grid-column:1/-1"><span class="panel-note">لا توجد علامات تجارية مطابقة للنطاق المحدد.</span></div>`;
+        return;
+      }
+
+      // 1. Price & Scale Distribution
+      const tiers = ["$", "$$", "$$$", "$$$$"];
+      const tierCounts = Object.fromEntries(tiers.map(t => [t, 0]));
+      let unpricedCount = 0;
+      const scaleCounts = { "Local Independent": 0, "Regional Chain": 0, "National Franchise": 0 };
+
+      for (const r of scoped) {
+        if (tierCounts[r.price_tier] !== undefined) tierCounts[r.price_tier]++;
+        else unpricedCount++;
+        if (scaleCounts[r.brand_scale] !== undefined) scaleCounts[r.brand_scale]++;
+      }
+
+      const maxTier = Math.max(1, ...Object.values(tierCounts));
+      const tierRowsHtml = tiers.map(t => {
+        const cnt = tierCounts[t];
+        const pct = Math.round((cnt / scoped.length) * 100);
+        const barW = cnt ? Math.max(8, Math.round((cnt / maxTier) * 100)) : 0;
+        return `
+          <div class="dist-row">
+            <span><strong>${t}</strong></span>
+            <div class="dist-track"><div class="dist-fill" style="width:${barW}%"></div></div>
+            <span style="text-align:left">${cnt} (${pct}%)</span>
+          </div>
+        `;
+      }).join("");
+
+      const emptyTiers = tiers.filter(t => tierCounts[t] === 0);
+      const gapNote = emptyTiers.length
+        ? `فجوة سعرية: لا يوجد منافسون في فئة ${emptyTiers.join(" / ")}`
+        : "تغطية سعرية كاملة عبر جميع الفئات";
+
+      // 2. Aggregated Customer Voice
+      const praiseMap = new Map();
+      const painMap = new Map();
+      const genericNoise = "no critical/negative quotes in sampled reviews";
+
+      for (const r of scoped) {
+        if (Array.isArray(r.dna?.top_praises)) {
+          for (const p of r.dna.top_praises) {
+            const txt = (typeof p === "string" ? p : JSON.stringify(p)).trim();
+            if (!txt) continue;
+            praiseMap.set(txt, (praiseMap.get(txt) || 0) + 1);
+          }
+        }
+        if (Array.isArray(r.dna?.top_pain_points)) {
+          for (const p of r.dna.top_pain_points) {
+            const txt = (typeof p === "string" ? p : JSON.stringify(p)).trim();
+            if (!txt || txt.toLowerCase().includes(genericNoise)) continue;
+            painMap.set(txt, (painMap.get(txt) || 0) + 1);
+          }
+        }
+      }
+
+      const topPraises = Array.from(praiseMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const topPains = Array.from(painMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
+
+      const praisesHtml = topPraises.length
+        ? topPraises.map(([txt, cnt]) => `<div class="voice-item praise"><strong>+</strong> ${escapeHtml(txt)} ${cnt > 1 ? `<span class="chip teal">${cnt}×</span>` : ""}</div>`).join("")
+        : `<div class="panel-note">لا توجد إشادات مجمّعة في هذا النطاق بعد.</div>`;
+
+      const painsHtml = topPains.length
+        ? topPains.map(([txt, cnt]) => `<div class="voice-item pain"><strong>!</strong> ${escapeHtml(txt)} ${cnt > 1 ? `<span class="chip amber">${cnt}×</span>` : ""}</div>`).join("")
+        : `<div class="voice-item pain">لا توجد شكاوى سلبية موثقة في العينة الحالية — يلزم رصد ميداني أعمق.</div>`;
+
+      // 3. Market Leaders & Ad Space Radar
+      const ratedList = scoped.filter(r => r.rating !== null);
+      const mapsLeader = ratedList.length
+        ? [...ratedList].sort((a, b) => (b.rating * Math.log10((b.reviews_count || 0) + 10)) - (a.rating * Math.log10((a.reviews_count || 0) + 10)))[0]
+        : null;
+
+      const socialList = scoped.filter(r => r.totalFollowers > 0);
+      const socialLeader = socialList.length
+        ? [...socialList].sort((a, b) => b.totalFollowers - a.totalFollowers)[0]
+        : null;
+
+      const humanCount = scoped.filter(r => r.human_verified).length;
+      const humanPct = Math.round((humanCount / scoped.length) * 100);
+      const totalAds = scoped.reduce((sum, r) => sum + r.ads.length, 0);
+
+      const adAlertHtml = totalAds === 0
+        ? `<div class="ad-alert"><strong>رادار الإعلانات (فرصة ذهبية):</strong> 0 إعلانات Meta نشطة مرصودة — مساحة إعلانية غير مستغلة في هذا النطاق.</div>`
+        : `<div class="ad-alert"><strong>رادار الإعلانات:</strong> ${totalAds} إعلان نشط مرصود عبر Meta Ad Library في هذا النطاق.</div>`;
+
+      gridEl.innerHTML = `
+        <div class="intel-card">
+          <div class="intel-card-title"><span>توزيع الأسعار وحجم المنافسين</span></div>
+          ${tierRowsHtml}
+          ${unpricedCount ? `<div class="panel-note">بدون فئة سعرية محددة: ${unpricedCount} علامة</div>` : ""}
+          <div class="pill-row">
+            <span class="chip muted">Local: ${scaleCounts["Local Independent"]}</span>
+            <span class="chip amber">Regional: ${scaleCounts["Regional Chain"]}</span>
+            <span class="chip teal">Franchise: ${scaleCounts["National Franchise"]}</span>
+          </div>
+          <div class="panel-note">${escapeHtml(gapNote)}</div>
+        </div>
+
+        <div class="intel-card">
+          <div class="intel-card-title"><span>صوت جمهور القطاع (Voice of Market)</span></div>
+          <div class="voice-list">${praisesHtml}${painsHtml}</div>
+        </div>
+
+        <div class="intel-card">
+          <div class="intel-card-title"><span>قادة القطاع ورادار الإعلانات</span></div>
+          <div class="leader-box">
+            <span class="leader-label">متصدر خرائط جوجل (Maps Leader)</span>
+            ${mapsLeader ? `<strong>${escapeHtml(mapsLeader.brand_name)}</strong> — ★ ${mapsLeader.rating.toFixed(1)} (${formatNumber(mapsLeader.reviews_count)} مراجعة)` : "لا توجد بيانات تقييم كافية"}
+          </div>
+          <div class="leader-box">
+            <span class="leader-label">متصدر السوشيال (Social Leader)</span>
+            ${socialLeader ? `<strong>${escapeHtml(socialLeader.brand_name)}</strong> — ${formatCompactFollowers(socialLeader.totalFollowers)} متابع` : "لا توجد حسابات سوشيال موثقة"}
+          </div>
+          <div class="leader-box">
+            <span class="leader-label">نسبة التوثيق البشري (Human Verified)</span>
+            <strong>${humanCount} / ${scoped.length} (${humanPct}%)</strong> موثق بالسكرين شوتس والملاحظات الميدانية
+          </div>
+          ${adAlertHtml}
+        </div>
+      `;
+    }
+
     function renderAll() {
       renderKPIs();
       renderSectorMatrix();
       renderTabs();
       renderGovernorateFilter();
+      renderLiveSectorAnalysis();
       renderBrandsTable();
       renderDataGaps();
     }
+
+    document.getElementById("toggle-sector-intel").addEventListener("click", e => {
+      const panel = document.getElementById("sector-intel-panel");
+      const collapsed = panel.classList.toggle("collapsed");
+      e.currentTarget.textContent = collapsed ? "إظهار التحليل" : "إخفاء التحليل";
+      e.currentTarget.setAttribute("aria-expanded", String(!collapsed));
+    });
 
     document.getElementById("refresh-btn").addEventListener("click", loadDashboardData);
     document.getElementById("search-input").addEventListener("input", e => {
@@ -1648,10 +1906,12 @@
     });
     document.getElementById("governorate-select").addEventListener("change", e => {
       state.governorate = e.target.value;
+      renderLiveSectorAnalysis();
       renderBrandsTable();
     });
     document.getElementById("scale-select").addEventListener("change", e => {
       state.scale = e.target.value;
+      renderLiveSectorAnalysis();
       renderBrandsTable();
     });
     document.getElementById("sort-select").addEventListener("change", e => {

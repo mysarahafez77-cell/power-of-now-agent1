@@ -1251,6 +1251,11 @@
         <div id="gaps-list" class="gap-items-scroll"></div>
       </aside>
     </main>
+
+    <footer style="margin-top:20px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <span class="panel-note">Power of Now OS v3.0 — Intelligence Pipeline &amp; Signal-Driven Watchlist</span>
+      <button id="reset-db-btn" class="btn" type="button" style="border-color:rgba(244,63,94,0.4);color:#fda4af;font-size:12px;padding:6px 12px">تصفير بيانات الاختبار (Reset DB)</button>
+    </footer>
   </div>
 
   <div id="drawer-backdrop" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
@@ -1336,6 +1341,15 @@
       if (scale === "National Franchise") return `<span class="chip teal">${escapeHtml(scale)}</span>`;
       if (scale === "Regional Chain") return `<span class="chip amber">${escapeHtml(scale)}</span>`;
       return `<span class="chip muted">${escapeHtml(scale)}</span>`;
+    }
+
+    function signalBadgeHtml(sigType) {
+      if (!sigType) return "";
+      if (sigType === "High-Traffic Post") return `<span class="chip teal">🔥 بوست عالي التفاعل</span>`;
+      if (sigType === "Active Paid Ad") return `<span class="chip brass">📢 إعلان ممول نشط</span>`;
+      if (sigType === "Seasonal Menu / Offer") return `<span class="chip amber">🌙 عرض أو منيو موسمي</span>`;
+      if (sigType === "Pain-Point / Rating Alert") return `<span class="chip rose">⚠️ ثغرة تقييم أو شكوى</span>`;
+      return `<span class="chip muted">${escapeHtml(sigType)}</span>`;
     }
 
     function escapeHtml(value) {
@@ -1480,6 +1494,9 @@
           next_review_at: b.next_review_at || null,
           last_completed_at: b.last_completed_at || null,
           watch_reason: b.watch_reason || "",
+          signal_type: b.signal_type || "",
+          signal_evidence: b.signal_evidence || "",
+          recommended_task: b.recommended_task || "",
           watch_triggers: Array.isArray(b.watch_triggers) ? b.watch_triggers : [],
           sectorKey: b.category || "غير مصنف",
           governorate: b.governorate || "",
@@ -2422,14 +2439,14 @@
       if (!gridEl) return;
 
       const watched = state.records
-        .filter(r => r.is_watched)
+        .filter(r => r.is_watched && r.signal_type && r.recommended_task)
         .sort((a, b) => new Date(a.next_review_at || 0) - new Date(b.next_review_at || 0));
 
       if (subEl) {
-        subEl.textContent = `${watched.length} علامة مراقبة حالياً وفق معايير المراقبة الانتقائية الـ 5`;
+        subEl.textContent = `${watched.length} مهمة تنفيذية مبنية على إشارات حقيقية (Signal-Driven Tasks)`;
       }
       if (!watched.length) {
-        gridEl.innerHTML = `<div class="panel-note">لا توجد مهام مراقبة نشطة حالياً.</div>`;
+        gridEl.innerHTML = `<div class="panel-note">لا توجد مهام إشارات نشطة حالياً — تُنشأ المهام فقط عند رصد بوست عالي التفاعل أو إعلان ممول أو عرض موسمي أو ثغرة تقييم.</div>`;
         return;
       }
 
@@ -2443,9 +2460,11 @@
               <div class="brand-cell-title" style="cursor:pointer" data-open-id="${escapeHtml(r.id)}">${escapeHtml(r.brand_name)}</div>
               <div class="brand-cell-sub">${escapeHtml(sectorLabel(r.sectorKey))}</div>
               <div class="pill-row" style="margin-top:6px">
-                ${r.watch_reason ? `<span class="chip brass">${escapeHtml(r.watch_reason)}</span>` : ""}
+                ${signalBadgeHtml(r.signal_type)}
                 ${doneNote}
               </div>
+              ${r.signal_evidence ? `<div class="panel-note" style="margin-top:8px;line-height:1.5"><strong>الدليل من آخر بحث:</strong> ${escapeHtml(r.signal_evidence)}</div>` : ""}
+              <div class="panel-note" style="margin-top:6px;line-height:1.5;color:var(--text-primary)"><strong>المهمة التنفيذية المطلوبة:</strong> ${escapeHtml(r.recommended_task)}</div>
             </div>
             <div class="watch-task-foot">
               <span class="panel-note">الاستحقاق: <strong>${escapeHtml(formatShortDate(r.next_review_at))}</strong></span>
@@ -2461,6 +2480,45 @@
       gridEl.querySelectorAll("[data-done-id]").forEach(btn => {
         btn.addEventListener("click", () => markWatchlistTaskDone(btn.dataset.doneId, btn));
       });
+    }
+
+    async function resetAllBrandData() {
+      const passcode = window.prompt("تحذير: سيتم مسح جميع بيانات البراندات التجريبية نهائياً للبدء بالإنتاج.\nأدخل رمز الحماية (Passcode) للمتابعة:");
+      if (passcode === null) return;
+      const trimmed = passcode.trim();
+      if (!trimmed) return;
+      const confirmed = window.confirm("تأكيد نهائي: هل أنت متأكد أنك تريد تصفير جميع الجداول (brands, google_maps_data, social_metrics, meta_ads, brand_dna)؟");
+      if (!confirmed) return;
+
+      const btn = document.getElementById("reset-db-btn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "جارٍ التصفير...";
+      }
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/reset_all_brand_data`, {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ passcode: trimmed })
+        });
+        if (!res.ok) {
+          const msg = await res.text();
+          throw new Error(msg || `HTTP ${res.status}`);
+        }
+        await loadDashboardData();
+        window.alert("تم تصفير قاعدة البيانات بنجاح! الداشبورد جاهز الآن لبيانات الإنتاج.");
+      } catch (err) {
+        window.alert(`تعذر تصفير قاعدة البيانات: ${err.message || err}`);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "تصفير بيانات الاختبار (Reset DB)";
+        }
+      }
     }
 
     function renderAll() {
@@ -2528,6 +2586,7 @@
       renderBrandsTable();
     });
     document.getElementById("download-ics-btn").addEventListener("click", downloadWatchlistIcs);
+    document.getElementById("reset-db-btn").addEventListener("click", resetAllBrandData);
     document.getElementById("drawer-close").addEventListener("click", closeDrawer);
     document.getElementById("drawer-backdrop").addEventListener("click", e => {
       if (e.target.id === "drawer-backdrop") closeDrawer();

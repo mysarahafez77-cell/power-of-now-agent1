@@ -482,6 +482,217 @@ def run_self_check() -> dict[str, Any]:
     }
 
 
+def scrape_social_deep(handle: str, max_posts: int = 6) -> dict[str, Any]:
+    """Extract Instagram profile metrics and recent posts via Instaloader."""
+    clean_handle = handle.strip().lstrip("@").rstrip("/").split("/")[-1].split("?")[0]
+    try:
+        import instaloader
+    except ImportError:
+        return {"handle": clean_handle, "error": "instaloader not installed", "posts": []}
+
+    L = instaloader.Instaloader(
+        download_pictures=False,
+        download_videos=False,
+        download_video_thumbnails=False,
+        save_metadata=False,
+        compress_json=False,
+        quiet=True,
+    )
+    try:
+        profile = instaloader.Profile.from_username(L.context, clean_handle)
+        followers = 0
+        bio = ""
+        full_name = clean_handle
+        external_url = None
+        profile_pic_url = None
+        mediacount = 0
+        followees = 0
+        try:
+            followers = profile.followers or 0
+            followees = profile.followees or 0
+            mediacount = profile.mediacount or 0
+            full_name = profile.full_name or clean_handle
+            bio = profile.biography or ""
+            profile_pic_url = profile.profile_pic_url
+        except Exception:
+            pass
+        try:
+            external_url = profile.external_url
+        except Exception:
+            external_url = None
+
+        posts: list[dict[str, Any]] = []
+        seasonal_keywords = [
+            "ramadan", "رمضان", "eid", "عيد", "summer", "صيف",
+            "back to school", "offer", "عرض", "خصم", "discount", "sale", "menu", "منيو",
+        ]
+        try:
+            for idx, post in enumerate(profile.get_posts()):
+                if idx >= max_posts:
+                    break
+                caption = (post.caption or "").strip()
+                cap_lower = caption.lower()
+                is_seasonal = any(kw in cap_lower for kw in seasonal_keywords)
+                top_comments: list[str] = []
+                try:
+                    for c_idx, comment in enumerate(post.get_comments()):
+                        if c_idx >= 3:
+                            break
+                        top_comments.append(f"{comment.owner.username}: {comment.text[:140]}")
+                except Exception:
+                    pass
+                posts.append({
+                    "shortcode": post.shortcode,
+                    "post_url": f"https://www.instagram.com/p/{post.shortcode}/",
+                    "caption": caption[:400],
+                    "likes": post.likes,
+                    "comments_count": post.comments,
+                    "is_video": bool(post.is_video),
+                    "is_seasonal_offer": is_seasonal,
+                    "timestamp": post.date_utc.isoformat() if post.date_utc else None,
+                    "top_comments": top_comments,
+                })
+        except Exception as post_exc:
+            if not followers:
+                raise post_exc
+
+        avg_likes = round(sum(p["likes"] for p in posts) / len(posts), 1) if posts else 0
+        avg_comments = round(sum(p["comments_count"] for p in posts) / len(posts), 1) if posts else 0
+        engagement_rate = round(((avg_likes + avg_comments) / followers) * 100, 2) if followers > 0 and posts else 0.0
+
+        return {
+            "platform": "Instagram",
+            "handle": clean_handle,
+            "full_name": full_name,
+            "followers_count": followers,
+            "following_count": followees,
+            "posts_count": mediacount,
+            "bio": bio,
+            "external_url": external_url,
+            "profile_pic_url": profile_pic_url,
+            "avg_likes": avg_likes,
+            "avg_comments": avg_comments,
+            "engagement_rate": engagement_rate,
+            "posts": posts,
+        }
+    except Exception as exc:
+        return {"platform": "Instagram", "handle": clean_handle, "error": str(exc), "posts": []}
+
+
+def scrape_meta_ads(brand_name: str, country: str = "EG", max_ads: int = 5) -> dict[str, Any]:
+    """Query Meta Ad Library (Egypt) via Playwright headless Chromium for active ads."""
+    query = quote(brand_name.strip())
+    url = f"https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country={country}&q={query}"
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return {"brand_name": brand_name, "ad_library_url": url, "error": "playwright not installed", "ads": []}
+
+    ads: list[dict[str, Any]] = []
+    status_note = "ok"
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            context = browser.new_context(
+                locale="en-US",
+                user_agent=(
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
+                ),
+            )
+            page = context.new_page()
+            page.goto(url, wait_until="domcontentloaded", timeout=30000)
+            page.wait_for_timeout(5000)
+
+            body_text = page.inner_text("body")
+            if "login" in page.url.lower() or "you must log in" in body_text.lower():
+                status_note = "blocked_by_login_wall"
+            elif "0 results" in body_text.lower() or "no results match" in body_text.lower():
+                status_note = "no_active_ads"
+            else:
+                cards = page.locator("div._7jvw, div[role='article'], div.xh8yej3")
+                seen_texts: set[str] = set()
+                count = min(cards.count(), 25)
+                for i in range(count):
+                    if len(ads) >= max_ads:
+                        break
+                    txt = (cards.nth(i).inner_text() or "").strip()
+                    if len(txt) < 40 or "Started running on" not in txt:
+                        continue
+                    lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
+                    started_at = next((ln.replace("Started running on", "").strip() for ln in lines if "Started running on" in ln), None)
+                    ad_copy = "\n".join(
+                        ln for ln in lines
+                        if not ln.startswith("Library ID:")
+                        and not ln.startswith("Started running on")
+                        and ln not in {"Active", "Sponsored", "See ad details"}
+                    )[:500]
+                    if ad_copy and ad_copy not in seen_texts:
+                        seen_texts.add(ad_copy)
+                        cta = next((c for c in ["Shop Now", "Learn More", "Send Message", "Order Now", "Sign Up", "Get Offer"] if c.lower() in txt.lower()), None)
+                        ads.append({
+                            "ad_text": ad_copy,
+                            "cta": cta,
+                            "started_at": started_at,
+                            "ad_library_url": url,
+                        })
+                if not ads:
+                    status_note = "no_extractable_ad_cards"
+            browser.close()
+    except Exception as exc:
+        return {"brand_name": brand_name, "ad_library_url": url, "status": "error", "error": str(exc), "ads": []}
+
+    return {
+        "brand_name": brand_name,
+        "country": country,
+        "ad_library_url": url,
+        "status": status_note,
+        "active_ads_count": len(ads),
+        "ads": ads,
+    }
+
+
+def extract_dominant_colors(image_url: str, num_colors: int = 3) -> dict[str, Any]:
+    """Download an image URL and extract top dominant HEX colors using Pillow."""
+    try:
+        from io import BytesIO
+        from PIL import Image
+    except ImportError:
+        return {"image_url": image_url, "error": "Pillow not installed", "colors": []}
+
+    try:
+        resp = requests.get(
+            image_url,
+            timeout=15,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
+        )
+        resp.raise_for_status()
+        img = Image.open(BytesIO(resp.content)).convert("RGB")
+        img.thumbnail((150, 150))
+        quantized = img.quantize(colors=12, method=Image.Quantize.MEDIANCUT).convert("RGB")
+        counts = quantized.getcolors(maxcolors=150 * 150) or []
+        counts.sort(key=lambda x: x[0], reverse=True)
+
+        hex_colors: list[str] = []
+        for _, (r, g, b) in counts:
+            # Skip near-pure white/black background noise unless nothing else exists
+            if (r > 245 and g > 245 and b > 245) or (r < 12 and g < 12 and b < 12):
+                continue
+            hx = f"#{r:02X}{g:02X}{b:02X}"
+            if hx not in hex_colors:
+                hex_colors.append(hx)
+            if len(hex_colors) >= num_colors:
+                break
+
+        if not hex_colors and counts:
+            for _, (r, g, b) in counts[:num_colors]:
+                hex_colors.append(f"#{r:02X}{g:02X}{b:02X}")
+
+        return {"image_url": image_url, "colors": hex_colors}
+    except Exception as exc:
+        return {"image_url": image_url, "error": str(exc), "colors": []}
+
+
 def main() -> int:
     _configure_utf8_stdio()
     parser = argparse.ArgumentParser(description="Power of Now OS — Agent 1 Scraper Suite")
@@ -491,6 +702,9 @@ def main() -> int:
     parser.add_argument("--web", type=str, help="Extract Egyptian phones & social links from website")
     parser.add_argument("--crawl", type=str, help="Crawl URL via Crawl4AI")
     parser.add_argument("--social", type=str, help="Extract social metadata via yt-dlp")
+    parser.add_argument("--social-deep", type=str, help="Deep-scrape Instagram profile + last 6 posts via Instaloader")
+    parser.add_argument("--meta-ads", type=str, help="Query Meta Ad Library (Egypt) for active ads")
+    parser.add_argument("--colors", type=str, help="Extract top 3 dominant HEX colors from an image URL")
     parser.add_argument("--doc", type=str, help="Parse local document via MarkItDown")
     args = parser.parse_args()
 
@@ -508,6 +722,15 @@ def main() -> int:
         return 0
     if args.social:
         print(json.dumps(scrape_social_ytdlp(args.social), indent=2, ensure_ascii=False))
+        return 0
+    if args.social_deep:
+        print(json.dumps(scrape_social_deep(args.social_deep), indent=2, ensure_ascii=False))
+        return 0
+    if args.meta_ads:
+        print(json.dumps(scrape_meta_ads(args.meta_ads), indent=2, ensure_ascii=False))
+        return 0
+    if args.colors:
+        print(json.dumps(extract_dominant_colors(args.colors), indent=2, ensure_ascii=False))
         return 0
     if args.doc:
         print(parse_document(args.doc))

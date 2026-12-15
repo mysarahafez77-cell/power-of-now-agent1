@@ -62,8 +62,14 @@ def build_calendar_events(brands: list[dict], ad_counts: dict[str, int], include
         name = b["brand_name"]
         category = b.get("category") or "Market Sector"
         interval_days = int(b.get("watch_interval_days") or 14)
-        triggers = b.get("watch_triggers") or ["periodic_delta_check"]
+        sig_type = b.get("signal_type") or ""
+        sig_evidence = b.get("signal_evidence") or ""
+        rec_task = b.get("recommended_task") or ""
         active_ads = ad_counts.get(bid, 0)
+
+        # Strict Signal-Driven Gate: skip generic non-signal brands
+        if not sig_type or not rec_task:
+            continue
 
         next_raw = b.get("next_review_at")
         if next_raw:
@@ -79,36 +85,26 @@ def build_calendar_events(brands: list[dict], ad_counts: dict[str, int], include
         slot_start = start_dt.replace(hour=10, minute=0, second=0, microsecond=0)
         slot_end = slot_start + timedelta(minutes=30)
 
-        reasons = []
-        if is_due:
-            reasons.append("Scheduled review is DUE")
-        else:
-            reasons.append(f"Periodic {interval_days}-day watchlist check")
-        if active_ads == 0:
-            reasons.append("0 active Meta Ads (blue-ocean ad opportunity)")
-        if b.get("delta_hash"):
-            reasons.append(f"Delta hash tracked ({b['delta_hash'][:8]})")
-
-        action = (
-            "Run Agent 1 v3.0 delta check: inspect Meta Ad Library, recent Google Maps reviews, "
-            "and seasonal menu/promo changes; drop updated screenshots in Stage 2."
-        )
+        short_name = name.split("|")[0].strip()
         description = (
             f"Brand: {name}\n"
             f"Sector: {category}\n"
-            f"Watch Reason: {b.get('watch_reason') or 'Selective Watchlist'}\n"
+            f"Signal Type: {sig_type}\n"
+            f"Evidence: {sig_evidence or 'See dashboard Brand DNA drawer'}\n"
+            f"Recommended Task: {rec_task}\n"
             f"Human Verified: {'Yes' if b.get('human_verified') else 'No'}\n"
             f"Last Completed: {b.get('last_completed_at') or 'Never'}\n"
-            f"Watch Triggers: {', '.join(triggers)}\n"
-            f"Trigger Reason: {' | '.join(reasons)}\n"
-            f"Recommended Action: {action}"
+            f"Active Meta Ads: {active_ads}"
         )
 
         events.append({
             "brand_id": bid,
             "brand_name": name,
+            "signal_type": sig_type,
+            "signal_evidence": sig_evidence,
+            "recommended_task": rec_task,
             "is_due": is_due,
-            "summary": f"[Power of Now Watchlist] Review {name.split('|')[0].strip()} ({category})",
+            "summary": f"[{sig_type}] {short_name} — {rec_task}",
             "description": description,
             "start_time": slot_start.isoformat(),
             "end_time": slot_end.isoformat(),

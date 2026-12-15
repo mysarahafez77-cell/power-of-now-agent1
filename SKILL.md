@@ -68,14 +68,14 @@ Execute these **4 stages** in exact order on every sector or brand research run:
 1. Upsert into `public.brands` (using PostgreSQL `DEFAULT gen_random_uuid()` on new inserts — never hardcoded UUIDs) and upsert child rows into `public.google_maps_data`, `public.social_metrics` (only `followers_count > 0`), `public.meta_ads` (only verified active Meta Ad Library ads with `evidence_source`), and `public.brand_dna`.
 2. Run a Supabase verification `SELECT` query across all 5 tables and confirm live sync on `dashboard/index.html` (Vercel).
 
-### Stage 5 — `5. Watchlist & Google Calendar Reminders`
-1. **Selective 5-Criteria Watchlist Gate (NEVER watch all brands):** Set `is_watched = true`, `watch_interval_days = 14`, `next_review_at = now() + interval '14 days'`, `watch_reason`, and `watch_triggers` **ONLY** for brands meeting at least one of these 5 criteria:
-   1. `human_verified = true` (human screenshot verified brands)
-   2. Top market leader per sector (`Market Leader` quadrant)
-   3. Active paid ads detected (`meta_ads` count > 0)
-   4. Rating drop / critical pain point detected
-   5. Golden ad-vacuum opportunity (`0` active ads in a high-demand sector)
-2. Run `.\.venv\Scripts\python.exe scripts\watchlist_reminders.py` to scan watched brands into structured Google Calendar event payloads (`summary`, `description`, `start_time`, `end_time`).
+### Stage 5 — `5. Signal-Driven Watchlist & Google Calendar Reminders`
+1. **Strict Signal-Driven Watchlist Gate (NEVER create generic reminders):** Set `is_watched = true`, `signal_type`, `signal_evidence`, `recommended_task`, `watch_interval_days = 14`, and `next_review_at = now() + interval '14 days'` **ONLY** when a brand has a concrete, actionable signal from its latest run/screenshots:
+   1. `High-Traffic Post` (post/reel with strong engagement or high comment volume)
+   2. `Active Paid Ad` (verified active ad on Meta Ad Library via `--meta-ads` or screenshots)
+   3. `Seasonal Menu / Offer` (new seasonal menu, Ramadan/Eid/Summer bundle, or price change)
+   4. `Pain-Point / Rating Alert` (rating drop or acute recurring customer complaint)
+   - Never watch a brand solely for `"Sector Market Leader"` or `"0 Meta Ads"` without one of the 4 concrete signals above.
+2. Run `.\.venv\Scripts\python.exe scripts\watchlist_reminders.py` to scan signal-bearing watched brands into structured Google Calendar event payloads (`[Signal Type] Brand — Recommended Task`, `signal_evidence`).
 3. **Google Calendar MCP Direct Sync:** Whenever Google Calendar MCP is connected, Antigravity **directly creates the reminder events on the user's Google Calendar** at the end of Stage 5. Only fall back to `.ics` export (`--ics`) if Google Calendar MCP is disconnected.
 
 ---

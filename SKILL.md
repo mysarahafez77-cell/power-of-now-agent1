@@ -26,6 +26,7 @@ description: Agent 1 v3.0 unified market intelligence engine for Power of Now OS
 - **Quality Checklist:** `references/research_checklist.md`
 - **External Reference Skills:** `references/external_skills/anthropic_skill_standard.md`, `references/external_skills/agency_brand_researcher_ref.md`
 - **Workspace Scraper Suite:** `scripts/scrapers.py` (`.venv\Scripts\python.exe`)
+- **Watchlist Reminder Script:** `scripts/watchlist_reminders.py` (`.venv\Scripts\python.exe`)
 - **Documentation:** `ARCHITECTURE.md`, `README.md`
 
 ---
@@ -66,6 +67,11 @@ Execute these **4 stages** in exact order on every sector or brand research run:
 ### Stage 4 — `4. Persist to Supabase & Sync Live Dashboard`
 1. Upsert into `public.brands` (using PostgreSQL `DEFAULT gen_random_uuid()` on new inserts — never hardcoded UUIDs) and upsert child rows into `public.google_maps_data`, `public.social_metrics` (only `followers_count > 0`), `public.meta_ads` (only verified active Meta Ad Library ads with `evidence_source`), and `public.brand_dna`.
 2. Run a Supabase verification `SELECT` query across all 5 tables and confirm live sync on `dashboard/index.html` (Vercel).
+
+### Stage 5 — `5. Watchlist & Google Calendar Reminders`
+1. Mark `human_verified = true` brands and top market leaders with `is_watched = true`, `watch_interval_days = 14`, `next_review_at = now() + interval '14 days'`, and `watch_triggers` (e.g., `["new_meta_ad", "rating_drop", "seasonal_offer", "periodic_delta_check"]`).
+2. Run `.\.venv\Scripts\python.exe scripts\watchlist_reminders.py` to scan watched brands, due reviews, delta changes, and `0`-Meta-Ad opportunities into structured Google Calendar event payloads (`summary`, `description`, `start_time`, `end_time`).
+3. If Google Calendar MCP is connected, schedule the reminder events directly on the user's personal calendar; if not connected, output the ready-to-import `.ics` file (`--ics`) or event JSON payloads at the end of the run.
 
 ---
 

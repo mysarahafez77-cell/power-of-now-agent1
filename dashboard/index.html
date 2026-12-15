@@ -1412,6 +1412,10 @@
           brand_scale: b.brand_scale || "",
           human_verified: Boolean(b.human_verified),
           field_insights: b.field_insights || "",
+          is_watched: Boolean(b.is_watched),
+          watch_interval_days: b.watch_interval_days || 14,
+          next_review_at: b.next_review_at || null,
+          watch_triggers: Array.isArray(b.watch_triggers) ? b.watch_triggers : [],
           sectorKey: b.category || "غير مصنف",
           governorate: b.governorate || "",
           city: b.city || "",
@@ -1629,6 +1633,9 @@
         const humanBadge = r.human_verified
           ? `<span class="chip teal">موثق بشرياً</span>`
           : "";
+        const watchBadge = r.is_watched
+          ? `<span class="chip brass" title="المراجعة القادمة: ${escapeHtml(formatShortDate(r.next_review_at))}">مراقب • ${escapeHtml(formatShortDate(r.next_review_at))}</span>`
+          : "";
         const healthBadge = r.data_health_score !== null
           ? `<span class="chip ${r.data_health_score >= 70 ? "teal" : "amber"}">جودة ${r.data_health_score}%</span>`
           : "";
@@ -1651,7 +1658,7 @@
             <td>
               <div class="brand-cell-title">${compareControl}${escapeHtml(r.brand_name)}</div>
               <div class="brand-cell-sub">${escapeHtml(metaParts.join(" • "))}</div>
-              <div class="chip-list" style="margin-top:4px">${powerBadge}${scaleBadgeHtml(r.brand_scale)}${humanBadge}</div>
+              <div class="chip-list" style="margin-top:4px">${powerBadge}${scaleBadgeHtml(r.brand_scale)}${humanBadge}${watchBadge}</div>
             </td>
             <td><span class="rating-badge">★ ${r.rating !== null ? r.rating.toFixed(1) : "—"}</span></td>
             <td class="num-cell">${formatNumber(r.reviews_count)}</td>
@@ -1786,6 +1793,7 @@
             ${record.whatsapp_number ? `<div class="dna-kv"><span class="dna-label">واتساب</span><span class="dna-val">${escapeHtml(record.whatsapp_number)}</span></div>` : ""}
             ${record.short_description ? `<div class="dna-kv full"><span class="dna-label">نبذة العلامة</span><span class="dna-val">${escapeHtml(record.short_description)}</span></div>` : ""}
             ${record.field_insights ? `<div class="dna-kv full"><span class="dna-label">ملاحظات ميدانية موثقة بشرياً (Field Insights)</span><span class="dna-val">${escapeHtml(record.field_insights)}</span></div>` : ""}
+            ${record.is_watched ? `<div class="dna-kv full"><span class="dna-label">المتابعة والتنبيهات (Watchlist)</span><span class="dna-val"><span class="chip brass">مراقب (كل ${record.watch_interval_days} يوم)</span> • المراجعة القادمة: <strong>${escapeHtml(formatShortDate(record.next_review_at))}</strong></span></div>` : ""}
           </div>
         </div>
       `;

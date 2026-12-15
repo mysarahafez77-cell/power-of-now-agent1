@@ -14,6 +14,7 @@ Trigger Agent 1 directly inside Antigravity for any Egyptian sector & governorat
 2. **Stage 2 — Human Evidence Drop (Mandatory Pause Gate):** Antigravity pauses and prompts you to drop **screenshots** (social posts, comments, menus/prices, Meta ads) and **field insights** (or type `"skip"`). Multimodal Vision extracts exact hex colors, prices, quotes, and ad copy.
 3. **Stage 3 — Taxonomy Classification & Deep Brand DNA Synthesis:** Applies standardized parent `category`, granular `sub_category`, `brand_scale` (`Local Independent` / `Regional Chain` / `National Franchise`), `human_verified`, and `evidence_source`, then synthesizes the 4-part `public.brand_dna` dossier per [`references/external_skills/agency_brand_researcher_ref.md`](references/external_skills/agency_brand_researcher_ref.md).
 4. **Stage 4 — Persist to Supabase & Sync Live Dashboard:** Upserts all 5 Supabase tables and verifies live sync on [`dashboard/index.html`](dashboard/index.html).
+5. **Stage 5 — Watchlist & Google Calendar Reminders:** Runs `.\.venv\Scripts\python.exe scripts\watchlist_reminders.py` to generate Google Calendar event payloads (or `--ics` export) for `is_watched = true` brands and schedule follow-up reviews.
 
 ---
 

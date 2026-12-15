@@ -23,7 +23,8 @@ power-of-now-os/
 │       ├── anthropic_skill_standard.md               # Installed ref: anthropics/skills (skill-creator/SKILL.md)
 │       └── agency_brand_researcher_ref.md            # Installed ref: msitarzewski/agency-agents (Brand/Research)
 ├── scripts/
-│   └── scrapers.py                                   # Native Windows scraping suite (Playwright, Crawl4AI, yt-dlp, MarkItDown)
+│   ├── scrapers.py                                   # Native Windows scraping suite (Playwright, Crawl4AI, yt-dlp, MarkItDown)
+│   └── watchlist_reminders.py                        # Watchlist scanner -> Google Calendar JSON payloads & .ics exporter
 ├── dashboard/
 │   └── index.html                                    # Live Arabic RTL dark-mode dashboard connected to Supabase
 └── .venv/                                            # Local Windows Python 3.12 virtual environment (git-ignored)
@@ -53,7 +54,7 @@ Row Level Security (`RLS`) is **enabled on all 5 tables** with `FOR SELECT USING
 
 | Table | Primary Key | Foreign Key | Key Columns | Data Rules |
 |---|---|---|---|---|
-| `public.brands` | `id` (`uuid`, `DEFAULT gen_random_uuid()`) | — | `brand_name` (`text`, unique), `category` (standardized parent), `sub_category`, `brand_scale` (`Local Independent` / `Regional Chain` / `National Franchise`), `governorate`, `city`, `website_url`, `whatsapp_number`, `price_tier`, `short_description`, `human_verified` (`bool`), `field_insights` (`text`), `data_health_score` (`int4`), `delta_hash` (`text`), `last_updated` | Never hardcode sequential UUIDs; query existing `brand_name` before inserting. |
+| `public.brands` | `id` (`uuid`, `DEFAULT gen_random_uuid()`) | — | `brand_name` (`text`, unique), `category` (standardized parent), `sub_category`, `brand_scale` (`Local Independent` / `Regional Chain` / `National Franchise`), `governorate`, `city`, `website_url`, `whatsapp_number`, `price_tier`, `short_description`, `human_verified` (`bool`), `field_insights` (`text`), `is_watched` (`bool`), `watch_interval_days` (`int4`), `next_review_at` (`timestamptz`), `watch_triggers` (`jsonb`), `data_health_score` (`int4`), `delta_hash` (`text`), `last_updated` | Never hardcode sequential UUIDs; query existing `brand_name` before inserting. |
 | `public.google_maps_data` | `id` (`bigint`, sequence) | `brand_id -> brands.id` | `branch_name`, `place_id`, `rating`, `reviews_count`, `address`, `phone`, `opening_hours` (`jsonb`), `google_maps_url`, `latitude`, `longitude`, `recent_reviews` (`jsonb`), `captured_at` | Supports multi-branch records; stores verbatim quotes and menu prices in `recent_reviews`. |
 | `public.social_metrics` | `id` (`bigint`, sequence) | `brand_id -> brands.id` | `platform`, `handle_or_url`, `followers_count` (`int4`), `engagement_rate`, `avg_likes`, `avg_comments`, `posting_frequency`, `content_pillars` (`jsonb`), `bio_summary`, `top_posts` (`jsonb`), `captured_at` | B2C focus (`Facebook`, `Instagram`, `TikTok`, `YouTube`). No `followers_count = 0` placeholders. No `LinkedIn` for local B2C. |
 | `public.meta_ads` | `id` (`bigint`, sequence) | `brand_id -> brands.id` | `ad_id` (`text`, unique), `ad_library_url`, `headline`, `ad_text`, `media_type`, `cta`, `ad_angle`, `target_offer`, `is_active`, `started_at`, `evidence_source`, `captured_at` | Strictly verified active ads from Meta Ad Library or human screenshots. Zero rows if no active ads exist. |

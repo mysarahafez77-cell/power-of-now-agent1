@@ -2,7 +2,7 @@
 
 Native Windows + Antigravity workspace for **Agent 1 (`agent-1-collector`)** — a unified, Antigravity-only Egyptian market intelligence engine with a mandatory **Human Evidence Drop Gate**, normalized taxonomy, and Brand DNA synthesis backed by Supabase (`power of now - hermes` / `rgxpoeslvulyhrpztfwv`).
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the full system design, 4-stage interactive pipeline, and 5-table Supabase schema.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the full system design, 4-stage interactive pipeline, and 5-table Supabase schema, and [**MASTER_INVENTORY.md**](MASTER_INVENTORY.md) for the complete bilingual catalog of all skills, scripts, CLI flags, MCP servers, and ready-to-use prompts.
 
 ---
 

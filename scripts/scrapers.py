@@ -482,9 +482,132 @@ def run_self_check() -> dict[str, Any]:
     }
 
 
-def scrape_social_deep(handle: str, max_posts: int = 6) -> dict[str, Any]:
-    """Extract Instagram profile metrics and recent posts via Instaloader."""
-    clean_handle = handle.strip().lstrip("@").rstrip("/").split("/")[-1].split("?")[0]
+def _get_chrome_profile_dir():
+    from pathlib import Path
+
+    return Path(__file__).resolve().parent.parent / ".chrome_profile"
+
+
+def _open_browser_context(playwright, headless: bool = True):
+    """Launch authenticated persistent Chrome context if .chrome_profile exists, else guest Chromium."""
+    profile_dir = _get_chrome_profile_dir()
+    if profile_dir.exists():
+        try:
+            ctx = playwright.chromium.launch_persistent_context(
+                user_data_dir=str(profile_dir),
+                channel="chrome",
+                headless=headless,
+                locale="en-US",
+            )
+            return ctx, ctx
+        except Exception:
+            pass
+    browser = playwright.chromium.launch(headless=headless)
+    ctx = browser.new_context(
+        locale="en-US",
+        user_agent=(
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
+        ),
+    )
+    return browser, ctx
+
+
+def init_login_session() -> dict[str, Any]:
+    """Open headed Chrome with persistent .chrome_profile so user can log in to FB & IG once."""
+    from playwright.sync_api import sync_playwright
+
+    profile_dir = _get_chrome_profile_dir()
+    profile_dir.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as p:
+        ctx = p.chromium.launch_persistent_context(
+            user_data_dir=str(profile_dir),
+            channel="chrome",
+            headless=False,
+            locale="en-US",
+        )
+        fb_page = ctx.pages[0] if ctx.pages else ctx.new_page()
+        fb_page.goto("https://www.facebook.com", wait_until="domcontentloaded")
+        ig_page = ctx.new_page()
+        ig_page.goto("https://www.instagram.com", wait_until="domcontentloaded")
+        print(
+            "\nChrome persistent session opened for Facebook & Instagram.\n"
+            "Log in with your research account in the browser window, then press Enter here to save cookies...",
+            flush=True,
+        )
+        input()
+        ctx.close()
+    return {"status": "saved", "profile_dir": str(profile_dir)}
+
+
+def _scrape_facebook_deep(fb_url: str, max_posts: int = 8) -> dict[str, Any]:
+    """Extract Facebook Page followers, bio, contacts, and last 8 posts via Playwright."""
+    from playwright.sync_api import sync_playwright
+
+    result: dict[str, Any] = {
+        "platform": "Facebook",
+        "url": fb_url,
+        "authenticated_session": _get_chrome_profile_dir().exists(),
+        "followers_count": None,
+        "bio": "",
+        "phones": [],
+        "posts": [],
+    }
+    try:
+        with sync_playwright() as p:
+            browser_or_ctx, ctx = _open_browser_context(p, headless=True)
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            page.goto(fb_url, wait_until="domcontentloaded", timeout=35000)
+            page.wait_for_timeout(4000)
+
+            for _ in range(3):
+                page.mouse.wheel(0, 1800)
+                page.wait_for_timeout(1500)
+
+            body_text = page.inner_text("body")
+            result["phones"] = extract_egyptian_phones(body_text)
+            m_foll = re.search(r"([\d.,]+[KkMm]?)\s+(?:followers|likes|متابع)", body_text, re.IGNORECASE)
+            if m_foll:
+                raw_num = m_foll.group(1).replace(",", "").upper()
+                mult = 1_000_000 if raw_num.endswith("M") else (1_000 if raw_num.endswith("K") else 1)
+                try:
+                    result["followers_count"] = int(float(raw_num.rstrip("KM")) * mult)
+                except ValueError:
+                    pass
+
+            articles = page.locator("div[role='article']")
+            posts: list[dict[str, Any]] = []
+            for i in range(min(articles.count(), max_posts * 2)):
+                if len(posts) >= max_posts:
+                    break
+                txt = (articles.nth(i).inner_text() or "").strip()
+                if len(txt) < 30:
+                    continue
+                lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
+                caption = " ".join(lines[1:6])[:400] if len(lines) > 1 else lines[0][:400]
+                posts.append({
+                    "url": fb_url,
+                    "type": "video" if "reel" in txt.lower() or "video" in txt.lower() else "post",
+                    "date": lines[1] if len(lines) > 1 and len(lines[1]) < 32 else None,
+                    "caption": caption,
+                    "likes": None,
+                    "comments_count": None,
+                    "sample_comments": [ln[:160] for ln in lines[-3:] if len(ln) > 12][:2],
+                })
+            result["posts"] = posts
+            result["bio"] = " | ".join([ln for ln in body_text.splitlines()[:15] if len(ln.strip()) > 10])[:350]
+            browser_or_ctx.close()
+    except Exception as exc:
+        result["error"] = str(exc)
+    return result
+
+
+def scrape_social_deep(target: str, max_posts: int = 8, auto_video: bool = True) -> dict[str, Any]:
+    """Deep-scrape Facebook Page URL or Instagram handle/URL + auto-run --video-intel on top Reels."""
+    if "facebook.com" in target.lower():
+        return _scrape_facebook_deep(target.strip(), max_posts=max_posts)
+
+    clean_handle = target.strip().lstrip("@").rstrip("/").split("/")[-1].split("?")[0]
     try:
         import instaloader
     except ImportError:
@@ -544,17 +667,40 @@ def scrape_social_deep(handle: str, max_posts: int = 6) -> dict[str, Any]:
                 posts.append({
                     "shortcode": post.shortcode,
                     "post_url": f"https://www.instagram.com/p/{post.shortcode}/",
+                    "type": "reel_video" if post.is_video else "image",
                     "caption": caption[:400],
                     "likes": post.likes,
                     "comments_count": post.comments,
                     "is_video": bool(post.is_video),
                     "is_seasonal_offer": is_seasonal,
                     "timestamp": post.date_utc.isoformat() if post.date_utc else None,
-                    "top_comments": top_comments,
+                    "sample_comments": top_comments,
                 })
         except Exception as post_exc:
             if not followers:
                 raise post_exc
+
+        video_intel_results: list[dict[str, Any]] = []
+        if auto_video and posts:
+            top_videos = sorted(
+                [p for p in posts if p.get("is_video")],
+                key=lambda x: (x.get("likes") or 0) + (x.get("comments_count") or 0) * 3,
+                reverse=True,
+            )[:2]
+            for vp in top_videos:
+                video_intel_results.append(scrape_video_intel(vp["post_url"]))
+
+        total_posts = len(posts)
+        reels_count = sum(1 for p in posts if p.get("is_video"))
+        media_mix = {
+            "reels_pct": round((reels_count / total_posts) * 100) if total_posts else 0,
+            "image_pct": round(((total_posts - reels_count) / total_posts) * 100) if total_posts else 0,
+        }
+        hook_patterns = [
+            p["caption"].splitlines()[0][:100]
+            for p in posts
+            if p.get("caption")
+        ][:5]
 
         avg_likes = round(sum(p["likes"] for p in posts) / len(posts), 1) if posts else 0
         avg_comments = round(sum(p["comments_count"] for p in posts) / len(posts), 1) if posts else 0
@@ -573,14 +719,17 @@ def scrape_social_deep(handle: str, max_posts: int = 6) -> dict[str, Any]:
             "avg_likes": avg_likes,
             "avg_comments": avg_comments,
             "engagement_rate": engagement_rate,
+            "media_mix": media_mix,
+            "hook_patterns": hook_patterns,
             "posts": posts,
+            "video_intel": video_intel_results,
         }
     except Exception as exc:
         return {"platform": "Instagram", "handle": clean_handle, "error": str(exc), "posts": []}
 
 
-def scrape_meta_ads(brand_name: str, country: str = "EG", max_ads: int = 5) -> dict[str, Any]:
-    """Query Meta Ad Library (Egypt) via Playwright headless Chromium for active ads."""
+def scrape_meta_ads(brand_name: str, country: str = "EG", max_ads: int = 8) -> dict[str, Any]:
+    """Query Meta Ad Library (Egypt) using persistent Chrome session if available, else guest mode."""
     query = quote(brand_name.strip())
     url = f"https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country={country}&q={query}"
     try:
@@ -590,17 +739,11 @@ def scrape_meta_ads(brand_name: str, country: str = "EG", max_ads: int = 5) -> d
 
     ads: list[dict[str, Any]] = []
     status_note = "ok"
+    used_auth = _get_chrome_profile_dir().exists()
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
-            context = browser.new_context(
-                locale="en-US",
-                user_agent=(
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
-                ),
-            )
-            page = context.new_page()
+            browser_or_ctx, ctx = _open_browser_context(p, headless=True)
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
             page.goto(url, wait_until="domcontentloaded", timeout=30000)
             page.wait_for_timeout(5000)
 
@@ -612,7 +755,7 @@ def scrape_meta_ads(brand_name: str, country: str = "EG", max_ads: int = 5) -> d
             else:
                 cards = page.locator("div._7jvw, div[role='article'], div.xh8yej3")
                 seen_texts: set[str] = set()
-                count = min(cards.count(), 25)
+                count = min(cards.count(), 30)
                 for i in range(count):
                     if len(ads) >= max_ads:
                         break
@@ -620,17 +763,23 @@ def scrape_meta_ads(brand_name: str, country: str = "EG", max_ads: int = 5) -> d
                     if len(txt) < 40 or "Started running on" not in txt:
                         continue
                     lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
+                    ad_id_match = re.search(r"Library ID:\s*(\d+)", txt)
+                    ad_id = ad_id_match.group(1) if ad_id_match else None
                     started_at = next((ln.replace("Started running on", "").strip() for ln in lines if "Started running on" in ln), None)
-                    ad_copy = "\n".join(
+                    copy_lines = [
                         ln for ln in lines
                         if not ln.startswith("Library ID:")
                         and not ln.startswith("Started running on")
                         and ln not in {"Active", "Sponsored", "See ad details"}
-                    )[:500]
+                    ]
+                    headline = copy_lines[0][:140] if copy_lines else None
+                    ad_copy = "\n".join(copy_lines)[:500]
                     if ad_copy and ad_copy not in seen_texts:
                         seen_texts.add(ad_copy)
                         cta = next((c for c in ["Shop Now", "Learn More", "Send Message", "Order Now", "Sign Up", "Get Offer"] if c.lower() in txt.lower()), None)
                         ads.append({
+                            "ad_id": ad_id,
+                            "headline": headline,
                             "ad_text": ad_copy,
                             "cta": cta,
                             "started_at": started_at,
@@ -638,13 +787,14 @@ def scrape_meta_ads(brand_name: str, country: str = "EG", max_ads: int = 5) -> d
                         })
                 if not ads:
                     status_note = "no_extractable_ad_cards"
-            browser.close()
+            browser_or_ctx.close()
     except Exception as exc:
         return {"brand_name": brand_name, "ad_library_url": url, "status": "error", "error": str(exc), "ads": []}
 
     return {
         "brand_name": brand_name,
         "country": country,
+        "authenticated_session": used_auth,
         "ad_library_url": url,
         "status": status_note,
         "active_ads_count": len(ads),
@@ -830,6 +980,7 @@ def main() -> int:
     _configure_utf8_stdio()
     parser = argparse.ArgumentParser(description="Power of Now OS — Agent 1 Scraper Suite")
     parser.add_argument("--check", action="store_true", help="Run Windows/UTF-8 self-check")
+    parser.add_argument("--login-session", action="store_true", help="Open Chrome to save persistent FB/IG cookies in .chrome_profile")
     parser.add_argument("--maps", type=str, help="Scrape Google Maps for query (Arabic or English)")
     parser.add_argument("--max-places", type=int, default=8, help="Max Google Maps places (<= 8)")
     parser.add_argument("--web", type=str, help="Extract Egyptian phones & social links from website")
@@ -844,6 +995,9 @@ def main() -> int:
 
     if args.check:
         print(json.dumps(run_self_check(), indent=2, ensure_ascii=False))
+        return 0
+    if args.login_session:
+        print(json.dumps(init_login_session(), indent=2, ensure_ascii=False))
         return 0
     if args.maps:
         print(json.dumps(scrape_maps(args.maps, max_places=args.max_places), indent=2, ensure_ascii=False))

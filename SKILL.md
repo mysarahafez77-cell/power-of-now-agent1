@@ -3,14 +3,22 @@ name: agent-1-collector
 description: Agent 1 v3.0 unified market intelligence engine for Power of Now OS. Runs end-to-end inside Antigravity using native search/vision + scripts/scrapers.py, enforces a mandatory Human Evidence Drop pause gate for screenshots & field insights, normalizes taxonomy (category, sub_category, brand_scale), synthesizes Brand DNA, and persists to Supabase.
 ---
 
-# Agent 1 v3.0: Unified Intelligence Engine & Brand DNA Synthesizer (`power-of-now-agent1`)
+# Agent 1 v4.5: Unified Intelligence Engine & Brand DNA Synthesizer (`power-of-now-agent1`)
 
-## Pillar 1: Role, Architecture & Installed Reference Skills
-- **Unified Antigravity-Only Engine (v3.0):**
-  - Antigravity is the **single end-to-end intelligence engine** — no external Perplexity split. All discovery, scraping (`scripts/scrapers.py`), multimodal Vision extraction, taxonomy normalization, Brand DNA synthesis, and Supabase ingestion happen inside Antigravity.
+## Pillar 1: Role, Architecture, Market Modes & Installed Reference Skills
+- **Unified Antigravity-Only Engine (v4.5):**
+  - Antigravity is the **single end-to-end intelligence engine**. All discovery, scraping (`scripts/scrapers.py` + `.chrome_profile/` + `jq` pipelines), multimodal Vision extraction, taxonomy normalization, Brand DNA synthesis, and Supabase ingestion happen inside Antigravity.
+- **Two Strategic Market Modes (`public.brands.market_role`):**
+  1. **`local_battlefield` (Ismailia Direct Competitors):** Direct local competitors inside Ismailia (`governorate = 'Ismailia'`). Focus on Google Maps branch density, local pricing, delivery/wait complaints, and local social gaps.
+  2. **`inspiration_lab` (Cairo / Egypt Benchmark & Trend Brands):** Leading Cairo/Egypt brands (`governorate != 'Ismailia'`) studied for viral hooks, Reels pacing, 30-day trends (`references/external_skills/last30days_trend_skill.md`), and natural human copywriting (`references/external_skills/humanizer_copy_skill.md`).
+- **Authenticated Chrome Persistent Session (`--login-session`):**
+  - Initialize once via `.\.venv\Scripts\python.exe scripts\scrapers.py --login-session` to save research-account cookies in `.chrome_profile/` (git-ignored). When `.chrome_profile/` exists, `--social-deep` and `--meta-ads` automatically reuse it to extract Facebook Page posts/comments, Instagram Reels, and active Meta Ad Library cards.
 - **Installed External Reference Skills (`references/external_skills/` — ALWAYS consult automatically):**
-  - `references/external_skills/anthropic_skill_standard.md` (`anthropics/skills` `skill-creator/SKILL.md`): Governs skill structure, progressive disclosure, and output discipline.
-  - `references/external_skills/agency_brand_researcher_ref.md` (`msitarzewski/agency-agents` — Brand Guardian, Research Synthesist, UX & Consumer Researcher): Governs **Brand DNA Synthesis** (`public.brand_dna`), evidence-based clustering, and consumer voice extraction.
+  - `references/external_skills/anthropic_skill_standard.md`: Skill structure, progressive disclosure, and output discipline.
+  - `references/external_skills/agency_brand_researcher_ref.md`: **Brand DNA Synthesis** (`public.brand_dna`), evidence-based clustering, and consumer voice extraction.
+  - `references/external_skills/last30days_trend_skill.md`: 30-day trend discovery rules for Cairo/Egypt `inspiration_lab` runs.
+  - `references/external_skills/humanizer_copy_skill.md`: Removing AI-isms from market reports and copywriting.
+  - `references/external_skills/taste_ui_skill.md`: Anti-AI-slop UI/UX standards for `dashboard/index.html`.
 - **Strict Zero-Hallucination Mandate:** Never invent or extrapolate metrics, follower counts, addresses, prices, reviews, or ad copy. Distinguish clearly between `human_screenshot`, `auto_scraped`, and `inferred` cues via `evidence_source`.
 - **Native Windows Environment:** All commands run in Windows (`power-of-now-os` workspace) using `.venv\Scripts\python.exe` and Supabase MCP (`power of now - hermes`, project ref `rgxpoeslvulyhrpztfwv`).
 

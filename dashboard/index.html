@@ -1008,8 +1008,19 @@
       return `<span class="chip teal">⚔️ ملعب الإسماعيلية</span>`;
     }
 
-    function parseHex(str) {
-      const m = String(str || "").match(/#[0-9a-fA-F]{6}/);
+    function formatColorLabel(c) {
+      if (c && typeof c === "object") {
+        const hx = c.hex || c.color || c.code || "";
+        const nm = c.name || c.label || "";
+        if (hx && nm) return `${hx} (${nm})`;
+        return hx || nm || JSON.stringify(c);
+      }
+      return String(c ?? "");
+    }
+
+    function parseHex(c) {
+      const str = c && typeof c === "object" ? (c.hex || c.color || c.code || JSON.stringify(c)) : String(c || "");
+      const m = str.match(/#[0-9a-fA-F]{6}/);
       return m ? m[0] : "#64748b";
     }
 
@@ -1561,7 +1572,7 @@
 
       const dna = r.dna;
       const colorsHtml = dna && Array.isArray(dna.primary_colors) && dna.primary_colors.length
-        ? `<div class="swatch-list">${dna.primary_colors.map(c => `<span class="swatch"><span class="swatch-dot" style="background:${parseHex(c)}"></span>${escapeHtml(c)}</span>`).join("")}</div>`
+        ? `<div class="swatch-list">${dna.primary_colors.map(c => `<span class="swatch"><span class="swatch-dot" style="background:${parseHex(c)}"></span>${escapeHtml(formatColorLabel(c))}</span>`).join("")}</div>`
         : `<p class="panel-note">لا توجد ألوان مسجلة</p>`;
 
       const productsHtml = dna && Array.isArray(dna.signature_products) && dna.signature_products.length
@@ -1778,7 +1789,7 @@
             document.getElementById("f-social-followers").value = s0.followers_count || "";
           }
           if (r.dna) {
-            document.getElementById("f-colors").value = (r.dna.primary_colors || []).join(", ");
+            document.getElementById("f-colors").value = (r.dna.primary_colors || []).map(formatColorLabel).join(", ");
             document.getElementById("f-tone").value = r.dna.tone_of_voice || "";
             document.getElementById("f-value-prop").value = r.dna.value_proposition || "";
             document.getElementById("f-products").value = (r.dna.signature_products || []).join(", ");

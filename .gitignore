@@ -10,11 +10,25 @@ __pycache__/
 .env.*
 *.key
 *.pem
+*credentials*.json
+*secret*.json
+client_secret*.json
+oauth*.json
+google_calendar_credentials.json
 
-# Playwright / scraper caches & outputs
+# Playwright / browser profiles / scraper caches & outputs
 .playwright/
+.chrome_profile/
 scratch/
 *.log
+*.ics
+
+# Temporary media & audio files
+*.mp3
+*.mp4
+*.m4a
+*.webm
+*.wav
 
 # OS files
 Thumbs.db

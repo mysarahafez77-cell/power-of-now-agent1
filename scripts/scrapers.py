@@ -656,6 +656,7 @@ def extract_dominant_colors(image_url: str, num_colors: int = 3) -> dict[str, An
     """Download an image URL and extract top dominant HEX colors using Pillow."""
     try:
         from io import BytesIO
+
         from PIL import Image
     except ImportError:
         return {"image_url": image_url, "error": "Pillow not installed", "colors": []}
@@ -719,6 +720,7 @@ def scrape_video_intel(video_url: str, model_size: str = "small") -> dict[str, A
     import os
     import shutil
     import tempfile
+
     import yt_dlp
 
     result: dict[str, Any] = {

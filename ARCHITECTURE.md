@@ -21,7 +21,10 @@ power-of-now-os/
 │   ├── research_checklist.md                         # Zero-hallucination, Human Evidence Drop, & taxonomy checklist
 │   └── external_skills/
 │       ├── anthropic_skill_standard.md               # Installed ref: anthropics/skills (skill-creator/SKILL.md)
-│       └── agency_brand_researcher_ref.md            # Installed ref: msitarzewski/agency-agents (Brand/Research)
+│       ├── agency_brand_researcher_ref.md            # Installed ref: msitarzewski/agency-agents (Brand/Research)
+│       ├── taste_ui_skill.md                         # Installed ref: Leonxlnx/taste-skill (Anti-AI-slop UI/UX)
+│       ├── last30days_trend_skill.md                 # Installed ref: mvanhorn/last30days-skill (30-day trends)
+│       └── humanizer_copy_skill.md                   # Installed ref: blader/humanizer (Natural human copywriting)
 ├── scripts/
 │   ├── scrapers.py                                   # Native Windows scraping suite (Playwright, Crawl4AI, yt-dlp, MarkItDown)
 │   └── watchlist_reminders.py                        # Watchlist scanner -> Google Calendar JSON payloads & .ics exporter

@@ -36,6 +36,6 @@ playwright install chromium
 
 ---
 
-## Live Dashboard & Agent 2
-- **[`dashboard/index.html`](dashboard/index.html):** Standalone Arabic RTL dark-mode dashboard pre-connected to Supabase (`https://rgxpoeslvulyhrpztfwv.supabase.co`) displaying unified sectors, `sub_category`, `brand_scale`, `Human Verified` badges, `field_insights`, and full Brand DNA dossiers.
+## Local-Only Dashboard & Agent 2
+- **1-Click Local Launcher:** Double-click [`start_dashboard.bat`](start_dashboard.bat) (or run `.\.venv\Scripts\python.exe scripts\serve_dashboard.py`) to open [`dashboard/index.html`](dashboard/index.html) locally at `http://127.0.0.1:8080` with zero public web exposure, connected directly to cloud Supabase (`https://rgxpoeslvulyhrpztfwv.supabase.co`).
 - **Agent 2 (`power-of-now-agent2`):** Maintained in its independent GitHub repository (`mysarahafez77-cell/power-of-now-agent2`).

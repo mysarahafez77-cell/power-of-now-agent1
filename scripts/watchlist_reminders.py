@@ -9,7 +9,8 @@ import argparse
 import json
 import os
 import pathlib
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+
 import requests
 
 DEFAULT_SUPABASE_URL = "https://rgxpoeslvulyhrpztfwv.supabase.co"
@@ -54,7 +55,7 @@ def fetch_watched_brands(supabase_url: str, api_key: str) -> tuple[list[dict], d
 
 def build_calendar_events(brands: list[dict], ad_counts: dict[str, int], include_future: bool = True) -> list[dict]:
     """Build structured Google Calendar event payloads for watched brands."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     events = []
 
     for b in brands:
@@ -122,14 +123,14 @@ def write_ics(events: list[dict], out_path: pathlib.Path) -> None:
         "CALSCALE:GREGORIAN",
     ]
     for ev in events:
-        dt_start = datetime.fromisoformat(ev["start_time"]).astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        dt_end = datetime.fromisoformat(ev["end_time"]).astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        dt_start = datetime.fromisoformat(ev["start_time"]).astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+        dt_end = datetime.fromisoformat(ev["end_time"]).astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
         uid = f"pon-{ev['brand_id']}@powerofnow.os"
         desc = ev["description"].replace("\n", "\\n")
         lines.extend([
             "BEGIN:VEVENT",
             f"UID:{uid}",
-            f"DTSTAMP:{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}",
+            f"DTSTAMP:{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}",
             f"DTSTART:{dt_start}",
             f"DTEND:{dt_end}",
             f"SUMMARY:{ev['summary']}",

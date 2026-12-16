@@ -1253,8 +1253,8 @@
     </main>
 
     <footer style="margin-top:20px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-      <span class="panel-note">Power of Now OS v3.0 — Intelligence Pipeline &amp; Signal-Driven Watchlist</span>
-      <button id="reset-db-btn" class="btn" type="button" style="border-color:rgba(244,63,94,0.4);color:#fda4af;font-size:12px;padding:6px 12px">تصفير بيانات الاختبار (Reset DB)</button>
+      <span class="panel-note">Power of Now OS v4.5 — Local Market Mirror &amp; Signal-Driven Watchlist</span>
+      <span class="panel-note">Local-Only Dashboard (127.0.0.1:8080)</span>
     </footer>
   </div>
 
@@ -2482,45 +2482,6 @@
       });
     }
 
-    async function resetAllBrandData() {
-      const passcode = window.prompt("تحذير: سيتم مسح جميع بيانات البراندات التجريبية نهائياً للبدء بالإنتاج.\nأدخل رمز الحماية (Passcode) للمتابعة:");
-      if (passcode === null) return;
-      const trimmed = passcode.trim();
-      if (!trimmed) return;
-      const confirmed = window.confirm("تأكيد نهائي: هل أنت متأكد أنك تريد تصفير جميع الجداول (brands, google_maps_data, social_metrics, meta_ads, brand_dna)؟");
-      if (!confirmed) return;
-
-      const btn = document.getElementById("reset-db-btn");
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = "جارٍ التصفير...";
-      }
-      try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/reset_all_brand_data`, {
-          method: "POST",
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ passcode: trimmed })
-        });
-        if (!res.ok) {
-          const msg = await res.text();
-          throw new Error(msg || `HTTP ${res.status}`);
-        }
-        await loadDashboardData();
-        window.alert("تم تصفير قاعدة البيانات بنجاح! الداشبورد جاهز الآن لبيانات الإنتاج.");
-      } catch (err) {
-        window.alert(`تعذر تصفير قاعدة البيانات: ${err.message || err}`);
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = "تصفير بيانات الاختبار (Reset DB)";
-        }
-      }
-    }
-
     function renderAll() {
       renderKPIs();
       renderSectorMatrix();
@@ -2586,7 +2547,6 @@
       renderBrandsTable();
     });
     document.getElementById("download-ics-btn").addEventListener("click", downloadWatchlistIcs);
-    document.getElementById("reset-db-btn").addEventListener("click", resetAllBrandData);
     document.getElementById("drawer-close").addEventListener("click", closeDrawer);
     document.getElementById("drawer-backdrop").addEventListener("click", e => {
       if (e.target.id === "drawer-backdrop") closeDrawer();

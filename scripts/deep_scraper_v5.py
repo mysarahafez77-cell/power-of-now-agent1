@@ -279,35 +279,115 @@ def expand_captions_and_comments(page: Any, max_clicks: int = 10) -> int:
     return clicked
 
 
-def _parse_creation_age_months(text: str) -> int | None:
-    """Parse 'Page created - March 12, 2021' or Arabic equivalent into months."""
-    m = re.search(
-        r"(?:created|تم إنشاء الصفحة)[^\n]{0,30}?(\d{1,2})\s+([A-Za-z\u0600-\u06FF]+)\s+(\d{4})|"
-        r"(?:created|تم إنشاء الصفحة)[^\n]{0,30}?([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})",
-        text,
-        re.IGNORECASE,
+_ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
+def _normalize_digits(text: str) -> str:
+    return (text or "").translate(_ARABIC_DIGITS)
+
+
+def _parse_followers_count(text: str) -> int | None:
+    """Parse English & Arabic follower counts (126K, 1.2M, ١٢٦ ألف متابع)."""
+    norm = _normalize_digits(text)
+    patterns = (
+        r"([\d.,]+)\s*([KkMm]?)\s+(?:followers|likes|متابع|إعجاب)",
+        r"([\d.,]+)\s*(ألف|مليون)\s+(?:متابع|إعجاب)",
     )
-    if not m:
-        year_m = re.search(r"(?:created|تم إنشاء)[^\n]{0,35}?(20\d{2})", text, re.IGNORECASE)
-        if year_m:
-            yr = int(year_m.group(1))
-            return max(1, (datetime.now(timezone.utc).year - yr) * 12)
-        return None
-    yr_str = m.group(3) or m.group(6)
-    try:
-        yr = int(yr_str)
-        now = datetime.now(timezone.utc)
-        return max(1, (now.year - yr) * 12)
-    except ValueError:
-        return None
+    for pat in patterns:
+        m = re.search(pat, norm, re.IGNORECASE)
+        if not m:
+            continue
+        raw = m.group(1).replace(",", "")
+        unit = m.group(2).upper()
+        mult = 1
+        if unit in ("M", "مليون"):
+            mult = 1_000_000
+        elif unit in ("K", "ألف"):
+            mult = 1_000
+        try:
+            return int(float(raw) * mult)
+        except ValueError:
+            continue
+    return None
+
+
+def _parse_creation_age_and_founded(text: str) -> tuple[str | None, int | None]:
+    """Parse Page Transparency creation date or bio founding text into (founded_date, age_months)."""
+    norm = _normalize_digits(text)
+    patterns = [
+        r"(?:Creation date|Page created|تم إنشاء الصفحة)[^\n]{0,40}?([A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z\u0600-\u06FF]+\s+\d{4})",
+        r"(?:started in|founded in|since|est\.?|تأسست(?:\s+عام|\s+في)?|منذ)\s+((?:[A-Za-z]+\s+)?(?:19|20)\d{2})",
+    ]
+    for pat in patterns:
+        m = re.search(pat, norm, re.IGNORECASE)
+        if m:
+            founded = m.group(1).strip()
+            yr_m = re.search(r"((?:19|20)\d{2})", founded)
+            if yr_m:
+                yr = int(yr_m.group(1))
+                months = max(1, (datetime.now(timezone.utc).year - yr) * 12)
+                return founded, months
+    year_m = re.search(r"(?:created|تم إنشاء)[^\n]{0,35}?((?:19|20)\d{2})", norm, re.IGNORECASE)
+    if year_m:
+        yr = int(year_m.group(1))
+        return str(yr), max(1, (datetime.now(timezone.utc).year - yr) * 12)
+    return None, None
+
+
+def _extract_fb_reviews(text: str) -> dict[str, Any] | None:
+    """Extract Facebook recommendation % and review count (e.g. '94% recommend (271 reviews)')."""
+    norm = _normalize_digits(text)
+    m = re.search(r"(\d{1,3})%\s*recommend[^\n(]{0,20}\((\d[\d,]*)\s*(?:reviews|تقييم)", norm, re.IGNORECASE)
+    if m:
+        return {
+            "recommend_pct": int(m.group(1)),
+            "reviews_count": int(m.group(2).replace(",", "")),
+            "raw": m.group(0).strip(),
+        }
+    m2 = re.search(r"(\d[\d,]*)\s*(?:reviews|تقييم)", norm, re.IGNORECASE)
+    if m2:
+        return {"recommend_pct": None, "reviews_count": int(m2.group(1).replace(",", "")), "raw": m2.group(0).strip()}
+    return None
+
+
+def _extract_address(text: str) -> str | None:
+    """Extract physical street/city address line from Facebook Intro or About."""
+    for ln in (text or "").splitlines():
+        s = ln.strip()
+        if 12 <= len(s) <= 160 and re.search(
+            r"(?:street|st\.|ismailia|cairo|giza|alexandria|egypt|شارع|مصر|الإسماعيلية|القاهرة|الجيزة)",
+            s,
+            re.IGNORECASE,
+        ) and not re.search(r"(?:followers|following|started in|Page ·)", s, re.IGNORECASE):
+            return s
+    return None
+
+
+def _extract_social_handles(text: str, hrefs: list[str] | None = None) -> dict[str, list[str]]:
+    """Extract Instagram, TikTok, X/Twitter, and YouTube links/handles."""
+    blob = (text or "") + "\n" + "\n".join(hrefs or [])
+    handles: dict[str, list[str]] = {}
+    for plat, pat in (
+        ("instagram", r"https?://(?:www\.)?instagram\.com/[A-Za-z0-9_.-]+/?"),
+        ("tiktok", r"https?://(?:www\.|vm\.)?tiktok\.com/@[A-Za-z0-9_.-]+/?"),
+        ("x", r"https?://(?:www\.)?(?:twitter\.com|x\.com)/[A-Za-z0-9_]+/?"),
+        ("youtube", r"https?://(?:www\.)?(?:youtube\.com|youtu\.be)/(?:@|channel/|c/)?[A-Za-z0-9_.-]+"),
+    ):
+        found = list(dict.fromkeys(re.findall(pat, blob, re.IGNORECASE)))
+        if found:
+            handles[plat] = found[:3]
+    return handles
 
 
 def crawl_about_and_transparency(page: Any, base_url: str, phone_extractor: Any) -> dict[str, Any]:
-    """Visit About and Page Transparency tabs on Facebook to extract age, contacts, branches, hours."""
+    """Visit About and Page Transparency tabs on Facebook to extract age, contacts, address, handles, hours."""
     info: dict[str, Any] = {
+        "founded_date": None,
         "page_age_months": None,
         "phones": [],
         "websites": [],
+        "address": None,
+        "social_handles": {},
         "operating_hours": None,
         "branches_mentioned": [],
         "about_snippet": "",
@@ -322,16 +402,32 @@ def crawl_about_and_transparency(page: Any, base_url: str, phone_extractor: Any)
             page.goto(tab_url, wait_until="domcontentloaded", timeout=25000)
             human_pause(page, 2.0, 3.5)
             txt = page.inner_text("body") or ""
+            hrefs = []
+            try:
+                hrefs = [
+                    a.get_attribute("href") or ""
+                    for a in page.locator("a[href]").all()[:80]
+                ]
+            except Exception:
+                pass
             if "about_profile_transparency" in tab_url:
-                age = _parse_creation_age_months(txt)
+                founded, age = _parse_creation_age_and_founded(txt)
+                if founded:
+                    info["founded_date"] = founded
                 if age is not None:
                     info["page_age_months"] = age
             else:
                 info["phones"] = list(dict.fromkeys(info["phones"] + phone_extractor(txt)))
+                if not info["address"]:
+                    info["address"] = _extract_address(txt)
+                handles = _extract_social_handles(txt, hrefs)
+                for k, v in handles.items():
+                    info["social_handles"].setdefault(k, [])
+                    info["social_handles"][k] = list(dict.fromkeys(info["social_handles"][k] + v))
                 urls = re.findall(r"https?://[^\s\"'<>]+", txt)
                 info["websites"] = [
                     u for u in urls
-                    if not any(d in u.lower() for d in ("facebook.com", "fb.com", "instagram.com", "meta.com"))
+                    if not any(d in u.lower() for d in ("facebook.com", "fb.com", "instagram.com", "meta.com", "tiktok.com"))
                 ][:5]
                 hours_m = re.search(r"(?:Hours|ساعات العمل|Always open|مفتوح دائماً|Open now)[^\n]{0,80}", txt, re.IGNORECASE)
                 if hours_m:
@@ -393,33 +489,42 @@ def crawl_reels_tab(page: Any, base_url: str, interceptor: GraphQLInterceptor) -
 # 3. Targeted Gemini Vision Multimodal Extraction
 # ---------------------------------------------------------------------------
 
-def capture_targeted_screenshots(page: Any, slug: str) -> list[str]:
-    """Capture Page Header/Cover + up to 3 recent post/offer images for Gemini Vision."""
+def capture_header_screenshot(page: Any, slug: str) -> str | None:
+    """Immediately capture 01_header_cover.png at scroll(0,0) before any feed scrolling."""
+    _SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
+    safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", slug)[:40] or "brand"
+    try:
+        page.evaluate("window.scrollTo(0, 0)")
+        page.evaluate(
+            "() => Promise.all(Array.from(document.images).slice(0, 12).map(img => "
+            "img.complete ? Promise.resolve() : new Promise(r => { img.onload = r; img.onerror = r; setTimeout(r, 2500); })))"
+        )
+        human_pause(page, 1.0, 1.6)
+        header_path = _SCREENSHOT_DIR / f"{safe_slug}_01_header_cover.png"
+        page.screenshot(path=str(header_path), full_page=False)
+        return str(header_path)
+    except Exception:
+        return None
+
+
+def capture_post_screenshots(page: Any, slug: str, max_posts: int = 3) -> list[str]:
+    """Capture up to 3 post/offer media screenshots (02_post.png..04_post.png) from top feed posts."""
     _SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
     safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", slug)[:40] or "brand"
     paths: list[str] = []
-
-    try:
-        page.evaluate("window.scrollTo(0, 0)")
-        human_pause(page, 1.0, 1.8)
-        cover_path = _SCREENSHOT_DIR / f"{safe_slug}_cover.png"
-        page.screenshot(path=str(cover_path), full_page=False)
-        paths.append(str(cover_path))
-    except Exception:
-        pass
-
-    # Capture up to 3 feed post / offer cards
     try:
         articles = page.locator("div[role='article'], article")
         captured = 0
-        for i in range(min(articles.count(), 8)):
-            if captured >= 3:
+        for i in range(min(articles.count(), 10)):
+            if captured >= max_posts:
                 break
             try:
                 el = articles.nth(i)
+                if el.locator("img").count() == 0:
+                    continue
                 el.scroll_into_view_if_needed(timeout=2000)
-                page.wait_for_timeout(400)
-                shot_path = _SCREENSHOT_DIR / f"{safe_slug}_offer_{captured + 1}.png"
+                page.wait_for_timeout(450)
+                shot_path = _SCREENSHOT_DIR / f"{safe_slug}_{captured + 2:02d}_post.png"
                 el.screenshot(path=str(shot_path))
                 paths.append(str(shot_path))
                 captured += 1
@@ -427,12 +532,11 @@ def capture_targeted_screenshots(page: Any, slug: str) -> list[str]:
                 continue
     except Exception:
         pass
-
     return paths
 
 
 def analyze_screenshots_with_gemini(image_paths: list[str], brand_name: str) -> dict[str, Any]:
-    """Send targeted screenshots to Gemini Vision to extract structured commercial/visual JSON."""
+    """Send labeled header + post screenshots to Gemini Vision for strict commercial/visual JSON."""
     _load_dotenv_if_present()
     api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if not api_key:
@@ -440,7 +544,7 @@ def analyze_screenshots_with_gemini(image_paths: list[str], brand_name: str) -> 
             "vision_status": "skipped_no_api_key",
             "screenshots": image_paths,
             "cover_hero_message": None,
-            "visual_dna": {},
+            "visual_dna": {"logo_colors": [], "primary_colors": []},
             "core_products_pricing": [],
             "price_transparency": "unknown",
             "active_offer_mechanics": [],
@@ -449,30 +553,39 @@ def analyze_screenshots_with_gemini(image_paths: list[str], brand_name: str) -> 
     parts: list[dict[str, Any]] = [
         {
             "text": (
-                f"Analyze these screenshots for Egyptian brand '{brand_name}'. "
-                "Return ONLY valid JSON with these exact keys: "
-                "cover_hero_message (string or null), "
-                "visual_dna ({primary_colors: [hex], photography_quality: 'high'|'medium'|'low', style: string}), "
-                "core_products_pricing ([{item: string, price_egp: string}]), "
-                "price_transparency ('transparent'|'partial'|'hidden_dm'), "
-                "active_offer_mechanics ([string]). "
+                f"You are analyzing screenshots for Egyptian brand '{brand_name}'.\n"
+                "Return ONLY valid JSON with these exact keys:\n"
+                "1. cover_hero_message: exact verbatim text printed on the cover banner in Image 1 (if any; null only if truly no text is printed on the cover).\n"
+                "2. visual_dna: { logo_colors: [hex], primary_colors: [hex], photography_quality: 'high'|'medium'|'low', style: string }. "
+                "CRITICAL: logo_colors MUST be the exact hex colors from the circular/square brand logo/avatar itself in Image 1 — explicitly IGNORE white (#FFFFFF), off-white, and gray page UI backgrounds.\n"
+                "3. core_products_pricing: array of every product, current price, and crossed-out/original price printed inside the post images (e.g. [{\"item\": \"...\", \"price\": \"495 EGP\", \"original_price\": \"580 EGP\"}]). Return [] only if zero prices are printed in any image or caption.\n"
+                "4. active_offer_mechanics: array of discount/promo/campaign text extracted from the cover or post images (e.g. ['خصم 20%', 'Free Shipping']).\n"
+                "5. price_transparency: 'public' | 'mixed' | 'hidden_dm' based on whether prices are visible in the screenshots.\n"
                 "Never invent prices not visible in the screenshots."
             )
         }
     ]
-    for p in image_paths[:4]:
+    loaded_count = 0
+    for idx, p in enumerate(image_paths[:4]):
         try:
             raw = Path(p).read_bytes()
+            label = (
+                "Image 1 = Page Header / Cover Banner / Brand Logo & Bio:"
+                if idx == 0
+                else f"Image {idx + 1} = Recent Product / Offer Post:"
+            )
+            parts.append({"text": label})
             parts.append({
                 "inline_data": {
                     "mime_type": "image/png",
                     "data": base64.b64encode(raw).decode("ascii"),
                 }
             })
+            loaded_count += 1
         except OSError:
             continue
 
-    if len(parts) == 1:
+    if loaded_count == 0:
         return {"vision_status": "no_readable_images", "screenshots": image_paths}
 
     models_to_try = ("gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-3-flash-preview")
@@ -510,11 +623,35 @@ def analyze_screenshots_with_gemini(image_paths: list[str], brand_name: str) -> 
         "vision_status": f"error: {last_err}",
         "screenshots": image_paths,
         "cover_hero_message": None,
-        "visual_dna": {},
+        "visual_dna": {"logo_colors": [], "primary_colors": []},
         "core_products_pricing": [],
         "price_transparency": "unknown",
         "active_offer_mechanics": [],
     }
+
+
+def compute_smart_price_transparency(vision: dict[str, Any], posts: list[dict[str, Any]]) -> str:
+    """Combine Vision/caption prices + comment price-inquiries into public | mixed | hidden_dm | unknown."""
+    vision_prices = vision.get("core_products_pricing") or []
+    price_re = re.compile(r"(?:\d{2,5}\s*(?:جنيه|ج\.م|جم|egp|le|l\.e)|\b(?:egp|le)\s*\d{2,5})", re.IGNORECASE)
+    inquiry_re = re.compile(r"(?:بكام|السعر|سعره|سعرها|how much|what is the price|price\?)", re.IGNORECASE)
+
+    caption_has_price = any(price_re.search(_normalize_digits(p.get("caption") or "")) for p in posts)
+    has_prices = bool(vision_prices) or caption_has_price
+
+    inquiry_hits = 0
+    for p in posts:
+        text_blob = (p.get("caption") or "") + " " + " ".join(p.get("sample_comments") or [])
+        if inquiry_re.search(text_blob):
+            inquiry_hits += 1
+
+    if has_prices and inquiry_hits >= 1:
+        return "mixed"
+    if has_prices and inquiry_hits == 0:
+        return "public"
+    if not has_prices and inquiry_hits >= 1:
+        return "hidden_dm"
+    return vision.get("price_transparency") or "unknown"
 
 
 # ---------------------------------------------------------------------------
@@ -572,6 +709,76 @@ def _supa_request(method: str, path: str, payload: Any = None, extra_headers: di
     return resp.json()
 
 
+def scrape_meta_ads_v5(page: Any, brand_name: str, country: str = "EG", max_ads: int = 8) -> dict[str, Any]:
+    """Query Meta Ad Library (Egypt) inside the active Playwright session."""
+    from urllib.parse import quote
+
+    ad_url = (
+        f"https://www.facebook.com/ads/library/?active_status=active&ad_type=all"
+        f"&country={country}&q={quote(brand_name.strip())}"
+    )
+    ads: list[dict[str, Any]] = []
+    status_note = "ok"
+    longest_days = 0
+    try:
+        page.goto(ad_url, wait_until="domcontentloaded", timeout=30000)
+        human_pause(page, 3.0, 4.5)
+        body_text = page.inner_text("body") or ""
+        if "login" in (page.url or "").lower() or "you must log in" in body_text.lower():
+            status_note = "blocked_by_login_wall"
+        elif "0 results" in body_text.lower() or "no results match" in body_text.lower():
+            status_note = "no_active_ads"
+        else:
+            cards = page.locator("div._7jvw, div[role='article'], div.xh8yej3")
+            seen_texts: set[str] = set()
+            for i in range(min(cards.count(), 30)):
+                if len(ads) >= max_ads:
+                    break
+                txt = (cards.nth(i).inner_text() or "").strip()
+                if len(txt) < 40 or "Started running on" not in txt:
+                    continue
+                lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
+                ad_id_m = re.search(r"Library ID:\s*(\d+)", txt)
+                ad_id = ad_id_m.group(1) if ad_id_m else None
+                started_raw = next((ln.replace("Started running on", "").strip() for ln in lines if "Started running on" in ln), None)
+                if started_raw:
+                    for fmt in ("%b %d, %Y", "%B %d, %Y", "%d %b %Y"):
+                        try:
+                            dt = datetime.strptime(started_raw, fmt).replace(tzinfo=timezone.utc)
+                            longest_days = max(longest_days, max(0, (datetime.now(timezone.utc) - dt).days))
+                            break
+                        except ValueError:
+                            continue
+                copy_lines = [
+                    ln for ln in lines
+                    if not ln.startswith("Library ID:")
+                    and not ln.startswith("Started running on")
+                    and ln not in {"Active", "Sponsored", "See ad details"}
+                ]
+                headline = copy_lines[0][:140] if copy_lines else None
+                ad_copy = "\n".join(copy_lines)[:500]
+                if ad_copy and ad_copy not in seen_texts:
+                    seen_texts.add(ad_copy)
+                    cta = next((c for c in ["Shop Now", "Learn More", "Send Message", "Order Now", "Sign Up", "Get Offer"] if c.lower() in txt.lower()), None)
+                    ads.append({
+                        "ad_id": ad_id,
+                        "headline": headline,
+                        "ad_text": ad_copy,
+                        "cta": cta,
+                        "started_at": started_raw,
+                        "ad_library_url": ad_url,
+                    })
+    except Exception as exc:
+        status_note = f"error: {exc}"
+    return {
+        "status": status_note,
+        "ad_library_url": ad_url,
+        "active_ads_count": len(ads),
+        "longest_running_ad_days": longest_days,
+        "ads": ads,
+    }
+
+
 def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Structure raw scrape + Vision output into the 3 Raw Intelligence Layers."""
     about = scrape_result.get("about") or {}
@@ -579,20 +786,24 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
     posts = scrape_result.get("posts") or []
     reels = scrape_result.get("reels") or []
     ads = scrape_result.get("meta_ads") or {}
+    smart_transparency = compute_smart_price_transparency(vision, posts)
 
     business_profile = {
         "business_model": scrape_result.get("business_model") or "B2C",
         "branches": about.get("branches_mentioned") or [],
-        "page_age_months": about.get("page_age_months"),
+        "founded_date": about.get("founded_date") or scrape_result.get("founded_date"),
+        "page_age_months": about.get("page_age_months") or scrape_result.get("page_age_months"),
         "operating_hours": about.get("operating_hours"),
+        "address": about.get("address") or scrape_result.get("address"),
         "price_tier": scrape_result.get("price_tier"),
-        "price_transparency": vision.get("price_transparency") or "unknown",
+        "price_transparency": smart_transparency,
         "core_products_pricing": vision.get("core_products_pricing") or [],
         "active_offer_mechanics": vision.get("active_offer_mechanics") or [],
         "sales_channels": {
             "phones": scrape_result.get("phones") or [],
             "websites": about.get("websites") or [],
             "social_url": scrape_result.get("url"),
+            "social_handles": about.get("social_handles") or scrape_result.get("social_handles") or {},
         },
         "bio_cta_audit": scrape_result.get("bio") or "",
     }
@@ -614,8 +825,11 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
         "top_video_hooks": [p.get("caption", "")[:100] for p in posts if p.get("caption")][:5],
         "top_reels": reels[:5],
         "paid_ads_summary": {
+            "status": ads.get("status", "not_checked"),
             "active_ads_count": ads.get("active_ads_count", 0),
+            "longest_running_ad_days": ads.get("longest_running_ad_days", 0),
             "ad_library_url": ads.get("ad_library_url"),
+            "ads_summary": [a.get("headline") or (a.get("ad_text") or "")[:90] for a in (ads.get("ads") or [])[:3]],
         },
     }
 
@@ -631,6 +845,7 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
 
     audience_proof = {
         "followers_breakdown": {scrape_result.get("platform", "Social"): followers},
+        "fb_reviews": scrape_result.get("fb_reviews"),
         "google_maps_proof": scrape_result.get("cross_verification") or {},
         "engagement_rate": eng_rate,
         "reply_behavior": "unknown",
@@ -734,6 +949,53 @@ def persist_v5_to_supabase(
         )
         brand_id = inserted[0]["id"]
 
+    # Upsert social_metrics
+    platform = scrape_result.get("platform") or "Facebook"
+    existing_sm = _supa_request(
+        "GET",
+        f"social_metrics?brand_id=eq.{brand_id}&platform=eq.{requests.utils.quote(platform)}&select=id",
+    )
+    sm_payload = {
+        "brand_id": brand_id,
+        "platform": platform,
+        "followers_count": scrape_result.get("followers_count"),
+        "handle_or_url": scrape_result.get("url"),
+        "engagement_rate": layers["audience_proof"]["engagement_rate"],
+        "posting_frequency": layers["marketing_engine"]["posting_frequency"],
+        "media_mix": layers["marketing_engine"]["media_mix_ratio"],
+        "hook_patterns": layers["marketing_engine"]["top_video_hooks"],
+        "recent_posts": (scrape_result.get("posts") or [])[:6],
+        "bio_summary": (scrape_result.get("bio") or "")[:350],
+        "captured_at": datetime.now(timezone.utc).isoformat(),
+    }
+    if existing_sm:
+        _supa_request("PATCH", f"social_metrics?id=eq.{existing_sm[0]['id']}", payload=sm_payload)
+    else:
+        _supa_request("POST", "social_metrics", payload=sm_payload)
+
+    # Upsert meta_ads
+    for ad in (scrape_result.get("meta_ads") or {}).get("ads") or []:
+        ad_row = {
+            "brand_id": brand_id,
+            "ad_id": ad.get("ad_id"),
+            "headline": ad.get("headline"),
+            "ad_text": ad.get("ad_text"),
+            "cta": ad.get("cta"),
+            "is_active": True,
+            "ad_library_url": ad.get("ad_library_url"),
+            "evidence_source": "auto_scraped",
+            "captured_at": datetime.now(timezone.utc).isoformat(),
+        }
+        if ad.get("ad_id"):
+            _supa_request(
+                "POST",
+                "meta_ads?on_conflict=ad_id",
+                payload=ad_row,
+                extra_headers={"Prefer": "resolution=merge-duplicates"},
+            )
+        else:
+            _supa_request("POST", "meta_ads", payload=ad_row)
+
     # Upsert brand_dna with 3 raw intelligence layers
     _supa_request(
         "POST",
@@ -827,13 +1089,16 @@ def scrape_single_url_v5(
         interceptor.attach(page)
         try:
             page.goto(target_url, wait_until="domcontentloaded", timeout=35000)
-            human_pause(page, 2.5, 4.5)
+            human_pause(page, 2.5, 4.0)
 
             guard_msg = check_rate_limit_guard(page)
             if guard_msg:
                 result["rate_limit_triggered"] = True
                 result["error"] = guard_msg
                 return result
+
+            # 1. Capture clean header/cover/logo screenshot BEFORE any scrolling
+            header_shot = capture_header_screenshot(page, brand_name)
 
             human_scroll(page, steps=3)
             expanded_clicks = expand_captions_and_comments(page, max_clicks=10)
@@ -842,20 +1107,21 @@ def scrape_single_url_v5(
             body_text = page.inner_text("body") or ""
             result["phones"] = phone_extractor(body_text)
             result["bio"] = " | ".join([ln.strip() for ln in body_text.splitlines()[:15] if len(ln.strip()) > 10])[:400]
+            result["fb_reviews"] = _extract_fb_reviews(body_text)
+            result["address"] = _extract_address(body_text)
+            result["social_handles"] = _extract_social_handles(body_text)
+            bio_founded, bio_age = _parse_creation_age_and_founded(body_text)
+            if bio_founded:
+                result["founded_date"] = bio_founded
+            if bio_age is not None:
+                result["page_age_months"] = bio_age
 
             if interceptor.followers_candidates:
                 result["followers_count"] = max(interceptor.followers_candidates)
             else:
-                m_foll = re.search(r"([\d.,]+[KkMm]?)\s+(?:followers|likes|متابع)", body_text, re.IGNORECASE)
-                if m_foll:
-                    raw_num = m_foll.group(1).replace(",", "").upper()
-                    mult = 1_000_000 if raw_num.endswith("M") else (1_000 if raw_num.endswith("K") else 1)
-                    try:
-                        result["followers_count"] = int(float(raw_num.rstrip("KM")) * mult)
-                    except ValueError:
-                        pass
+                result["followers_count"] = _parse_followers_count(body_text)
 
-            # Capture DOM posts while still on the main feed page (fallback if GraphQL yields none)
+            # 2. Capture DOM posts while still on the main feed page
             articles = page.locator("div[role='article'], article")
             dom_posts: list[dict[str, Any]] = []
             for i in range(min(articles.count(), max_posts * 2)):
@@ -875,15 +1141,21 @@ def scrape_single_url_v5(
                     "source": "dom_fallback",
                 })
 
-            # Targeted screenshots for Gemini Vision before navigating away
-            screenshots = capture_targeted_screenshots(page, brand_name)
-            result["vision"] = analyze_screenshots_with_gemini(screenshots, brand_name)
+            # 3. Capture up to 3 post/offer screenshots & run Gemini Vision
+            post_shots = capture_post_screenshots(page, brand_name, max_posts=3)
+            all_shots = ([header_shot] if header_shot else []) + post_shots
+            result["vision"] = analyze_screenshots_with_gemini(all_shots, brand_name)
 
-            # Deep Tab Crawling (FB About + Transparency + Reels)
+            # 4. Deep Tab Crawling (FB About + Transparency + Reels)
             if not is_ig:
                 result["about"] = crawl_about_and_transparency(page, target_url, phone_extractor)
                 result["phones"] = list(dict.fromkeys(result["phones"] + (result["about"].get("phones") or [])))
             result["reels"] = crawl_reels_tab(page, target_url, interceptor)
+
+            # 5. Meta Ad Library (EG) check inside the same authenticated session
+            meta_ads_res = scrape_meta_ads_v5(page, brand_name, country="EG", max_ads=8)
+            result["meta_ads"] = meta_ads_res
+            result["active_ads_count"] = meta_ads_res.get("active_ads_count", 0)
 
             gql_posts = interceptor.deduplicated_posts(limit=max_posts)
             result["posts"] = gql_posts if gql_posts else dom_posts

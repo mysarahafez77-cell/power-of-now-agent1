@@ -2076,11 +2076,14 @@
       const reelsHtml = r.topReels.length
         ? r.topReels.map(rl => `
             <div class="reel-link-card">
-              <a href="${escapeHtml(rl.url || "#")}" target="_blank" style="color:var(--accent-teal);text-decoration:none">${escapeHtml((rl.url || "").slice(0, 48))}...</a>
+              <div style="display:flex;align-items:center;gap:6px;min-width:0">
+                <span class="chip indigo">${escapeHtml(rl.platform || "Facebook")}</span>
+                <a href="${escapeHtml(rl.url || "#")}" target="_blank" style="color:var(--accent-teal);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml((rl.url || "").slice(0, 44))}...</a>
+              </div>
               <span class="chip brass mono">${formatCompact(rl.views || 0)} مشاهدة</span>
             </div>
           `).join("")
-        : `<p class="panel-note">لا توجد Reels مسجلة بعد.</p>`;
+        : `<p class="panel-note">لا توجد Reels/Videos مسجلة بعد.</p>`;
 
       const commentsHtml = r.rawComments.length
         ? r.rawComments.map(c => `<div class="comment-item">${escapeHtml(c)}</div>`).join("")
@@ -2170,8 +2173,11 @@
 
         <div class="drawer-pane" data-dpane="audience">
           <div class="dna-section">
-            <h4>👥 الجمهور والتفاعل</h4>
+            <h4>👥 الجمهور والتفاعل متعدد المنصات</h4>
             <p class="panel-note">إجمالي المتابعين: <strong class="mono">${formatNumber(r.totalFollowers)}</strong> (${formatCompact(r.totalFollowers)})</p>
+            <div class="pill-row" style="margin:6px 0">
+              ${Object.entries(r.ap.followers_breakdown || {}).map(([plat, cnt]) => `<span class="chip teal mono">${escapeHtml(plat)}: ${formatCompact(cnt)}</span>`).join("")}
+            </div>
             <p class="panel-note">سلوك الرد: <strong>${escapeHtml(r.ap.reply_behavior || "—")}</strong></p>
             <div class="pill-row" style="margin-top:6px">${(r.dna?.top_praises || []).map(p => `<span class="chip teal">${escapeHtml(p)}</span>`).join("")}</div>
             <div class="pill-row" style="margin-top:6px">${(r.dna?.top_pain_points || []).map(p => `<span class="chip rose">${escapeHtml(p)}</span>`).join("")}</div>

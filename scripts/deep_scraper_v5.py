@@ -921,7 +921,39 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
         },
     }
 
-    followers = scrape_result.get("followers_count") or 0
+    # Multi-platform followers breakdown & merged reels/videos
+    fb_foll = scrape_result.get("followers_count") or 0
+    ig_data = scrape_result.get("instagram") or {}
+    tt_data = scrape_result.get("tiktok") or {}
+    followers_breakdown = {}
+    if fb_foll or scrape_result.get("platform") == "Facebook":
+        followers_breakdown["Facebook"] = fb_foll
+    if ig_data:
+        followers_breakdown["Instagram"] = ig_data.get("followers_count") or 0
+    if tt_data:
+        followers_breakdown["TikTok"] = tt_data.get("followers_count") or 0
+    if not followers_breakdown:
+        followers_breakdown[scrape_result.get("platform", "Social")] = fb_foll
+
+    merged_reels = [dict(r, platform=r.get("platform") or "Facebook") for r in reels]
+    for r_ig in ig_data.get("reels") or []:
+        merged_reels.append(dict(r_ig, platform="Instagram"))
+    for v_tt in tt_data.get("videos") or []:
+        merged_reels.append(dict(v_tt, platform="TikTok"))
+    merged_reels.sort(key=lambda x: x.get("views") or 0, reverse=True)
+    marketing_engine["top_reels"] = merged_reels[:8]
+
+    extra_hooks = []
+    for p_ig in ig_data.get("posts") or []:
+        if p_ig.get("caption"):
+            extra_hooks.append(f"[IG] {p_ig['caption'][:90]}")
+    for v_tt in tt_data.get("videos") or []:
+        if v_tt.get("caption"):
+            extra_hooks.append(f"[TT] {v_tt['caption'][:90]}")
+    if extra_hooks:
+        marketing_engine["top_video_hooks"] = (marketing_engine["top_video_hooks"] + extra_hooks)[:10]
+
+    followers = sum(v for v in followers_breakdown.values() if isinstance(v, (int, float)))
     avg_likes = round(sum(p.get("likes") or 0 for p in posts) / total_posts, 1) if total_posts else 0
     avg_comments = round(sum(p.get("comments_count") or 0 for p in posts) / total_posts, 1) if total_posts else 0
     eng_rate = round(((avg_likes + avg_comments) / followers) * 100, 2) if followers > 0 and total_posts else 0.0
@@ -932,7 +964,7 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
             raw_comments.append(c)
 
     audience_proof = {
-        "followers_breakdown": {scrape_result.get("platform", "Social"): followers},
+        "followers_breakdown": followers_breakdown,
         "fb_reviews": scrape_result.get("fb_reviews"),
         "google_maps_proof": scrape_result.get("cross_verification") or {},
         "engagement_rate": eng_rate,
@@ -1039,29 +1071,60 @@ def persist_v5_to_supabase(
         )
         brand_id = inserted[0]["id"]
 
-    # Upsert social_metrics
-    platform = scrape_result.get("platform") or "Facebook"
-    existing_sm = _supa_request(
-        "GET",
-        f"social_metrics?brand_id=eq.{brand_id}&platform=eq.{requests.utils.quote(platform)}&select=id",
-    )
-    sm_payload = {
-        "brand_id": brand_id,
-        "platform": platform,
-        "followers_count": scrape_result.get("followers_count"),
-        "handle_or_url": scrape_result.get("url"),
-        "engagement_rate": layers["audience_proof"]["engagement_rate"],
-        "posting_frequency": layers["marketing_engine"]["posting_frequency"],
-        "media_mix": layers["marketing_engine"]["media_mix_ratio"],
-        "hook_patterns": layers["marketing_engine"]["top_video_hooks"],
-        "recent_posts": (scrape_result.get("posts") or [])[:6],
-        "bio_summary": (scrape_result.get("bio") or "")[:350],
-        "captured_at": datetime.now(timezone.utc).isoformat(),
-    }
-    if existing_sm:
-        _supa_request("PATCH", f"social_metrics?id=eq.{existing_sm[0]['id']}", payload=sm_payload)
-    else:
-        _supa_request("POST", "social_metrics", payload=sm_payload)
+    # Upsert social_metrics for each scraped platform (Facebook, Instagram, TikTok)
+    platform_rows = [
+        {
+            "platform": scrape_result.get("platform") or "Facebook",
+            "followers_count": scrape_result.get("followers_count"),
+            "handle_or_url": scrape_result.get("url"),
+            "recent_posts": (scrape_result.get("posts") or [])[:6],
+            "bio_summary": (scrape_result.get("bio") or "")[:350],
+        }
+    ]
+    if scrape_result.get("instagram"):
+        ig = scrape_result["instagram"]
+        platform_rows.append({
+            "platform": "Instagram",
+            "followers_count": ig.get("followers_count"),
+            "handle_or_url": ig.get("url"),
+            "recent_posts": (ig.get("posts") or [])[:6],
+            "bio_summary": (ig.get("bio") or "")[:350],
+        })
+    if scrape_result.get("tiktok"):
+        tt = scrape_result["tiktok"]
+        platform_rows.append({
+            "platform": "TikTok",
+            "followers_count": tt.get("followers_count"),
+            "handle_or_url": tt.get("url"),
+            "recent_posts": (tt.get("videos") or [])[:6],
+            "bio_summary": (tt.get("bio") or "")[:350],
+        })
+
+    for pr in platform_rows:
+        if not pr.get("handle_or_url"):
+            continue
+        plat = pr["platform"]
+        existing_sm = _supa_request(
+            "GET",
+            f"social_metrics?brand_id=eq.{brand_id}&platform=eq.{requests.utils.quote(plat)}&select=id",
+        )
+        sm_payload = {
+            "brand_id": brand_id,
+            "platform": plat,
+            "followers_count": pr["followers_count"],
+            "handle_or_url": pr["handle_or_url"],
+            "engagement_rate": layers["audience_proof"]["engagement_rate"],
+            "posting_frequency": layers["marketing_engine"]["posting_frequency"],
+            "media_mix": layers["marketing_engine"]["media_mix_ratio"],
+            "hook_patterns": layers["marketing_engine"]["top_video_hooks"],
+            "recent_posts": pr["recent_posts"],
+            "bio_summary": pr["bio_summary"],
+            "captured_at": datetime.now(timezone.utc).isoformat(),
+        }
+        if existing_sm:
+            _supa_request("PATCH", f"social_metrics?id=eq.{existing_sm[0]['id']}", payload=sm_payload)
+        else:
+            _supa_request("POST", "social_metrics", payload=sm_payload)
 
     # Upsert meta_ads
     for ad in (scrape_result.get("meta_ads") or {}).get("ads") or []:
@@ -1164,6 +1227,145 @@ def persist_v5_to_supabase(
 # Single-URL Deep Orchestrator
 # ---------------------------------------------------------------------------
 
+def _parse_compact_number(raw: str) -> int | None:
+    norm = _normalize_digits(raw).replace(",", "").strip().upper()
+    m = re.match(r"^([\d.]+)\s*([KM]?)$", norm)
+    if not m:
+        return None
+    mult = 1_000_000 if m.group(2) == "M" else (1_000 if m.group(2) == "K" else 1)
+    try:
+        return int(float(m.group(1)) * mult)
+    except ValueError:
+        return None
+
+
+def _scrape_instagram_v5(page: Any, ig_url: str, max_posts: int = 8) -> dict[str, Any]:
+    """Deep-scrape Instagram profile via Playwright GraphQL interception + DOM fallback."""
+    ig_interceptor = GraphQLInterceptor()
+    ig_interceptor.attach(page)
+    out: dict[str, Any] = {
+        "platform": "Instagram",
+        "url": ig_url,
+        "handle": ig_url.rstrip("/").split("/")[-1].lstrip("@"),
+        "followers_count": None,
+        "bio": "",
+        "posts": [],
+        "reels": [],
+    }
+    try:
+        page.goto(ig_url, wait_until="domcontentloaded", timeout=30000)
+        human_pause(page, 2.5, 4.0)
+        human_scroll(page, steps=2)
+        body = page.inner_text("body") or ""
+        out["bio"] = " | ".join([ln.strip() for ln in body.splitlines()[:12] if len(ln.strip()) > 6])[:350]
+        if ig_interceptor.followers_candidates:
+            out["followers_count"] = max(ig_interceptor.followers_candidates)
+        else:
+            out["followers_count"] = _parse_followers_count(body)
+        posts = ig_interceptor.deduplicated_posts(limit=max_posts)
+        out["posts"] = posts
+        out["reels"] = ig_interceptor.reels[:8]
+    except Exception as exc:
+        out["error"] = str(exc)
+    return out
+
+
+def _scrape_tiktok_v5(page: Any, tt_url: str, max_videos: int = 8) -> dict[str, Any]:
+    """Deep-scrape TikTok profile via Playwright universal JSON + DOM fallback."""
+    out: dict[str, Any] = {
+        "platform": "TikTok",
+        "url": tt_url,
+        "handle": tt_url.rstrip("/").split("/")[-1],
+        "followers_count": None,
+        "total_likes": None,
+        "bio": "",
+        "videos": [],
+    }
+    try:
+        page.goto(tt_url, wait_until="domcontentloaded", timeout=30000)
+        human_pause(page, 2.5, 4.0)
+        human_scroll(page, steps=2)
+        body = page.inner_text("body") or ""
+        out["bio"] = " | ".join([ln.strip() for ln in body.splitlines()[:12] if len(ln.strip()) > 6])[:350]
+
+        for sel, key in (("[data-e2e='followers-count']", "followers_count"), ("[data-e2e='likes-count']", "total_likes")):
+            try:
+                loc = page.locator(sel).first
+                if loc.count():
+                    val = _parse_compact_number(loc.inner_text() or "")
+                    if val is not None:
+                        out[key] = val
+            except Exception:
+                continue
+        if out["followers_count"] is None:
+            out["followers_count"] = _parse_followers_count(body)
+
+        items = page.locator("[data-e2e='user-post-item']")
+        vids: list[dict[str, Any]] = []
+        for i in range(min(items.count(), max_videos)):
+            try:
+                el = items.nth(i)
+                a = el.locator("a").first
+                href = a.get_attribute("href") or tt_url
+                txt = (el.inner_text() or "").strip()
+                views = _parse_compact_number(txt.splitlines()[-1]) if txt.splitlines() else None
+                vids.append({
+                    "url": href,
+                    "views": views,
+                    "caption": txt[:140],
+                    "platform": "TikTok",
+                    "source": "tiktok_dom",
+                })
+            except Exception:
+                continue
+        out["videos"] = vids
+    except Exception as exc:
+        out["error"] = str(exc)
+    return out
+
+
+def _auto_detect_gov_and_cat(result: dict[str, Any], governorate: str, category: str) -> tuple[str, str]:
+    """Auto-detect governorate and category when caller leaves them as auto/default."""
+    blob = " ".join([
+        result.get("address") or "",
+        (result.get("about") or {}).get("address") or "",
+        result.get("bio") or "",
+        (result.get("about") or {}).get("about_snippet") or "",
+        (result.get("gmaps_place") or {}).get("address") or "",
+    ]).lower()
+    gov = governorate
+    if not gov or gov.lower() in ("auto", "egypt"):
+        for g_name, keys in (
+            ("Ismailia", ("ismailia", "ismaillia", "الإسماعيلية", "الاسماعيلية")),
+            ("Alexandria", ("alexandria", "الإسكندرية", "الاسكندرية")),
+            ("Cairo", ("cairo", "القاهرة", "nasr city", "مدينة نصر", "maadi", "المعادي", "heliopolis")),
+            ("Giza", ("giza", "الجيزة", "dokki", "mohandessin", "6th of october")),
+        ):
+            if any(k in blob for k in keys):
+                gov = g_name
+                break
+        else:
+            gov = governorate or "Egypt"
+
+    cat = category
+    if not cat or cat.lower() in ("auto", "uncategorized"):
+        if any(k in blob for k in ("pizza", "italian", "بيتزا", "باستا")):
+            cat = "Pizza & Italian"
+        elif any(k in blob for k in ("burger", "fast food", "برجر")):
+            cat = "Burgers & Fast Food"
+        elif any(k in blob for k in ("cafe", "coffee", "كافيه", "قهوة")):
+            cat = "Cafes & Specialty Coffee"
+        elif any(k in blob for k in ("men's", "menswear", "بدل", "رجالي")):
+            cat = "Men's Clothing"
+        elif any(k in blob for k in ("clothing", "fashion", "ملابس", "أزياء")):
+            cat = "Clothing & Fashion"
+        elif any(k in blob for k in ("dental", "clinic", "أسنان", "عيادة")):
+            cat = "Dental & Medical Clinics"
+        else:
+            cat = category or "uncategorized"
+    return gov, cat
+
+
 def scrape_single_url_v5(
     target_url: str,
     brand_name: str,
@@ -1175,16 +1377,22 @@ def scrape_single_url_v5(
     governorate: str = "Egypt",
     market_role: str = "local_battlefield",
 ) -> dict[str, Any]:
-    """Run all 5 v5.0 upgrades on a single Facebook or Instagram URL."""
+    """Run Multi-Platform Deep Scraper v5.0 (FB + IG + TikTok + Vision + Ads + Maps)."""
     from playwright.sync_api import sync_playwright
 
-    is_ig = "instagram.com" in target_url.lower()
-    platform = "Instagram" if is_ig else "Facebook"
+    raw_urls = [u.strip() for u in (target_url or "").split(",") if u.strip()]
+    fb_url = next((u for u in raw_urls if "facebook.com" in u.lower() or "fb.com" in u.lower()), None)
+    ig_url = next((u for u in raw_urls if "instagram.com" in u.lower()), None)
+    tt_url = next((u for u in raw_urls if "tiktok.com" in u.lower()), None)
+    primary_url = fb_url or ig_url or tt_url or target_url
+
+    is_ig = primary_url == ig_url and not fb_url
+    platform = "Instagram" if is_ig else ("TikTok" if (primary_url == tt_url and not fb_url) else "Facebook")
     result: dict[str, Any] = {
         "version": "5.0",
         "brand_name": brand_name,
         "platform": platform,
-        "url": target_url,
+        "url": primary_url,
         "followers_count": None,
         "phones": [],
         "bio": "",
@@ -1202,7 +1410,7 @@ def scrape_single_url_v5(
         interceptor = GraphQLInterceptor()
         interceptor.attach(page)
         try:
-            page.goto(target_url, wait_until="domcontentloaded", timeout=35000)
+            page.goto(primary_url, wait_until="domcontentloaded", timeout=35000)
             try:
                 page.wait_for_selector("h1", timeout=12000)
             except Exception:
@@ -1265,14 +1473,27 @@ def scrape_single_url_v5(
             result["vision"] = analyze_screenshots_with_gemini(all_shots, brand_name)
 
             # 4. Extract Page ID & Deep Tab Crawling (FB About + Transparency + Reviews + Reels)
-            page_id = _extract_facebook_page_id(page, target_url, interceptor) if not is_ig else None
+            page_id = _extract_facebook_page_id(page, primary_url, interceptor) if platform == "Facebook" else None
             result["page_id"] = page_id
-            if not is_ig:
-                result["about"] = crawl_about_and_transparency(page, target_url, phone_extractor)
+            if platform == "Facebook":
+                result["about"] = crawl_about_and_transparency(page, primary_url, phone_extractor)
                 result["phones"] = list(dict.fromkeys(result["phones"] + (result["about"].get("phones") or [])))
                 if not result.get("fb_reviews") and result["about"].get("fb_reviews"):
                     result["fb_reviews"] = result["about"]["fb_reviews"]
-            result["reels"] = crawl_reels_tab(page, target_url, interceptor)
+                # Auto-discover IG / TikTok handles if not explicitly passed
+                all_handles = result["about"].get("social_handles") or result.get("social_handles") or {}
+                if not ig_url and all_handles.get("instagram"):
+                    ig_url = all_handles["instagram"][0]
+                if not tt_url and all_handles.get("tiktok"):
+                    tt_url = all_handles["tiktok"][0]
+            if platform in ("Facebook", "Instagram"):
+                result["reels"] = crawl_reels_tab(page, primary_url, interceptor)
+
+            # 4b. Cross-Platform Instagram & TikTok Deep Scrape
+            if ig_url and platform != "Instagram":
+                result["instagram"] = _scrape_instagram_v5(page, ig_url, max_posts=max_posts)
+            if tt_url and platform != "TikTok":
+                result["tiktok"] = _scrape_tiktok_v5(page, tt_url, max_videos=max_posts)
 
             # 5. Meta Ad Library (EG) check using exact view_all_page_id when available
             meta_ads_res = scrape_meta_ads_v5(page, brand_name, country="EG", max_ads=8, page_id=page_id)
@@ -1289,18 +1510,23 @@ def scrape_single_url_v5(
             except Exception:
                 pass
 
-    # 6. Google Maps lookup (outside FB browser context to avoid profile lock)
+    # 6. Google Maps lookup + Auto-detect governorate & category
+    det_gov, det_cat = _auto_detect_gov_and_cat(result, governorate, category)
     maps_places: list[dict[str, Any]] = []
     if not result.get("rate_limit_triggered"):
         try:
             from scrapers import scrape_maps
 
-            maps_places = scrape_maps(f"{brand_name} {governorate}", max_places=3) or []
+            maps_query = f"{brand_name} {det_gov}" if det_gov not in ("Egypt", "auto") else f"{brand_name} Egypt"
+            maps_places = scrape_maps(maps_query, max_places=3) or []
             if maps_places:
                 result["gmaps_place"] = maps_places[0]
+                det_gov, det_cat = _auto_detect_gov_and_cat(result, det_gov, det_cat)
         except Exception:
             maps_places = []
 
+    result["detected_governorate"] = det_gov
+    result["detected_category"] = det_cat
     result["cross_verification"] = cross_verify_brand_sources(result, maps_places=maps_places)
     result["three_layers"] = build_3layer_payload(result)
 
@@ -1308,8 +1534,8 @@ def scrape_single_url_v5(
         result["supabase_sync"] = persist_v5_to_supabase(
             brand_name=brand_name,
             scrape_result=result,
-            category=category,
-            governorate=governorate,
+            category=det_cat,
+            governorate=det_gov,
             market_role=market_role,
         )
 

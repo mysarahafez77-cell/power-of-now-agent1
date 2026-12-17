@@ -757,7 +757,7 @@
         <div class="panel">
           <div class="panel-header">
             <h2 class="panel-title">⚡ نبض السوق والـ Hooks الكاسبة</h2>
-            <span class="panel-note">الإسماعيلية مقابل مختبر القاهرة</span>
+            <span class="panel-note">السوق المحلي مقابل مختبر الإلهام</span>
           </div>
           <div id="market-pulse-box" class="pulse-box"></div>
         </div>
@@ -849,7 +849,7 @@
         <input id="search-input" class="search-input" type="search" placeholder="ابحث باسم البراند، القطاع، المحافظة، أو الـ Hook..." />
         <select id="role-select" class="select-input">
           <option value="all">كل الأسواق (All)</option>
-          <option value="local_battlefield">⚔️ ملعب الإسماعيلية</option>
+          <option value="local_battlefield">⚔️ السوق المحلي</option>
           <option value="local_competitor">🎯 منافس محلي مباشر</option>
           <option value="inspiration_lab">💡 مختبر إلهام القاهرة</option>
         </select>
@@ -970,7 +970,7 @@
         <div class="form-field">
           <label>الدور الاستراتيجي</label>
           <select id="f-market-role">
-            <option value="local_battlefield">⚔️ ملعب الإسماعيلية (local_battlefield)</option>
+            <option value="local_battlefield">⚔️ السوق المحلي (local_battlefield)</option>
             <option value="inspiration_lab">💡 مختبر إلهام القاهرة (inspiration_lab)</option>
           </select>
         </div>
@@ -1156,6 +1156,18 @@
       const d = new Date(iso);
       return Number.isNaN(d.getTime()) ? "غير محدد" : d.toLocaleDateString("ar-EG", { year: "numeric", month: "short", day: "numeric" });
     }
+    const GOV_LABELS = {
+      "Cairo": "القاهرة",
+      "Alexandria": "الإسكندرية",
+      "Ismailia": "الإسماعيلية",
+      "Giza": "الجيزة",
+      "Port Said": "بورسعيد",
+      "Suez": "السويس",
+      "Mansoura": "المنصورة",
+      "Tanta": "طنطا",
+      "Egypt": "مصر"
+    };
+    function govLabel(g) { return GOV_LABELS[g] || g || "—"; }
     function sectorLabel(k) { return CATEGORY_LABELS[k] || k || "أخرى"; }
 
     function formatColorLabel(c) {
@@ -1488,7 +1500,7 @@
           <div class="pill-row">${(labHooks.length ? labHooks : ["2B: تقسيط 0% مقدم حتى 30–60 شهر", "B.TECH: عروض Mylo و QNB حتى 31 ديسمبر"]).slice(0, 3).map(h => `<span class="chip brass">${escapeHtml(h)}</span>`).join("")}</div>
         </div>
         <div>
-          <div class="panel-note" style="margin-bottom:6px;font-weight:700;color:var(--accent-teal)">⚔️ Hooks نشطة في الإسماعيلية:</div>
+          <div class="panel-note" style="margin-bottom:6px;font-weight:700;color:var(--accent-teal)">⚔️ Hooks نشطة في السوق المحلي:</div>
           <div class="pill-row">${localHooks.slice(0, 4).map(h => `<span class="chip indigo">${escapeHtml(h)}</span>`).join("")}</div>
         </div>
       `;
@@ -1566,11 +1578,11 @@
           <td>
             <div style="font-weight:700">${escapeHtml(r.brand_name)}</div>
             <div class="pill-row" style="margin-top:3px">
-              <span class="chip ${r.market_role === "inspiration_lab" ? "brass" : "teal"}">${r.market_role === "inspiration_lab" ? "💡 القاهرة" : "⚔️ الإسماعيلية"}</span>
+              <span class="chip ${r.market_role === "inspiration_lab" ? "brass" : "teal"}">${r.market_role === "inspiration_lab" ? "💡 " + escapeHtml(govLabel(r.governorate || "Cairo")) : "⚔️ " + escapeHtml(govLabel(r.governorate))}</span>
               ${r.sub_category ? `<span class="chip">${escapeHtml(r.sub_category)}</span>` : ""}
             </div>
           </td>
-          <td><div>${escapeHtml(sectorLabel(r.category))}</div><div class="panel-note">${escapeHtml(r.governorate || "—")}</div></td>
+          <td><div>${escapeHtml(sectorLabel(r.category))}</div><div class="panel-note">${escapeHtml(govLabel(r.governorate))}</div></td>
           <td class="mono">${r.rating !== null ? `${r.rating.toFixed(1)} ★ (${formatNumber(r.reviews_count)})` : "—"}</td>
           <td class="mono">${r.totalFollowers > 0 ? formatCompact(r.totalFollowers) : "—"}</td>
           <td><span class="chip brass mono">${escapeHtml(r.price_tier || "—")}</span> <span class="chip teal mono">Power ${r.powerScore}</span></td>
@@ -1849,7 +1861,7 @@
       const r = state.records.find(x => x.id === brandId);
       if (!r) return;
       document.getElementById("drawer-title").textContent = r.brand_name;
-      document.getElementById("drawer-subtitle").textContent = `${sectorLabel(r.category)} • ${r.governorate || "—"}`;
+      document.getElementById("drawer-subtitle").textContent = `${sectorLabel(r.category)} • ${govLabel(r.governorate)}`;
       document.getElementById("drawer-bridge-btn").onclick = () => { closeDrawer(); openBridgeForBrand(r.id); };
       document.getElementById("drawer-edit-btn").onclick = () => { closeDrawer(); openAdminModal(r.id); };
 
@@ -1923,6 +1935,7 @@
             <h4>📢 مكتبة إعلانات ميتا (Meta Ad Library)</h4>
             <p class="panel-note">الإعلانات النشطة: <strong class="mono">${r.activeAdsCount}</strong> ${adsSum.longest_running_ad_days ? `(أطول إعلان: ${adsSum.longest_running_ad_days} يوم)` : ""}</p>
             ${adsSum.ad_library_url ? `<p class="panel-note" style="margin-top:4px"><a href="${escapeHtml(adsSum.ad_library_url)}" target="_blank" style="color:var(--accent-indigo)">فتح صفحة مكتبة الإعلانات ↗</a></p>` : ""}
+            ${(r.ads || []).slice(0, 4).map(a => `<div class="comment-item" style="margin-top:6px"><strong>${escapeHtml(a.headline || "إعلان نشط")}</strong>${a.cta ? ` <span class="chip indigo">${escapeHtml(a.cta)}</span>` : ""}<div class="panel-note" style="margin-top:3px">${escapeHtml((a.ad_text || "").slice(0, 140))}</div></div>`).join("")}
           </div>
         </div>
 

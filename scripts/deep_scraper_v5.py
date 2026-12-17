@@ -315,7 +315,7 @@ def _parse_creation_age_and_founded(text: str) -> tuple[str | None, int | None]:
     """Parse Page Transparency creation date or bio founding text into (founded_date, age_months)."""
     norm = _normalize_digits(text)
     patterns = [
-        r"(?:Creation date|Page created|تم إنشاء الصفحة)[^\n]{0,40}?([A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z\u0600-\u06FF]+\s+\d{4})",
+        r"(?:Creation date|Page created|تم إنشاء الصفحة)[\s\S]{0,60}?([A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z\u0600-\u06FF]+\s+\d{4})",
         r"(?:started in|founded in|since|est\.?|تأسست(?:\s+عام|\s+في)?|منذ)\s+((?:[A-Za-z]+\s+)?(?:19|20)\d{2})",
     ]
     for pat in patterns:
@@ -379,8 +379,35 @@ def _extract_social_handles(text: str, hrefs: list[str] | None = None) -> dict[s
     return handles
 
 
+def _extract_facebook_page_id(page: Any, target_url: str, interceptor: GraphQLInterceptor) -> str | None:
+    """Extract numeric Facebook Page ID from URL, HTML, or intercepted GraphQL payloads."""
+    m_url = re.search(r"profile\.php\?id=(\d+)", target_url or "")
+    if m_url:
+        return m_url.group(1)
+    try:
+        html = page.content() or ""
+        for pat in (
+            r'"pageID"\s*:\s*"(\d{6,20})"',
+            r'"page_id"\s*:\s*"(\d{6,20})"',
+            r'"associated_page_id"\s*:\s*"(\d{6,20})"',
+            r'"delegate_page_id"\s*:\s*"(\d{6,20})"',
+            r'"userID"\s*:\s*"(\d{6,20})"',
+        ):
+            m = re.search(pat, html)
+            if m:
+                return m.group(1)
+    except Exception:
+        pass
+    for obj in interceptor.raw_payloads[:20]:
+        txt = json.dumps(obj)
+        m = re.search(r'"(?:page_id|pageID|associated_page_id)"\s*:\s*"?(\d{6,20})"?', txt)
+        if m:
+            return m.group(1)
+    return None
+
+
 def crawl_about_and_transparency(page: Any, base_url: str, phone_extractor: Any) -> dict[str, Any]:
-    """Visit About and Page Transparency tabs on Facebook to extract age, contacts, address, handles, hours."""
+    """Visit About, Contact & Basic Info, Page Transparency, and Reviews tabs on Facebook."""
     info: dict[str, Any] = {
         "founded_date": None,
         "page_age_months": None,
@@ -390,17 +417,28 @@ def crawl_about_and_transparency(page: Any, base_url: str, phone_extractor: Any)
         "social_handles": {},
         "operating_hours": None,
         "branches_mentioned": [],
+        "fb_reviews": None,
         "about_snippet": "",
     }
-    clean = base_url.rstrip("/").split("?")[0]
-    tabs = [
-        f"{clean}/about",
-        f"{clean}/about_profile_transparency",
-    ]
+    if "profile.php?id=" in base_url:
+        base_id = base_url.split("&")[0]
+        tabs = [
+            f"{base_id}&sk=about_contact_and_basic_info",
+            f"{base_id}&sk=about_profile_transparency",
+            f"{base_id}&sk=reviews",
+        ]
+    else:
+        clean = base_url.rstrip("/").split("?")[0]
+        tabs = [
+            f"{clean}/about_contact_and_basic_info",
+            f"{clean}/about_profile_transparency",
+            f"{clean}/reviews",
+        ]
+
     for tab_url in tabs:
         try:
             page.goto(tab_url, wait_until="domcontentloaded", timeout=25000)
-            human_pause(page, 2.0, 3.5)
+            human_pause(page, 1.8, 3.0)
             txt = page.inner_text("body") or ""
             hrefs = []
             try:
@@ -416,6 +454,10 @@ def crawl_about_and_transparency(page: Any, base_url: str, phone_extractor: Any)
                     info["founded_date"] = founded
                 if age is not None:
                     info["page_age_months"] = age
+            elif "reviews" in tab_url:
+                rev = _extract_fb_reviews(txt)
+                if rev:
+                    info["fb_reviews"] = rev
             else:
                 info["phones"] = list(dict.fromkeys(info["phones"] + phone_extractor(txt)))
                 if not info["address"]:
@@ -701,45 +743,79 @@ def _supa_request(method: str, path: str, payload: Any = None, extra_headers: di
     }
     if extra_headers:
         headers.update(extra_headers)
-    resp = requests.request(method, f"{url}/rest/v1/{path}", headers=headers, json=payload, timeout=25)
-    if not resp.ok:
-        raise RuntimeError(f"Supabase {method} {path} failed ({resp.status_code}): {resp.text}")
-    if resp.status_code == 204 or not resp.text:
-        return None
-    return resp.json()
+    last_exc: Exception | None = None
+    for attempt in range(3):
+        try:
+            resp = requests.request(method, f"{url}/rest/v1/{path}", headers=headers, json=payload, timeout=30)
+            if not resp.ok:
+                raise RuntimeError(f"Supabase {method} {path} failed ({resp.status_code}): {resp.text}")
+            if resp.status_code == 204 or not resp.text:
+                return None
+            return resp.json()
+        except requests.RequestException as exc:
+            last_exc = exc
+            time.sleep(2.0 * (attempt + 1))
+    raise RuntimeError(f"Supabase {method} {path} failed after 3 retries: {last_exc}")
 
 
-def scrape_meta_ads_v5(page: Any, brand_name: str, country: str = "EG", max_ads: int = 8) -> dict[str, Any]:
-    """Query Meta Ad Library (Egypt) inside the active Playwright session."""
+def scrape_meta_ads_v5(
+    page: Any,
+    brand_name: str,
+    country: str = "EG",
+    max_ads: int = 8,
+    page_id: str | None = None,
+) -> dict[str, Any]:
+    """Query Meta Ad Library (Egypt) using exact view_all_page_id when available."""
     from urllib.parse import quote
 
-    ad_url = (
-        f"https://www.facebook.com/ads/library/?active_status=active&ad_type=all"
-        f"&country={country}&q={quote(brand_name.strip())}"
-    )
+    if page_id:
+        ad_url = (
+            f"https://www.facebook.com/ads/library/?active_status=active&ad_type=all"
+            f"&country={country}&view_all_page_id={page_id}&search_type=page"
+        )
+    else:
+        ad_url = (
+            f"https://www.facebook.com/ads/library/?active_status=active&ad_type=all"
+            f"&country={country}&q={quote(brand_name.strip())}"
+        )
     ads: list[dict[str, Any]] = []
     status_note = "ok"
     longest_days = 0
+    reported_total = 0
     try:
         page.goto(ad_url, wait_until="domcontentloaded", timeout=30000)
-        human_pause(page, 3.0, 4.5)
+        try:
+            page.wait_for_function(
+                "() => /Library ID:|~?\\d+\\s+results|نتيجة|0 results|no results match/i.test(document.body.innerText || '')",
+                timeout=12000,
+            )
+        except Exception:
+            pass
+        human_pause(page, 2.0, 3.2)
         body_text = page.inner_text("body") or ""
+        m_res = re.search(r"~?([\d,]+)\s+(?:results|نتيجة)", _normalize_digits(body_text), re.IGNORECASE)
+        if m_res:
+            try:
+                reported_total = int(m_res.group(1).replace(",", ""))
+            except ValueError:
+                reported_total = 0
+
         if "login" in (page.url or "").lower() or "you must log in" in body_text.lower():
             status_note = "blocked_by_login_wall"
-        elif "0 results" in body_text.lower() or "no results match" in body_text.lower():
+        elif reported_total == 0 and ("0 results" in body_text.lower() or "no results match" in body_text.lower()):
             status_note = "no_active_ads"
         else:
-            cards = page.locator("div._7jvw, div[role='article'], div.xh8yej3")
+            # Parse ad blocks directly from body_text split by 'Library ID:' (resilient to React class changes)
+            blocks = re.split(r"(?=Library ID:\s*\d+)", body_text)
             seen_texts: set[str] = set()
-            for i in range(min(cards.count(), 30)):
+            for blk in blocks:
                 if len(ads) >= max_ads:
                     break
-                txt = (cards.nth(i).inner_text() or "").strip()
-                if len(txt) < 40 or "Started running on" not in txt:
+                ad_id_m = re.match(r"Library ID:\s*(\d+)", blk.strip())
+                if not ad_id_m:
                     continue
-                lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
-                ad_id_m = re.search(r"Library ID:\s*(\d+)", txt)
-                ad_id = ad_id_m.group(1) if ad_id_m else None
+                ad_id = ad_id_m.group(1)
+                lines = [ln.strip() for ln in blk.splitlines() if ln.strip()]
                 started_raw = next((ln.replace("Started running on", "").strip() for ln in lines if "Started running on" in ln), None)
                 if started_raw:
                     for fmt in ("%b %d, %Y", "%B %d, %Y", "%d %b %Y"):
@@ -753,13 +829,14 @@ def scrape_meta_ads_v5(page: Any, brand_name: str, country: str = "EG", max_ads:
                     ln for ln in lines
                     if not ln.startswith("Library ID:")
                     and not ln.startswith("Started running on")
-                    and ln not in {"Active", "Sponsored", "See ad details"}
+                    and ln not in {"Active", "Sponsored", "See ad details", "See summary details", "Platforms"}
+                    and not re.fullmatch(r"[\d,]+", ln)
                 ]
                 headline = copy_lines[0][:140] if copy_lines else None
                 ad_copy = "\n".join(copy_lines)[:500]
                 if ad_copy and ad_copy not in seen_texts:
                     seen_texts.add(ad_copy)
-                    cta = next((c for c in ["Shop Now", "Learn More", "Send Message", "Order Now", "Sign Up", "Get Offer"] if c.lower() in txt.lower()), None)
+                    cta = next((c for c in ["Shop Now", "Learn More", "Send Message", "Order Now", "Sign Up", "Get Offer"] if c.lower() in blk.lower()), None)
                     ads.append({
                         "ad_id": ad_id,
                         "headline": headline,
@@ -770,10 +847,12 @@ def scrape_meta_ads_v5(page: Any, brand_name: str, country: str = "EG", max_ads:
                     })
     except Exception as exc:
         status_note = f"error: {exc}"
+    active_count = max(reported_total, len(ads))
     return {
         "status": status_note,
+        "page_id": page_id,
         "ad_library_url": ad_url,
-        "active_ads_count": len(ads),
+        "active_ads_count": active_count,
         "longest_running_ad_days": longest_days,
         "ads": ads,
     }
@@ -996,6 +1075,28 @@ def persist_v5_to_supabase(
         else:
             _supa_request("POST", "meta_ads", payload=ad_row)
 
+    # Upsert google_maps_data if Maps match found
+    gmaps_place = scrape_result.get("gmaps_place")
+    if isinstance(gmaps_place, dict) and (gmaps_place.get("rating") is not None or gmaps_place.get("address")):
+        existing_gm = _supa_request(
+            "GET",
+            f"google_maps_data?brand_id=eq.{brand_id}&select=id",
+        )
+        gm_payload = {
+            "brand_id": brand_id,
+            "branch_name": gmaps_place.get("name") or brand_name,
+            "rating": gmaps_place.get("rating"),
+            "reviews_count": gmaps_place.get("reviews_count"),
+            "address": gmaps_place.get("address"),
+            "phone": (gmaps_place.get("phones") or [None])[0],
+            "google_maps_url": gmaps_place.get("place_url"),
+            "captured_at": datetime.now(timezone.utc).isoformat(),
+        }
+        if existing_gm:
+            _supa_request("PATCH", f"google_maps_data?id=eq.{existing_gm[0]['id']}", payload=gm_payload)
+        else:
+            _supa_request("POST", "google_maps_data", payload=gm_payload)
+
     # Upsert brand_dna with 3 raw intelligence layers
     _supa_request(
         "POST",
@@ -1146,14 +1247,18 @@ def scrape_single_url_v5(
             all_shots = ([header_shot] if header_shot else []) + post_shots
             result["vision"] = analyze_screenshots_with_gemini(all_shots, brand_name)
 
-            # 4. Deep Tab Crawling (FB About + Transparency + Reels)
+            # 4. Extract Page ID & Deep Tab Crawling (FB About + Transparency + Reviews + Reels)
+            page_id = _extract_facebook_page_id(page, target_url, interceptor) if not is_ig else None
+            result["page_id"] = page_id
             if not is_ig:
                 result["about"] = crawl_about_and_transparency(page, target_url, phone_extractor)
                 result["phones"] = list(dict.fromkeys(result["phones"] + (result["about"].get("phones") or [])))
+                if not result.get("fb_reviews") and result["about"].get("fb_reviews"):
+                    result["fb_reviews"] = result["about"]["fb_reviews"]
             result["reels"] = crawl_reels_tab(page, target_url, interceptor)
 
-            # 5. Meta Ad Library (EG) check inside the same authenticated session
-            meta_ads_res = scrape_meta_ads_v5(page, brand_name, country="EG", max_ads=8)
+            # 5. Meta Ad Library (EG) check using exact view_all_page_id when available
+            meta_ads_res = scrape_meta_ads_v5(page, brand_name, country="EG", max_ads=8, page_id=page_id)
             result["meta_ads"] = meta_ads_res
             result["active_ads_count"] = meta_ads_res.get("active_ads_count", 0)
 
@@ -1167,7 +1272,19 @@ def scrape_single_url_v5(
             except Exception:
                 pass
 
-    result["cross_verification"] = cross_verify_brand_sources(result)
+    # 6. Google Maps lookup (outside FB browser context to avoid profile lock)
+    maps_places: list[dict[str, Any]] = []
+    if not result.get("rate_limit_triggered"):
+        try:
+            from scrapers import scrape_maps
+
+            maps_places = scrape_maps(f"{brand_name} {governorate}", max_places=3) or []
+            if maps_places:
+                result["gmaps_place"] = maps_places[0]
+        except Exception:
+            maps_places = []
+
+    result["cross_verification"] = cross_verify_brand_sources(result, maps_places=maps_places)
     result["three_layers"] = build_3layer_payload(result)
 
     if save_db and not result.get("rate_limit_triggered"):

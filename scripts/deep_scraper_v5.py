@@ -475,36 +475,46 @@ def analyze_screenshots_with_gemini(image_paths: list[str], brand_name: str) -> 
     if len(parts) == 1:
         return {"vision_status": "no_readable_images", "screenshots": image_paths}
 
-    endpoint = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"gemini-2.5-flash:generateContent?key={api_key}"
-    )
-    try:
-        resp = requests.post(
-            endpoint,
-            json={
-                "contents": [{"parts": parts}],
-                "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
-            },
-            timeout=45,
+    models_to_try = ("gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-3-flash-preview")
+    last_err: Exception | None = None
+    for model_name in models_to_try:
+        endpoint = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model_name}:generateContent"
         )
-        resp.raise_for_status()
-        data = resp.json()
-        text = data["candidates"][0]["content"]["parts"][0]["text"]
-        parsed = json.loads(text)
-        parsed["vision_status"] = "analyzed"
-        parsed["screenshots"] = image_paths
-        return parsed
-    except Exception as exc:
-        return {
-            "vision_status": f"error: {exc}",
-            "screenshots": image_paths,
-            "cover_hero_message": None,
-            "visual_dna": {},
-            "core_products_pricing": [],
-            "price_transparency": "unknown",
-            "active_offer_mechanics": [],
-        }
+        try:
+            resp = requests.post(
+                endpoint,
+                headers={"x-goog-api-key": api_key},
+                json={
+                    "contents": [{"parts": parts}],
+                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
+                },
+                timeout=60,
+            )
+            if resp.status_code in (404, 429, 503):
+                last_err = requests.HTTPError(f"{resp.status_code} for {model_name}")
+                continue
+            resp.raise_for_status()
+            data = resp.json()
+            text = data["candidates"][0]["content"]["parts"][0]["text"]
+            parsed = json.loads(text)
+            parsed["vision_status"] = f"analyzed ({model_name})"
+            parsed["screenshots"] = image_paths
+            return parsed
+        except Exception as exc:
+            last_err = exc
+            continue
+
+    return {
+        "vision_status": f"error: {last_err}",
+        "screenshots": image_paths,
+        "cover_hero_message": None,
+        "visual_dna": {},
+        "core_products_pricing": [],
+        "price_transparency": "unknown",
+        "active_offer_mechanics": [],
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -845,6 +855,26 @@ def scrape_single_url_v5(
                     except ValueError:
                         pass
 
+            # Capture DOM posts while still on the main feed page (fallback if GraphQL yields none)
+            articles = page.locator("div[role='article'], article")
+            dom_posts: list[dict[str, Any]] = []
+            for i in range(min(articles.count(), max_posts * 2)):
+                if len(dom_posts) >= max_posts:
+                    break
+                txt = (articles.nth(i).inner_text() or "").strip()
+                if len(txt) < 25:
+                    continue
+                lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
+                dom_posts.append({
+                    "url": target_url,
+                    "type": "reel" if "reel" in txt.lower() else "post",
+                    "caption": " ".join(lines[1:6])[:500] if len(lines) > 1 else lines[0][:500],
+                    "likes": None,
+                    "comments_count": None,
+                    "sample_comments": [ln[:160] for ln in lines[-3:] if len(ln) > 12][:2],
+                    "source": "dom_fallback",
+                })
+
             # Targeted screenshots for Gemini Vision before navigating away
             screenshots = capture_targeted_screenshots(page, brand_name)
             result["vision"] = analyze_screenshots_with_gemini(screenshots, brand_name)
@@ -855,30 +885,8 @@ def scrape_single_url_v5(
                 result["phones"] = list(dict.fromkeys(result["phones"] + (result["about"].get("phones") or [])))
             result["reels"] = crawl_reels_tab(page, target_url, interceptor)
 
-            # Merge GraphQL posts + DOM fallback
             gql_posts = interceptor.deduplicated_posts(limit=max_posts)
-            if gql_posts:
-                result["posts"] = gql_posts
-            else:
-                articles = page.locator("div[role='article'], article")
-                dom_posts: list[dict[str, Any]] = []
-                for i in range(min(articles.count(), max_posts * 2)):
-                    if len(dom_posts) >= max_posts:
-                        break
-                    txt = (articles.nth(i).inner_text() or "").strip()
-                    if len(txt) < 25:
-                        continue
-                    lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
-                    dom_posts.append({
-                        "url": target_url,
-                        "type": "reel" if "reel" in txt.lower() else "post",
-                        "caption": " ".join(lines[1:6])[:500] if len(lines) > 1 else lines[0][:500],
-                        "likes": None,
-                        "comments_count": None,
-                        "sample_comments": [ln[:160] for ln in lines[-3:] if len(ln) > 12][:2],
-                        "source": "dom_fallback",
-                    })
-                result["posts"] = dom_posts
+            result["posts"] = gql_posts if gql_posts else dom_posts
         except Exception as exc:
             result["error"] = str(exc)
         finally:

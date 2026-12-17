@@ -19,6 +19,7 @@ description: Agent 1 v3.0 unified market intelligence engine for Power of Now OS
   - `references/external_skills/last30days_trend_skill.md`: 30-day trend discovery rules for Cairo/Egypt `inspiration_lab` runs.
   - `references/external_skills/humanizer_copy_skill.md`: Removing AI-isms from market reports and copywriting.
   - `references/external_skills/taste_ui_skill.md`: Anti-AI-slop UI/UX standards for `dashboard/index.html`.
+  - `.agent/skills/power-of-now-ui-rules.md`: Project UI/UX override rules combining `.agent/skills/frontend-design/` and `.agent/skills/web-design-guidelines/` for single-file Arabic RTL `dashboard/index.html`.
 - **Strict Zero-Hallucination Mandate:** Never invent or extrapolate metrics, follower counts, addresses, prices, reviews, or ad copy. Distinguish clearly between `human_screenshot`, `auto_scraped`, and `inferred` cues via `evidence_source`.
 - **Native Windows Environment:** All commands run in Windows (`power-of-now-os` workspace) using `.venv\Scripts\python.exe` and Supabase MCP (`power of now - hermes`, project ref `rgxpoeslvulyhrpztfwv`).
 

@@ -483,6 +483,54 @@
     }
     .error-banner.visible { display: block; }
 
+    /* Toast Notifications (GPU-only transform/opacity, 200ms) */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      inset-inline-start: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: 380px;
+    }
+    .toast {
+      pointer-events: auto;
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 42, 36, 0.96); color: #a7f3d0; }
+    .toast.error { border-color: rgba(251, 113, 133, 0.6); background: rgba(48, 16, 26, 0.96); color: #fecdd3; }
+    .toast.info { border-color: rgba(99, 102, 241, 0.55); background: rgba(22, 27, 48, 0.96); color: #c7d2fe; }
+
+    /* Subtle Live Pulse for Hunter & Pitch Mode */
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    body:not(.bridge-mode) .status-pill.live .status-dot {
+      animation: livePulse 2.2s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
     #print-report-area { display: none; }
     @media print {
       body { background: #ffffff !important; color: #0f172a !important; }
@@ -518,6 +566,7 @@
         </span>
         <button id="admin-toggle-btn" class="btn" type="button">⚙️ وضع التحكم</button>
         <button id="add-brand-btn" class="btn primary admin-only" type="button">+ إضافة براند</button>
+        <button id="reset-db-btn" class="btn danger admin-only" type="button">🧹 تصفير قاعدة البيانات (Reset DB)</button>
         <button id="open-report-btn" class="btn" type="button">📄 توليد تقرير</button>
         <button id="refresh-btn" class="btn" type="button">تحديث</button>
       </div>
@@ -579,6 +628,7 @@
             <option value="reviews_desc">الأكثر مراجعات</option>
             <option value="name_asc">الاسم (أبجدي)</option>
           </select>
+          <button id="reset-filters-btn" class="btn" type="button">↺ إعادة ضبط الفلاتر</button>
         </div>
       </section>
 
@@ -874,6 +924,7 @@
   </div>
 
   <div id="print-report-area"></div>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <script>
     const SUPABASE_URL = "https://rgxpoeslvulyhrpztfwv.supabase.co";
@@ -949,6 +1000,20 @@
       const socialScore = followers > 0 ? Math.min(30, Math.log10(followers + 1) * 5.2) : 0;
       const dnaBonus = health ? (health / 100) * 12 : 5;
       return Math.min(100, Math.round(mapsScore + socialScore + dnaBonus + (adsCount > 0 ? 8 : 0)));
+    }
+
+    function showToast(message, type = "info", duration = 3600) {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.add("show"));
+      setTimeout(() => {
+        el.classList.remove("show");
+        setTimeout(() => el.remove(), 220);
+      }, duration);
     }
 
     async function supaFetch(path, options = {}) {
@@ -1242,6 +1307,8 @@
     function renderBubbleChart(canvasId, records, setChartRef) {
       const ctx = document.getElementById(canvasId);
       if (!ctx || !window.Chart) return;
+      const prevChart = Chart.getChart(ctx);
+      if (prevChart) prevChart.destroy();
       const localPts = [], labPts = [];
       const tierSize = { "$": 8, "$$": 12, "$$$": 16, "$$$$": 20 };
       records.forEach(r => {
@@ -1325,7 +1392,11 @@
       sel.innerHTML = state.records.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.brand_name)} (${escapeHtml(sectorLabel(r.category))})</option>`).join("");
       if (state.bridgeBrandId) sel.value = state.bridgeBrandId;
       const r = state.records.find(x => x.id === sel.value) || state.records[0];
-      if (!r) return;
+      if (!r) {
+        lastCopiedPackage = "";
+        document.getElementById("bridge-content").innerHTML = `<div class="panel-note">لا توجد علامات تجارية في قاعدة البيانات حالياً.</div>`;
+        return;
+      }
       state.bridgeBrandId = r.id;
 
       const competitors = state.records
@@ -1394,7 +1465,8 @@
       const cats = Array.from(new Set(state.records.map(r => r.category).filter(Boolean))).sort();
       const sel = document.getElementById("pitch-sector-select");
       sel.innerHTML = `<option value="all">كل قطاعات السوق (${state.records.length})</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(sectorLabel(c))}</option>`).join("");
-      sel.value = state.pitchSector;
+      sel.value = (state.pitchSector === "all" || cats.includes(state.pitchSector)) ? state.pitchSector : "all";
+      state.pitchSector = sel.value;
 
       const list = state.pitchSector === "all" ? state.records : state.records.filter(r => r.category === state.pitchSector);
       const totalFoll = list.reduce((s, r) => s + r.totalFollowers, 0);
@@ -1554,8 +1626,9 @@
         });
         document.getElementById("admin-backdrop").classList.remove("open");
         await loadDashboardData();
+        showToast(existingId ? `تم تحديث "${brandPayload.brand_name}" بنجاح` : `تمت إضافة "${brandPayload.brand_name}" بنجاح`, "success");
       } catch (err) {
-        alert("خطأ أثناء الحفظ: " + (err.message || err));
+        showToast("خطأ أثناء الحفظ: " + (err.message || err), "error", 5000);
       } finally {
         saveBtn.disabled = false;
       }
@@ -1564,8 +1637,69 @@
     async function deleteBrand(brandId) {
       const r = state.records.find(x => x.id === brandId);
       if (!r || !window.confirm(`حذف "${r.brand_name}" نهائياً من Supabase؟`)) return;
-      await supaFetch(`brands?id=eq.${encodeURIComponent(brandId)}`, { method: "DELETE" });
-      await loadDashboardData();
+      try {
+        const deleted = await supaFetch(`brands?id=eq.${encodeURIComponent(brandId)}`, {
+          method: "DELETE",
+          headers: { Prefer: "return=representation" }
+        });
+        if (!Array.isArray(deleted) || deleted.length === 0) {
+          throw new Error("لم يتم حذف السجل من Supabase (تحقق من الصلاحيات أو المعرف)");
+        }
+        if (state.bridgeBrandId === brandId) state.bridgeBrandId = null;
+        closeDrawer();
+        await loadDashboardData();
+        showToast(`تم حذف "${r.brand_name}" نهائياً بنجاح`, "success");
+      } catch (err) {
+        console.error("Delete brand error:", err);
+        showToast(`فشل حذف "${r.brand_name}": ${err.message || err}`, "error", 5000);
+      }
+    }
+
+    function resetFilters() {
+      state.marketRole = "all";
+      state.sector = "all";
+      state.governorate = "all";
+      state.priceTier = "all";
+      state.search = "";
+      state.sort = "power_desc";
+      document.getElementById("search-input").value = "";
+      document.getElementById("role-select").value = "all";
+      document.getElementById("governorate-select").value = "all";
+      document.getElementById("price-select").value = "all";
+      document.getElementById("sort-select").value = "power_desc";
+      renderFiltersAndTable();
+      showToast("تمت إعادة ضبط جميع الفلاتر", "info", 2200);
+    }
+
+    async function resetDatabase() {
+      const confirmation = window.prompt("⚠️ تحذير: سيتم حذف جميع العلامات التجارية وكافة البيانات المرتبطة بها نهائياً من Supabase.\n\nللتأكيد، اكتب RESET بالإنجليزية:");
+      if (confirmation === null) return;
+      if (confirmation.trim() !== "RESET") {
+        showToast("تم إلغاء التصفير: يجب كتابة RESET للتأكيد", "info");
+        return;
+      }
+      const btn = document.getElementById("reset-db-btn");
+      btn.disabled = true;
+      try {
+        for (const tbl of ["meta_ads", "social_metrics", "google_maps_data", "brand_dna"]) {
+          await supaFetch(`${tbl}?id=not.is.null`, { method: "DELETE" });
+        }
+        await supaFetch("brands?id=not.is.null", { method: "DELETE" });
+        state.records = [];
+        state.bridgeBrandId = null;
+        state.pitchSector = "all";
+        closeDrawer();
+        document.getElementById("admin-backdrop").classList.remove("open");
+        document.getElementById("report-backdrop").classList.remove("open");
+        resetFilters();
+        await loadDashboardData();
+        showToast("تم تصفير قاعدة البيانات بالكامل بنجاح", "success", 4500);
+      } catch (err) {
+        console.error("Reset DB error:", err);
+        showToast(`فشل تصفير قاعدة البيانات: ${err.message || err}`, "error", 5000);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     function exportMarkdown() {
@@ -1619,6 +1753,8 @@
       renderFiltersAndTable();
     });
     document.getElementById("add-brand-btn").addEventListener("click", () => openAdminModal(null));
+    document.getElementById("reset-db-btn").addEventListener("click", resetDatabase);
+    document.getElementById("reset-filters-btn").addEventListener("click", resetFilters);
     document.getElementById("admin-close").addEventListener("click", () => document.getElementById("admin-backdrop").classList.remove("open"));
     document.getElementById("admin-cancel-btn").addEventListener("click", () => document.getElementById("admin-backdrop").classList.remove("open"));
     document.getElementById("admin-brand-form").addEventListener("submit", saveAdminBrand);
@@ -1634,10 +1770,19 @@
 
     document.getElementById("bridge-brand-select").addEventListener("change", e => { state.bridgeBrandId = e.target.value; renderBridgeView(); });
     document.getElementById("copy-agent2-btn").addEventListener("click", async e => {
-      await navigator.clipboard.writeText(lastCopiedPackage);
+      if (!lastCopiedPackage) {
+        showToast("لا توجد حزمة بيانات لنسخها حالياً", "info");
+        return;
+      }
       const btn = e.currentTarget;
-      btn.textContent = "✓ تم النسخ لـ Agent 2";
-      setTimeout(() => { btn.textContent = "📋 نسخ حزمة Agent 2 (Copy JSON/Prompt)"; }, 2000);
+      try {
+        await navigator.clipboard.writeText(lastCopiedPackage);
+        btn.textContent = "✓ تم النسخ لـ Agent 2";
+        showToast("تم نسخ حزمة Agent 2 إلى الحافظة بنجاح", "success");
+        setTimeout(() => { btn.textContent = "📋 نسخ حزمة Agent 2 (Copy JSON/Prompt)"; }, 2000);
+      } catch (err) {
+        showToast("تعذر النسخ التلقائي — تأكد من صلاحية الحافظة", "error");
+      }
     });
     document.getElementById("pitch-sector-select").addEventListener("change", e => { state.pitchSector = e.target.value; renderPitchView(); });
 

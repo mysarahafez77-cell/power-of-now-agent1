@@ -556,6 +556,32 @@
       margin-bottom: 6px;
       font-size: 12px;
     }
+    .hooks-bank-scroll {
+      max-height: 250px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-left: 4px;
+    }
+    .hook-row {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-right: 3px solid var(--accent-brass);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .hook-row:hover { border-color: var(--border-strong); }
+    .ad-breakdown-card {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-right: 3px solid var(--accent-indigo);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
     .modal-card {
       width: min(760px, 100%);
       max-height: 90vh;
@@ -756,8 +782,8 @@
       <div class="hunter-3grid" style="grid-template-columns:1fr 1fr;margin-bottom:16px">
         <div class="panel">
           <div class="panel-header">
-            <h2 class="panel-title">⚡ نبض السوق والـ Hooks الكاسبة</h2>
-            <span class="panel-note">السوق المحلي مقابل مختبر الإلهام</span>
+            <h2 class="panel-title">⚡ بنك الـ Hooks الكاسبة ونبض الـ Reels</h2>
+            <span class="panel-note">مستخرج حياً من الإعلانات والريلز</span>
           </div>
           <div id="market-pulse-box" class="pulse-box"></div>
         </div>
@@ -849,9 +875,8 @@
         <input id="search-input" class="search-input" type="search" placeholder="ابحث باسم البراند، القطاع، المحافظة، أو الـ Hook..." />
         <select id="role-select" class="select-input">
           <option value="all">كل الأسواق (All)</option>
-          <option value="local_battlefield">⚔️ السوق المحلي</option>
-          <option value="local_competitor">🎯 منافس محلي مباشر</option>
-          <option value="inspiration_lab">💡 مختبر إلهام القاهرة</option>
+          <option value="local_battlefield">⚔️ السوق المحلي (الإسماعيلية)</option>
+          <option value="inspiration_lab">💡 أسواق مرجعية (القاهرة / الإسكندرية)</option>
         </select>
         <select id="governorate-select" class="select-input"><option value="all">كل المحافظات</option></select>
         <select id="price-select" class="select-input">
@@ -970,8 +995,8 @@
         <div class="form-field">
           <label>الدور الاستراتيجي</label>
           <select id="f-market-role">
-            <option value="local_battlefield">⚔️ السوق المحلي (local_battlefield)</option>
-            <option value="inspiration_lab">💡 مختبر إلهام القاهرة (inspiration_lab)</option>
+            <option value="local_battlefield">⚔️ السوق المحلي (الإسماعيلية)</option>
+            <option value="inspiration_lab">💡 أسواق مرجعية (القاهرة / الإسكندرية)</option>
           </select>
         </div>
         <div class="form-field">
@@ -1121,6 +1146,7 @@
       events: [],
       view: "hunter",
       activeAngle: "ads_gap",
+      hooksGov: "all",
       drawerTab: "business",
       marketRole: "all",
       sector: "all",
@@ -1191,6 +1217,50 @@
       return Math.min(100, Math.round(mapsScore + socialScore + dnaBonus + (adsCount > 0 ? 8 : 0)));
     }
 
+    function cleanAdText(raw) {
+      return String(raw || "")
+        .replace(/\u200b/g, "")
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(l => l && !/^(This ad has multiple versions|Open Drop-down|See ad details|See summary details|Sponsored|Active|Platforms|Tax Reg Number)/i.test(l))
+        .join("\n");
+    }
+
+    function extractAdIntelligence(ad, brandName) {
+      const cleaned = cleanAdText(ad.ad_text || "");
+      const lines = cleaned.split("\n").filter(Boolean);
+      const rawHead = String(ad.headline || "").replace(/\u200b/g, "").trim();
+      const headline = (rawHead && rawHead.toLowerCase() !== brandName.toLowerCase()) ? rawHead : (lines.find(l => l.length > 6 && l.toLowerCase() !== brandName.toLowerCase()) || lines[0] || "إعلان نشط");
+      const fullText = cleaned || headline;
+      const pctMatch = fullText.match(/(\d{1,2}\s*%|%\s*\d{1,2})/);
+      const priceMatch = fullText.match(/(\d{2,5}\s*(?:جنيه|ج\.م|ج|EGP|LE))/i);
+      const shipMatch = fullText.match(/(?:شحن مجان[ااً]|Free Shipping)[^\n]{0,30}/i);
+      const hasUrgency = /لفترة محدودة|limited|today|النهاردة|فقط أونلاين|عاجل|🚨|⏳/i.test(fullText);
+
+      const offers = [];
+      if (pctMatch) offers.push(`خصم ${pctMatch[1].replace(/\s+/g, "")}`);
+      if (priceMatch) offers.push(`سعر ${priceMatch[1]}`);
+      if (shipMatch) offers.push(shipMatch[0].trim());
+
+      const formulaParts = [];
+      if (hasUrgency) formulaParts.push("Urgency");
+      if (pctMatch) formulaParts.push("% Discount");
+      if (priceMatch) formulaParts.push("Price Anchor");
+      if (shipMatch) formulaParts.push("Free Shipping Threshold");
+      if (!formulaParts.length) formulaParts.push("Brand / Collection Showcase");
+
+      const angle = pctMatch ? "خصم موسمي" : (priceMatch ? "سعر ابتدائي جاذب" : (shipMatch ? "شحن مجاني" : (hasUrgency ? "حصرية / استعجال" : "عرض تشكيلة")));
+      const creativeType = ad.media_type === "video" ? "🎬 Video" : (ad.media_type === "carousel" ? "🎠 Carousel" : "🖼️ Image");
+      return { headline: headline.slice(0, 110), cleaned, offers, formula: formulaParts.join(" + "), angle, creativeType };
+    }
+
+    function getSpendBadge(adsCount) {
+      if (adsCount >= 50) return { cls: "rose", label: `🔥 صرف ضخم / Scaling (${adsCount})` };
+      if (adsCount >= 10) return { cls: "brass", label: `📈 صرف متوسط (${adsCount})` };
+      if (adsCount >= 1) return { cls: "teal", label: `🧪 تجريبي (${adsCount})` };
+      return { cls: "", label: "❄️ بدون إعلانات (0)" };
+    }
+
     function showToast(message, type = "info", duration = 3600) {
       const container = document.getElementById("toast-container");
       if (!container) return;
@@ -1247,7 +1317,7 @@
         const health = b.data_health_score !== null && b.data_health_score !== undefined ? Number(b.data_health_score) : null;
         return {
           ...b,
-          market_role: b.market_role || (b.governorate === "Ismailia" ? "local_battlefield" : "inspiration_lab"),
+          market_role: (b.governorate || "").trim().toLowerCase() === "ismailia" ? "local_battlefield" : "inspiration_lab",
           category: b.category || "غير مصنف",
           gmapsList: gmList,
           rating,
@@ -1460,34 +1530,56 @@
       container.querySelectorAll("[data-bridge-id]").forEach(btn => btn.addEventListener("click", () => openBridgeForBrand(btn.dataset.bridgeId)));
     }
 
-    function renderHunterTopBlocks() {
-      renderEventsRadar();
-      renderAngleSorter();
-
-      // Block B: Live Market Pulse (Hooks & Media Mix)
-      let reelsSum = 0, mixCnt = 0;
-      const labHooks = [];
-      const localHooks = [];
+    function renderHooksBank() {
+      const box = document.getElementById("market-pulse-box");
+      if (!box) return;
+      let reelsItems = 0, totalItems = 0;
+      const hookRows = [];
       state.records.forEach(r => {
-        r.socials.forEach(s => {
-          if (s.media_mix && s.media_mix.reels_pct !== undefined) {
-            reelsSum += Number(s.media_mix.reels_pct || 0);
-            mixCnt++;
-          }
-          (s.hook_patterns || []).forEach(h => {
-            const clean = String(h).replace(/^·\s*/, "").trim();
-            if (clean.length > 8 && !/^\w+ \d{1,2} \w+ \d{4}/.test(clean)) {
-              const entry = `${r.brand_name.split("|")[0].trim()}: ${clean.slice(0, 52)}`;
-              if (r.market_role === "inspiration_lab") labHooks.push(entry);
-              else localHooks.push(entry);
-            }
+        const postsLen = r.socials.reduce((s, x) => s + ((x.recent_posts || []).length), 0);
+        const reelsLen = r.topReels.length;
+        reelsItems += reelsLen;
+        totalItems += postsLen + reelsLen;
+
+        if (r.coverHero) {
+          hookRows.push({
+            id: r.id,
+            brand: r.brand_name.split("|")[0].trim(),
+            gov: r.governorate || "Egypt",
+            tag: "Cover Hero",
+            text: r.coverHero,
+            offer: (r.bp.active_offer_mechanics || [])[0] || ""
+          });
+        }
+        (r.ads || []).forEach(ad => {
+          const intel = extractAdIntelligence(ad, r.brand_name);
+          hookRows.push({
+            id: r.id,
+            brand: r.brand_name.split("|")[0].trim(),
+            gov: r.governorate || "Egypt",
+            tag: intel.angle,
+            text: intel.headline,
+            offer: intel.offers[0] || (ad.cta || "")
           });
         });
+        if (r.topReels.length && Number(r.topReels[0]?.views || 0) >= 20000) {
+          hookRows.push({
+            id: r.id,
+            brand: r.brand_name.split("|")[0].trim(),
+            gov: r.governorate || "Egypt",
+            tag: `Viral Reel ${formatCompact(r.topReels[0].views)}`,
+            text: `فيديو Reels محقق ${formatNumber(r.topReels[0].views)} مشاهدة`,
+            offer: "استنساخ سكريبت الريل"
+          });
+        }
       });
-      const avgReels = mixCnt ? Math.round(reelsSum / mixCnt) : 25;
-      const avgPosts = Math.max(0, 100 - avgReels);
 
-      document.getElementById("market-pulse-box").innerHTML = `
+      const avgReels = totalItems ? Math.round((reelsItems / totalItems) * 100) : 0;
+      const avgPosts = Math.max(0, 100 - avgReels);
+      const govs = ["all", ...Array.from(new Set(hookRows.map(h => h.gov).filter(Boolean)))];
+      const filteredHooks = (state.hooksGov === "all" ? hookRows : hookRows.filter(h => h.gov === state.hooksGov)).slice(0, 25);
+
+      box.innerHTML = `
         <div>
           <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
             <span style="color:var(--accent-teal)">Reels &amp; Video (${avgReels}%)</span>
@@ -1495,38 +1587,79 @@
           </div>
           <div class="mix-bar"><div class="mix-reels" style="width:${avgReels}%"></div><div class="mix-posts" style="width:${avgPosts}%"></div></div>
         </div>
-        <div>
-          <div class="panel-note" style="margin-bottom:6px;font-weight:700;color:var(--accent-brass)">💡 Hooks مختبر القاهرة (2B / B.TECH):</div>
-          <div class="pill-row">${(labHooks.length ? labHooks : ["2B: تقسيط 0% مقدم حتى 30–60 شهر", "B.TECH: عروض Mylo و QNB حتى 31 ديسمبر"]).slice(0, 3).map(h => `<span class="chip brass">${escapeHtml(h)}</span>`).join("")}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+          <div class="pill-row">
+            ${govs.map(g => `<button class="tab-btn ${state.hooksGov === g ? "active" : ""}" data-hgov="${escapeHtml(g)}" type="button">${g === "all" ? `الكل (${hookRows.length})` : escapeHtml(govLabel(g))}</button>`).join("")}
+          </div>
         </div>
-        <div>
-          <div class="panel-note" style="margin-bottom:6px;font-weight:700;color:var(--accent-teal)">⚔️ Hooks نشطة في السوق المحلي:</div>
-          <div class="pill-row">${localHooks.slice(0, 4).map(h => `<span class="chip indigo">${escapeHtml(h)}</span>`).join("")}</div>
+        <div class="hooks-bank-scroll">
+          ${filteredHooks.map(h => `
+            <div class="hook-row" data-open-id="${escapeHtml(h.id)}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px">
+                <strong>${escapeHtml(h.brand)} <span class="panel-note">(${escapeHtml(govLabel(h.gov))})</span></strong>
+                <span class="chip brass">${escapeHtml(h.tag)}</span>
+              </div>
+              <div style="color:var(--text-primary)">${escapeHtml(h.text.slice(0, 110))}</div>
+              ${h.offer ? `<div class="panel-note" style="color:var(--accent-teal);margin-top:2px">🎯 ${escapeHtml(h.offer)}</div>` : ""}
+            </div>
+          `).join("") || `<div class="panel-note">لا توجد Hooks مسجلة لهذا الفلتر بعد.</div>`}
         </div>
       `;
+      box.querySelectorAll("[data-hgov]").forEach(b => b.addEventListener("click", () => { state.hooksGov = b.dataset.hgov; renderHooksBank(); }));
+      box.querySelectorAll("[data-open-id]").forEach(el => el.addEventListener("click", () => openDrawer(el.dataset.openId, "marketing")));
+    }
+
+    function renderHunterTopBlocks() {
+      renderEventsRadar();
+      renderAngleSorter();
+      renderHooksBank();
 
       // Block C: Pain-Point & Price-Gap Radar
       const realPains = [];
+      const priceFrictionRe = /بكام|السعر|سعره|سعرها|how much|what are the prices|price\?/i;
       state.records.forEach(r => {
         if (r.dna && Array.isArray(r.dna.top_pain_points)) {
           r.dna.top_pain_points.forEach(p => {
             const ps = String(p).trim();
             if (ps && !ps.includes("لا توجد شكاوى سلبية") && !ps.toLowerCase().includes("no negative")) {
-              realPains.push({ brand: r.brand_name.split("|")[0].trim(), text: ps, id: r.id });
+              realPains.push({ brand: r.brand_name.split("|")[0].trim(), text: ps, id: r.id, tag: "شكوى" });
             }
           });
         }
+        const inquiryComment = (r.rawComments || []).find(c => priceFrictionRe.test(c));
+        if (inquiryComment) {
+          realPains.push({
+            brand: r.brand_name.split("|")[0].trim(),
+            text: `تسريب مبيعات (${r.priceTransparency}): "${inquiryComment.slice(0, 85)}"`,
+            id: r.id,
+            tag: "بكام؟"
+          });
+        } else if (r.priceTransparency === "hidden_dm") {
+          realPains.push({
+            brand: r.brand_name.split("|")[0].trim(),
+            text: "تسعير مخفي (hidden_dm) بدون أسعار واضحة على المنشورات",
+            id: r.id,
+            tag: "DM"
+          });
+        }
       });
-      const totalAds = state.records.reduce((s, r) => s + r.ads.length, 0);
+
+      const totalAds = state.records.reduce((s, r) => s + r.activeAdsCount, 0);
+      const adsBrandsCount = state.records.filter(r => r.activeAdsCount > 0).length;
+      const zeroAdsBrands = state.records
+        .filter(r => r.activeAdsCount === 0)
+        .sort((a, b) => b.totalFollowers - a.totalFollowers)
+        .map(r => r.brand_name.split("|")[0].trim());
+
       document.getElementById("pain-radar-box").innerHTML = `
-        <div>
-          ${realPains.slice(0, 4).map(p => `<div class="pain-item" style="cursor:pointer" data-open-id="${escapeHtml(p.id)}"><strong>${escapeHtml(p.brand)}:</strong> ${escapeHtml(p.text.slice(0, 110))}</div>`).join("")}
+        <div style="max-height:240px;overflow-y:auto;margin-bottom:10px">
+          ${realPains.slice(0, 6).map(p => `<div class="pain-item" style="cursor:pointer" data-open-id="${escapeHtml(p.id)}"><strong>${escapeHtml(p.brand)}</strong> <span class="chip rose">${escapeHtml(p.tag)}</span>: ${escapeHtml(p.text)}</div>`).join("") || `<div class="panel-note">لا توجد شكاوى أو فجوات تسعير مرصودة.</div>`}
         </div>
         <div class="vacuum-banner">
-          <strong>📢 رادار الفراغ الإعلاني (Blue-Ocean):</strong> تم رصد <strong>${totalAds}</strong> إعلانات نشطة عبر كل المنافسين المفحوصين — أي براند محلي يطلق إعلان Meta بعرض واضح السعر يسيطر فوراً على المساحة.
+          <strong>📢 رادار الفراغ الإعلاني:</strong> تم رصد <strong>${formatNumber(totalAds)}</strong> إعلان نشط عبر <strong>${adsBrandsCount}</strong> براندات، مقابل <strong>${zeroAdsBrands.length}</strong> فرص Blue-Ocean بـ <strong>0</strong> إعلانات (${escapeHtml(zeroAdsBrands.slice(0, 4).join("، "))}).
         </div>
       `;
-      document.querySelectorAll("#pain-radar-box [data-open-id]").forEach(el => el.addEventListener("click", () => openDrawer(el.dataset.openId)));
+      document.querySelectorAll("#pain-radar-box [data-open-id]").forEach(el => el.addEventListener("click", () => openDrawer(el.dataset.openId, "audience")));
     }
 
     function getFilteredRecords() {
@@ -1615,12 +1748,15 @@
       if (!ctx || !window.Chart) return;
       const prevChart = Chart.getChart(ctx);
       if (prevChart) prevChart.destroy();
-      const localPts = [], labPts = [];
+      const ismailiaPts = [], cairoPts = [], alexPts = [], otherPts = [];
       const tierSize = { "$": 8, "$$": 12, "$$$": 16, "$$$$": 20 };
+      let maxX = 1000;
       records.forEach(r => {
         if (r.rating === null) return;
+        const xVal = Math.max(100, r.totalFollowers || (r.reviews_count * 20));
+        if (xVal > maxX) maxX = xVal;
         const pt = {
-          x: Math.max(10, r.reviews_count + Math.round(r.totalFollowers / 20)),
+          x: xVal,
           y: Number(r.rating.toFixed(2)),
           r: tierSize[r.price_tier] || 10,
           brandId: r.id,
@@ -1628,17 +1764,21 @@
           followers: r.totalFollowers,
           reviews: r.reviews_count
         };
-        if (r.market_role === "inspiration_lab") labPts.push(pt);
-        else localPts.push(pt);
+        const g = (r.governorate || "").toLowerCase();
+        if (g === "ismailia") ismailiaPts.push(pt);
+        else if (g === "cairo") cairoPts.push(pt);
+        else if (g === "alexandria") alexPts.push(pt);
+        else otherPts.push(pt);
       });
+      const datasets = [];
+      if (ismailiaPts.length) datasets.push({ label: "⚔️ السوق المحلي (الإسماعيلية)", data: ismailiaPts, backgroundColor: "rgba(45, 212, 191, 0.65)", borderColor: "#2dd4bf" });
+      if (cairoPts.length) datasets.push({ label: "💡 القاهرة (سوق مرجعي)", data: cairoPts, backgroundColor: "rgba(245, 158, 11, 0.65)", borderColor: "#f59e0b" });
+      if (alexPts.length) datasets.push({ label: "💡 الإسكندرية (سوق مرجعي)", data: alexPts, backgroundColor: "rgba(129, 140, 248, 0.65)", borderColor: "#818cf8" });
+      if (otherPts.length) datasets.push({ label: "💡 أسواق أخرى", data: otherPts, backgroundColor: "rgba(148, 163, 184, 0.55)", borderColor: "#94a3b8" });
+
       const chart = new Chart(ctx, {
         type: "bubble",
-        data: {
-          datasets: [
-            { label: "⚔️ السوق المحلي", data: localPts, backgroundColor: "rgba(45, 212, 191, 0.55)", borderColor: "#2dd4bf" },
-            { label: "💡 مختبر القاهرة", data: labPts, backgroundColor: "rgba(245, 158, 11, 0.65)", borderColor: "#f59e0b" }
-          ]
-        },
+        data: { datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -1653,7 +1793,12 @@
             tooltip: { callbacks: { label: c => `${c.raw.label}: ${c.raw.y}★ | ${formatCompact(c.raw.followers)} متابع` } }
           },
           scales: {
-            x: { type: "logarithmic", grid: { color: "rgba(148,163,184,0.1)" }, ticks: { color: "#94a3b8" } },
+            x: {
+              type: "logarithmic",
+              suggestedMax: Math.max(5000000, Math.ceil(maxX * 1.3)),
+              grid: { color: "rgba(148,163,184,0.1)" },
+              ticks: { color: "#94a3b8", callback: v => formatCompact(v) }
+            },
             y: { min: 2.5, max: 5.1, grid: { color: "rgba(148,163,184,0.1)" }, ticks: { color: "#94a3b8" } }
           }
         }
@@ -1661,24 +1806,68 @@
       setChartRef(chart);
     }
 
+    const EVENT_TASK_MAP = {
+      viral_reel_outlier: "فكّك سكريبت الريل الفايرال واستنسخ الـ Hook لعميلك",
+      new_ad_launched: "حلّل إعلان المنافس وعرضه السعري",
+      new_offer_detected: "رصد عرض جديد — جهّز عرض مضاد",
+      ad_stopped: "توقف إعلانات المنافس — فرصة استحواذ فورية"
+    };
+
     function renderWatchlist() {
-      const watched = state.records.filter(r => r.is_watched && r.signal_type && r.recommended_task);
-      document.getElementById("watchlist-sub").textContent = `${watched.length} مهمة إشارات نشطة`;
-      document.getElementById("watchlist-grid").innerHTML = watched.map(r => `
-        <div class="watch-card ${r._justDone ? "just-done" : ""}">
+      const brandMap = new Map(state.records.map(r => [r.id, r]));
+      const manualTasks = state.records
+        .filter(r => r.is_watched && r.signal_type && r.recommended_task)
+        .map(r => ({
+          id: r.id,
+          brandName: r.brand_name,
+          signalType: r.signal_type,
+          evidence: r.signal_evidence || "",
+          task: r.recommended_task,
+          date: r.next_review_at,
+          isManual: true,
+          justDone: Boolean(r._justDone),
+          severity: "medium"
+        }));
+
+      const eventTasks = (state.events || []).map(ev => {
+        const b = brandMap.get(ev.brand_id);
+        return {
+          id: ev.brand_id,
+          brandName: b ? b.brand_name : "براند مرصود",
+          signalType: ev.event_type,
+          evidence: ev.title,
+          task: EVENT_TASK_MAP[ev.event_type] || "راجع إشارة السوق الجديدة وجهّز خطة التحرك",
+          date: ev.detected_at,
+          isManual: false,
+          justDone: false,
+          severity: ev.severity || "info"
+        };
+      });
+
+      const combined = [...manualTasks, ...eventTasks].slice(0, 24);
+      document.getElementById("watchlist-sub").textContent = `${combined.length} مهمة إشارات نشطة (يدوي + أحداث تلقائية)`;
+      document.getElementById("watchlist-grid").innerHTML = combined.map(item => `
+        <div class="watch-card ${item.justDone ? "just-done" : ""}">
           <div>
-            <div style="font-weight:700;cursor:pointer" data-open-id="${escapeHtml(r.id)}">${escapeHtml(r.brand_name)}</div>
-            <div class="pill-row" style="margin:5px 0"><span class="chip brass">${escapeHtml(r.signal_type)}</span></div>
-            <div class="panel-note">${escapeHtml(r.signal_evidence || "")}</div>
-            <div class="panel-note" style="color:var(--text-primary);margin-top:4px"><strong>المهمة:</strong> ${escapeHtml(r.recommended_task)}</div>
+            <div style="font-weight:700;cursor:pointer" data-open-id="${escapeHtml(item.id)}">${escapeHtml(item.brandName)}</div>
+            <div class="pill-row" style="margin:5px 0">
+              <span class="chip ${item.severity === "high" ? "rose" : "brass"}">${escapeHtml(item.signalType)}</span>
+            </div>
+            <div class="panel-note">${escapeHtml(item.evidence)}</div>
+            <div class="panel-note" style="color:var(--text-primary);margin-top:4px"><strong>المهمة:</strong> ${escapeHtml(item.task)}</div>
           </div>
           <div class="watch-foot">
-            <span class="panel-note">${escapeHtml(formatShortDate(r.next_review_at))}</span>
-            <button class="mark-done-btn" data-done-id="${escapeHtml(r.id)}" type="button">${r._justDone ? "تم ✓" : "✓ تم التنفيذ"}</button>
+            <span class="panel-note">${escapeHtml(formatShortDate(item.date))}</span>
+            <div style="display:flex;gap:6px">
+              <button class="btn indigo" style="padding:3px 8px;font-size:11px" data-bridge-id="${escapeHtml(item.id)}" type="button">⚡ Agent 2</button>
+              ${item.isManual ? `<button class="mark-done-btn" data-done-id="${escapeHtml(item.id)}" type="button">${item.justDone ? "تم ✓" : "✓ تم التنفيذ"}</button>` : `<button class="mark-done-btn" data-open-id="${escapeHtml(item.id)}" type="button">فتح الملف</button>`}
+            </div>
           </div>
         </div>
-      `).join("");
+      `).join("") || `<div class="panel-note">لا توجد مهام مراقبة حالياً.</div>`;
+
       document.querySelectorAll("#watchlist-grid [data-open-id]").forEach(el => el.addEventListener("click", () => openDrawer(el.dataset.openId)));
+      document.querySelectorAll("#watchlist-grid [data-bridge-id]").forEach(btn => btn.addEventListener("click", () => openBridgeForBrand(btn.dataset.bridgeId)));
       document.querySelectorAll("#watchlist-grid [data-done-id]").forEach(btn => btn.addEventListener("click", async () => {
         const id = btn.dataset.doneId;
         btn.disabled = true;
@@ -1844,11 +2033,16 @@
         </div>
       `).join("");
 
-      const winningHooks = state.records
-        .filter(r => r.market_role === "inspiration_lab" || r.totalFollowers >= 50000)
-        .flatMap(r => r.socials.flatMap(s => (s.hook_patterns || []).map(h => `${r.brand_name.split("|")[0].trim()}: ${String(h).slice(0, 60)}`)))
-        .slice(0, 10);
-      document.getElementById("pitch-hooks-box").innerHTML = winningHooks.map(h => `<span class="chip brass">${escapeHtml(h)}</span>`).join("");
+      const winningHooks = [];
+      state.records.forEach(r => {
+        const bName = r.brand_name.split("|")[0].trim();
+        if (r.coverHero) winningHooks.push(`${bName}: ${r.coverHero.slice(0, 55)}`);
+        (r.ads || []).slice(0, 2).forEach(ad => {
+          const intel = extractAdIntelligence(ad, r.brand_name);
+          winningHooks.push(`${bName}: ${intel.headline.slice(0, 55)}`);
+        });
+      });
+      document.getElementById("pitch-hooks-box").innerHTML = winningHooks.slice(0, 12).map(h => `<span class="chip brass">${escapeHtml(h)}</span>`).join("");
     }
 
     function setDrawerTab(tabName) {
@@ -1894,6 +2088,35 @@
 
       const adsSum = r.me.paid_ads_summary || {};
       const transBadgeClass = r.priceTransparency === "public" ? "teal" : (r.priceTransparency === "mixed" ? "brass" : "rose");
+      const spendBadge = getSpendBadge(r.activeAdsCount);
+      const allPhones = Array.from(new Set([...(channels.phones || []), ...(r.whatsapp_number ? [r.whatsapp_number] : []), ...((r.gmapsList || []).map(g => g.phone).filter(Boolean))]));
+      const allWebsites = Array.from(new Set([...(channels.websites || []), ...(r.website_url ? [r.website_url] : [])]));
+      const gmapsUrl = (r.gmapsList || []).map(g => g.google_maps_url).find(Boolean);
+
+      const adCardsHtml = (r.ads || []).map((a, idx) => {
+        const intel = extractAdIntelligence(a, r.brand_name);
+        return `
+          <div class="ad-breakdown-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+              <strong style="font-size:13px">${escapeHtml(intel.headline)}</strong>
+              <div class="pill-row">
+                <span class="chip indigo">${escapeHtml(intel.angle)}</span>
+                <span class="chip">${escapeHtml(intel.creativeType)}</span>
+                ${a.cta ? `<span class="chip teal">${escapeHtml(a.cta)}</span>` : ""}
+              </div>
+            </div>
+            <div class="pill-row" style="margin:6px 0">
+              <span class="chip brass">${escapeHtml(intel.formula)}</span>
+              ${intel.offers.map(o => `<span class="chip rose">🎁 ${escapeHtml(o)}</span>`).join("")}
+            </div>
+            <div class="panel-note" style="white-space:pre-line;color:var(--text-primary);margin-top:4px">${escapeHtml(intel.cleaned.slice(0, 320))}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;flex-wrap:wrap">
+              <span class="panel-note mono" style="font-size:11px">ID: ${escapeHtml(a.ad_id || "—")}</span>
+              <button class="btn indigo" style="padding:3px 9px;font-size:11.5px" data-copy-ad="${idx}" type="button">📋 نسخ لتفكيك الإعلان (Rebuild)</button>
+            </div>
+          </div>
+        `;
+      }).join("");
 
       document.getElementById("drawer-body").innerHTML = `
         <div class="drawer-pane" data-dpane="business">
@@ -1901,12 +2124,15 @@
             <h4>🏢 الهوية التجارية والتأسيس</h4>
             <p class="panel-note">تاريخ التأسيس: <strong>${escapeHtml(r.foundedDate || "—")}</strong> ${r.pageAgeMonths ? `(${r.pageAgeMonths} شهر)` : ""}</p>
             <p class="panel-note">العنوان: <strong>${escapeHtml(r.address || "—")}</strong></p>
+            ${r.bp.operating_hours ? `<p class="panel-note">ساعات العمل: <strong>${escapeHtml(r.bp.operating_hours)}</strong></p>` : ""}
             <p class="panel-note">تقييم فيسبوك: <strong>${r.fbReviews ? `${r.fbReviews.recommend_pct ?? "—"}% توصية (${formatNumber(r.fbReviews.reviews_count)} مراجعة)` : "—"}</strong> | تقييم جوجل: <strong>${r.rating !== null ? `${r.rating.toFixed(1)} ★ (${formatNumber(r.reviews_count)})` : "—"}</strong></p>
           </div>
+          ${r.bp.bio_cta_audit ? `<div class="dna-section"><h4>📝 تحليل البايو والـ CTA (Bio Audit)</h4><p class="panel-note" style="color:var(--text-primary)">${escapeHtml(r.bp.bio_cta_audit)}</p></div>` : ""}
           <div class="dna-section">
             <h4>📞 قنوات البيع والتواصل</h4>
-            ${r.whatsapp_number ? `<p class="panel-note">واتساب/هاتف: <span class="mono">${escapeHtml(r.whatsapp_number)}</span></p>` : ""}
-            ${r.website_url ? `<p class="panel-note">الموقع: <a href="${escapeHtml(r.website_url)}" target="_blank" style="color:var(--accent-teal)">${escapeHtml(r.website_url)}</a></p>` : ""}
+            ${allPhones.length ? `<div class="pill-row" style="margin-bottom:6px">${allPhones.map(ph => `<span class="chip teal mono">${escapeHtml(ph)}</span>`).join("")}</div>` : `<p class="panel-note">لا توجد أرقام مسجلة</p>`}
+            ${allWebsites.map(w => `<p class="panel-note">الموقع: <a href="${escapeHtml(w)}" target="_blank" style="color:var(--accent-teal)">${escapeHtml(w)}</a></p>`).join("")}
+            ${gmapsUrl ? `<p class="panel-note" style="margin-top:4px"><a href="${escapeHtml(gmapsUrl)}" target="_blank" style="color:var(--accent-brass)">فتح موقع الفرع على خرائط جوجل ↗</a></p>` : ""}
             <div class="pill-row" style="margin-top:6px">${handleLinks.join("")}</div>
           </div>
           <div class="dna-section">
@@ -1932,10 +2158,13 @@
             ${reelsHtml}
           </div>
           <div class="dna-section">
-            <h4>📢 مكتبة إعلانات ميتا (Meta Ad Library)</h4>
-            <p class="panel-note">الإعلانات النشطة: <strong class="mono">${r.activeAdsCount}</strong> ${adsSum.longest_running_ad_days ? `(أطول إعلان: ${adsSum.longest_running_ad_days} يوم)` : ""}</p>
-            ${adsSum.ad_library_url ? `<p class="panel-note" style="margin-top:4px"><a href="${escapeHtml(adsSum.ad_library_url)}" target="_blank" style="color:var(--accent-indigo)">فتح صفحة مكتبة الإعلانات ↗</a></p>` : ""}
-            ${(r.ads || []).slice(0, 4).map(a => `<div class="comment-item" style="margin-top:6px"><strong>${escapeHtml(a.headline || "إعلان نشط")}</strong>${a.cta ? ` <span class="chip indigo">${escapeHtml(a.cta)}</span>` : ""}<div class="panel-note" style="margin-top:3px">${escapeHtml((a.ad_text || "").slice(0, 140))}</div></div>`).join("")}
+            <h4>📢 مكتبة إعلانات ميتا وتفكيك الإعلانات</h4>
+            <div class="pill-row" style="margin-bottom:6px">
+              <span class="chip ${spendBadge.cls}">${escapeHtml(spendBadge.label)}</span>
+              ${adsSum.longest_running_ad_days ? `<span class="chip rose">🔥 إعلان كسبان: شغال بقاله ${adsSum.longest_running_ad_days} يوم</span>` : ""}
+            </div>
+            ${adsSum.ad_library_url ? `<p class="panel-note"><a href="${escapeHtml(adsSum.ad_library_url)}" target="_blank" style="color:var(--accent-indigo)">فتح صفحة مكتبة الإعلانات ↗</a></p>` : ""}
+            ${adCardsHtml || `<p class="panel-note" style="margin-top:6px">لا توجد إعلانات نشطة مسجلة لهذا البراند.</p>`}
           </div>
         </div>
 
@@ -1953,6 +2182,20 @@
           </div>
         </div>
       `;
+      document.querySelectorAll("#drawer-body [data-copy-ad]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const ad = (r.ads || [])[Number(btn.dataset.copyAd)];
+          if (!ad) return;
+          const intel = extractAdIntelligence(ad, r.brand_name);
+          const payload = `Rebuild & Adapt Ad for Client:\nBrand: ${r.brand_name}\nAngle: ${intel.angle}\nFormula: ${intel.formula}\nCTA: ${ad.cta || "—"}\nCopy:\n${intel.cleaned}`;
+          try {
+            await navigator.clipboard.writeText(payload);
+            showToast("تم نسخ الإعلان لتفكيكه وإعادة بنائه", "success");
+          } catch {
+            showToast("تعذر النسخ التلقائي", "error");
+          }
+        });
+      });
       setDrawerTab(initialTab);
       document.getElementById("drawer-backdrop").classList.add("open");
     }

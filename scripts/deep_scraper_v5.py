@@ -815,12 +815,15 @@ def scrape_meta_ads_v5(
                 if not ad_id_m:
                     continue
                 ad_id = ad_id_m.group(1)
-                lines = [ln.strip() for ln in blk.splitlines() if ln.strip()]
+                lines = [ln.replace("\u200b", "").strip() for ln in blk.splitlines()]
+                lines = [ln for ln in lines if ln]
                 started_raw = next((ln.replace("Started running on", "").strip() for ln in lines if "Started running on" in ln), None)
+                started_iso = None
                 if started_raw:
                     for fmt in ("%b %d, %Y", "%B %d, %Y", "%d %b %Y"):
                         try:
                             dt = datetime.strptime(started_raw, fmt).replace(tzinfo=timezone.utc)
+                            started_iso = dt.isoformat()
                             longest_days = max(longest_days, max(0, (datetime.now(timezone.utc) - dt).days))
                             break
                         except ValueError:
@@ -829,7 +832,7 @@ def scrape_meta_ads_v5(
                     ln for ln in lines
                     if not ln.startswith("Library ID:")
                     and not ln.startswith("Started running on")
-                    and ln not in {"Active", "Sponsored", "See ad details", "See summary details", "Platforms"}
+                    and ln not in {"Active", "Sponsored", "See ad details", "See summary details", "Platforms", "This ad has multiple versions", "Open Drop-down"}
                     and not re.fullmatch(r"[\d,]+", ln)
                 ]
                 headline = copy_lines[0][:140] if copy_lines else None
@@ -837,12 +840,15 @@ def scrape_meta_ads_v5(
                 if ad_copy and ad_copy not in seen_texts:
                     seen_texts.add(ad_copy)
                     cta = next((c for c in ["Shop Now", "Learn More", "Send Message", "Order Now", "Sign Up", "Get Offer"] if c.lower() in blk.lower()), None)
+                    low_blk = blk.lower()
+                    media_type = "carousel" if "multiple versions" in low_blk else ("video" if ("0:0" in low_blk or "video" in low_blk) else "image")
                     ads.append({
                         "ad_id": ad_id,
                         "headline": headline,
                         "ad_text": ad_copy,
                         "cta": cta,
-                        "started_at": started_raw,
+                        "media_type": media_type,
+                        "started_at": started_iso,
                         "ad_library_url": ad_url,
                     })
     except Exception as exc:
@@ -888,17 +894,18 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
     }
 
     total_posts = len(posts)
-    reels_count = sum(1 for p in posts if p.get("type") == "reel")
+    reels_count = len(reels) + sum(1 for p in posts if p.get("type") == "reel")
+    total_media = total_posts + len(reels)
     marketing_engine = {
         "visual_dna": vision.get("visual_dna") or {},
         "cover_hero_message": vision.get("cover_hero_message"),
         "positioning_usp": about.get("about_snippet") or "",
         "tone": scrape_result.get("tone") or "Egyptian Arabic / Mixed",
-        "posting_frequency": f"{total_posts} recent posts captured",
+        "posting_frequency": f"{total_posts} recent posts, {len(reels)} reels",
         "ghosting_gap_days": scrape_result.get("ghosting_gap_days"),
         "media_mix_ratio": {
-            "reels_pct": round((reels_count / total_posts) * 100) if total_posts else 0,
-            "static_pct": round(((total_posts - reels_count) / total_posts) * 100) if total_posts else 0,
+            "reels_pct": round((reels_count / total_media) * 100) if total_media else 0,
+            "static_pct": round(((total_media - reels_count) / total_media) * 100) if total_media else 0,
         },
         "content_pillars_mix": scrape_result.get("content_pillars_mix") or [],
         "top_video_hooks": [p.get("caption", "")[:100] for p in posts if p.get("caption")][:5],
@@ -1007,11 +1014,13 @@ def persist_v5_to_supabase(
         "GET",
         f"brands?brand_name=eq.{requests.utils.quote(brand_name)}&select=id",
     )
+    # Enforce strict local market rule: Ismailia ONLY -> local_battlefield
+    enforced_role = "local_battlefield" if (governorate or "").strip().lower() == "ismailia" else "inspiration_lab"
     brand_payload = {
         "brand_name": brand_name,
         "category": category,
         "governorate": governorate,
-        "market_role": market_role,
+        "market_role": enforced_role,
         "whatsapp_number": (scrape_result.get("phones") or [None])[0],
         "website_url": ((scrape_result.get("about") or {}).get("websites") or [None])[0],
         "last_updated": datetime.now(timezone.utc).isoformat(),
@@ -1060,6 +1069,8 @@ def persist_v5_to_supabase(
             "headline": ad.get("headline"),
             "ad_text": ad.get("ad_text"),
             "cta": ad.get("cta"),
+            "media_type": ad.get("media_type"),
+            "started_at": ad.get("started_at"),
             "is_active": True,
             "ad_library_url": ad.get("ad_library_url"),
             "evidence_source": "auto_scraped",

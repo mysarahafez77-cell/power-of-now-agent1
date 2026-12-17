@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Power of Now OS v6.0 — Command, Show-Off &amp; Agent 2 Bridge</title>
+  <title>Power of Now OS v7.0 — War Room, Active Radar &amp; Agent 2 Bridge</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -146,10 +146,104 @@
 
     /* Views & Pitch Mode Visibility */
     .view-section { display: none; }
-    .view-section.active { display: block; }
+    .view-section.active {
+      display: block;
+      animation: viewEnter 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes viewEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     body.pitch-mode .hunter-only,
     body.pitch-mode .admin-only,
     body.pitch-mode #admin-toggle-btn { display: none !important; }
+
+    /* Active Market Events Radar */
+    .events-radar {
+      background: linear-gradient(135deg, rgba(45, 212, 191, 0.06), rgba(16, 21, 33, 0.96));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+    .events-radar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-teal);
+      box-shadow: 0 0 10px var(--accent-teal);
+      animation: livePulse 2s ease-in-out infinite;
+    }
+    .live-dot.hot {
+      background: var(--accent-rose);
+      box-shadow: 0 0 10px var(--accent-rose);
+    }
+    .events-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 10px;
+    }
+    .event-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-right: 3px solid var(--accent-teal);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: transform 160ms ease, border-color 160ms ease;
+    }
+    .event-card.high { border-right-color: var(--accent-rose); }
+    .event-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+
+    /* Multi-Angle Opportunity Sorter */
+    .angle-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .angle-pill {
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 150ms ease, opacity 150ms ease;
+    }
+    .angle-pill:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .angle-pill.active {
+      background: var(--accent-teal-dim);
+      color: var(--accent-teal);
+      border-color: rgba(45, 212, 191, 0.45);
+    }
+    .angle-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 10px;
+      max-height: 430px;
+      overflow-y: auto;
+      padding-left: 4px;
+    }
 
     /* 5-Second Above-the-Fold 3-Block Grid */
     .hunter-3grid {
@@ -395,20 +489,72 @@
     .drawer-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 8, 14, 0.76);
-      backdrop-filter: blur(4px);
-      display: none;
+      background: rgba(5, 8, 14, 0.72);
+      backdrop-filter: blur(8px);
+      display: flex;
       justify-content: flex-start;
       z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease;
     }
-    .drawer-backdrop.open { display: flex; }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
     .drawer {
-      width: min(620px, 100%);
+      width: min(660px, 100%);
       height: 100%;
       background: var(--bg-surface);
       border-left: 1px solid var(--border-strong);
       padding: 20px 22px;
       overflow-y: auto;
+      transform: translateX(-28px);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drawer-backdrop.open .drawer { transform: translateX(0); }
+    .drawer-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .drawer-tab {
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .drawer-tab.active {
+      background: var(--accent-teal-dim);
+      color: var(--accent-teal);
+      border-color: rgba(45, 212, 191, 0.4);
+    }
+    .drawer-pane { display: none; }
+    .drawer-pane.active { display: block; }
+    .comment-item {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+    }
+    .reel-link-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      font-size: 12px;
     }
     .modal-card {
       width: min(760px, 100%);
@@ -548,7 +694,7 @@
     <!-- Clean 3-Mode Executive Header -->
     <header class="topbar">
       <div class="brand-title-wrap">
-        <span class="brand-eyebrow">POWER OF NOW OS v6.0 — COMMAND &amp; PITCH SUITE</span>
+        <span class="brand-eyebrow">POWER OF NOW OS v7.0 — WAR ROOM, RADAR &amp; AGENT 2 BRIDGE</span>
         <h1 class="brand-title">غرفة عمليات ذكاء السوق</h1>
         <p class="brand-subtitle">مرآة السوق الحية، جسر Agent 2، ووضع استعراض القوة أمام العملاء</p>
       </div>
@@ -574,18 +720,40 @@
 
     <div id="error-banner" class="error-banner"></div>
 
-    <!-- MODE 1: 🎯 رادار الصيد (Hunter Mode — 5-Second Above-the-Fold View) -->
+    <!-- MODE 1: 🎯 رادار الصيد (Hunter Mode) -->
     <section id="view-hunter" class="view-section active">
-      <!-- 3 Crisp Executive Blocks Above the Fold -->
-      <div class="hunter-3grid">
-        <div class="panel">
-          <div class="panel-header">
-            <h2 class="panel-title">🎯 أعلى 5 فرص بيع جاهزة النهاردة</h2>
-            <span class="panel-note">وصول قوي + ثغرة تحويل واضحة</span>
+      <!-- A. Active Market Events Radar -->
+      <section class="events-radar">
+        <div class="events-radar-head">
+          <div class="live-badge">
+            <span id="events-live-dot" class="live-dot"></span>
+            <span>رادار الأحداث الجديدة (Active Market Events)</span>
           </div>
-          <div id="top-opps-list" class="opp-list"></div>
+          <span id="events-radar-count" class="panel-note">—</span>
         </div>
+        <div id="events-radar-strip" class="events-strip"></div>
+      </section>
 
+      <!-- B. Multi-Angle Opportunity Sorter (ALL Filtered Brands) -->
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">🎯 مصنف الفرص متعدد الزوايا (Multi-Angle Opportunity Sorter)</h2>
+            <span class="panel-note">يعرض ويرتب جميع العلامات المطابقة للفلاتر حسب الزاوية المختارة — اضغط لفتح الملف الكامل</span>
+          </div>
+          <span id="angle-count-note" class="panel-note">—</span>
+        </div>
+        <div id="angle-pills" class="angle-pills">
+          <button class="angle-pill active" data-angle="ads_gap" type="button">🎯 فجوة الإعلانات</button>
+          <button class="angle-pill" data-angle="sales_leak" type="button">💸 تسريب المبيعات ("بكام؟")</button>
+          <button class="angle-pill" data-angle="content_gap" type="button">🎬 فجوة المحتوى والريلز</button>
+          <button class="angle-pill" data-angle="complaints" type="button">⚠️ ضغط الشكاوى</button>
+        </div>
+        <div id="angle-results" class="angle-grid"></div>
+      </section>
+
+      <!-- C. Market Pulse & Pain Radar -->
+      <div class="hunter-3grid" style="grid-template-columns:1fr 1fr;margin-bottom:16px">
         <div class="panel">
           <div class="panel-header">
             <h2 class="panel-title">⚡ نبض السوق والـ Hooks الكاسبة</h2>
@@ -603,67 +771,6 @@
         </div>
       </div>
 
-      <!-- Below the Fold: Smart Filters, Positioning Bubble Chart, Directory & Watchlist -->
-      <section class="filter-bar">
-        <div id="sector-tabs" class="sector-tabs"></div>
-        <div class="controls-row">
-          <input id="search-input" class="search-input" type="search" placeholder="ابحث باسم البراند، القطاع، المحافظة، أو الـ Hook..." />
-          <select id="role-select" class="select-input">
-            <option value="all">كل الأسواق (All)</option>
-            <option value="local_battlefield">⚔️ ملعب الإسماعيلية</option>
-            <option value="inspiration_lab">💡 مختبر إلهام القاهرة</option>
-          </select>
-          <select id="governorate-select" class="select-input"><option value="all">كل المحافظات</option></select>
-          <select id="price-select" class="select-input">
-            <option value="all">كل الأسعار</option>
-            <option value="$">$</option>
-            <option value="$$">$$</option>
-            <option value="$$$">$$$</option>
-            <option value="$$$$">$$$$</option>
-          </select>
-          <select id="sort-select" class="select-input">
-            <option value="power_desc">الأعلى Power Score</option>
-            <option value="followers_desc">الأكثر متابعين</option>
-            <option value="rating_desc">الأعلى تقييماً</option>
-            <option value="reviews_desc">الأكثر مراجعات</option>
-            <option value="name_asc">الاسم (أبجدي)</option>
-          </select>
-          <button id="reset-filters-btn" class="btn" type="button">↺ إعادة ضبط الفلاتر</button>
-        </div>
-      </section>
-
-      <div class="panel">
-        <div class="panel-header">
-          <h2 class="panel-title">خريطة تموضع السوق (Market Positioning Bubble)</h2>
-          <span class="panel-note">تقييم جوجل ★ مقابل الوصول الرقمي — اضغط على أي دائرة لفتح الملف</span>
-        </div>
-        <div class="chart-box"><canvas id="positioning-chart"></canvas></div>
-      </div>
-
-      <section class="panel">
-        <div class="panel-header">
-          <h2 class="panel-title">دليل العلامات التجارية الكامل</h2>
-          <span id="table-count-note" class="panel-note">—</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>العلامة التجارية والسوق</th>
-                <th>القطاع والمحافظة</th>
-                <th>تقييم جوجل</th>
-                <th>الوصول الاجتماعي</th>
-                <th>السعر والـ Power</th>
-                <th>الحالة والإشارات</th>
-                <th>إجراء سريع</th>
-                <th class="admin-only-th" style="display:none">تحكم الإدارة</th>
-              </tr>
-            </thead>
-            <tbody id="brands-tbody"></tbody>
-          </table>
-        </div>
-      </section>
-
       <section class="panel hunter-only">
         <div class="panel-header">
           <div>
@@ -676,17 +783,17 @@
       </section>
     </section>
 
-    <!-- MODE 2: ⚡ جسر الاستراتيجية و Agent 2 (One-Click Strategy Package) -->
+    <!-- MODE 2: ⚡ جسر الاستراتيجية و Agent 2 (Full Lossless Handoff) -->
     <section id="view-bridge" class="view-section">
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">⚡ جسر Agent 2 — تجهيز حزمة الاستراتيجية ودخلّة البيع</h2>
-            <span class="panel-note">اختر أي براند لتجميع ملفه + منافسيه + Hooks القاهرة + زاوية النموذج المبدئي (Stage 02 Quick-Win)</span>
+            <h2 class="panel-title">⚡ جسر Agent 2 — حزمة التسليم الكاملة (Lossless 3-Layer Handoff)</h2>
+            <span class="panel-note">اختر أي براند لتصدير Brand DNA + الطبقات الثلاث الخام + الكومنتات الحرفية + المنافسين</span>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <select id="bridge-brand-select" class="select-input" style="min-width:260px"></select>
-            <button id="copy-agent2-btn" class="btn primary" type="button">📋 نسخ حزمة Agent 2 (Copy JSON/Prompt)</button>
+            <button id="copy-agent2-btn" class="btn primary" type="button">📋 نسخ حزمة Agent 2 الكاملة</button>
           </div>
         </div>
         <div id="bridge-content" class="bridge-grid"></div>
@@ -735,8 +842,70 @@
       </div>
     </section>
 
+    <!-- Always-Accessible Smart Filters & Master Data Table -->
+    <section class="filter-bar">
+      <div id="sector-tabs" class="sector-tabs"></div>
+      <div class="controls-row">
+        <input id="search-input" class="search-input" type="search" placeholder="ابحث باسم البراند، القطاع، المحافظة، أو الـ Hook..." />
+        <select id="role-select" class="select-input">
+          <option value="all">كل الأسواق (All)</option>
+          <option value="local_battlefield">⚔️ ملعب الإسماعيلية</option>
+          <option value="local_competitor">🎯 منافس محلي مباشر</option>
+          <option value="inspiration_lab">💡 مختبر إلهام القاهرة</option>
+        </select>
+        <select id="governorate-select" class="select-input"><option value="all">كل المحافظات</option></select>
+        <select id="price-select" class="select-input">
+          <option value="all">كل الأسعار</option>
+          <option value="$">$</option>
+          <option value="$$">$$</option>
+          <option value="$$$">$$$</option>
+          <option value="$$$$">$$$$</option>
+        </select>
+        <select id="sort-select" class="select-input">
+          <option value="power_desc">الأعلى Power Score</option>
+          <option value="followers_desc">الأكثر متابعين</option>
+          <option value="rating_desc">الأعلى تقييماً</option>
+          <option value="reviews_desc">الأكثر مراجعات</option>
+          <option value="name_asc">الاسم (أبجدي)</option>
+        </select>
+        <button id="reset-filters-btn" class="btn" type="button">↺ إعادة ضبط الفلاتر</button>
+      </div>
+    </section>
+
+    <div class="panel hunter-only">
+      <div class="panel-header">
+        <h2 class="panel-title">خريطة تموضع السوق (Market Positioning Bubble)</h2>
+        <span class="panel-note">تقييم جوجل ★ مقابل الوصول الرقمي — اضغط على أي دائرة لفتح الملف</span>
+      </div>
+      <div class="chart-box"><canvas id="positioning-chart"></canvas></div>
+    </div>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">📊 دليل العلامات التجارية الكامل (Master Data Table)</h2>
+        <span id="table-count-note" class="panel-note">—</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>العلامة التجارية والسوق</th>
+              <th>القطاع والمحافظة</th>
+              <th>تقييم جوجل</th>
+              <th>الوصول الاجتماعي</th>
+              <th>السعر والـ Power</th>
+              <th>الحالة والإشارات</th>
+              <th>إجراء سريع</th>
+              <th class="admin-only-th" style="display:none">تحكم الإدارة</th>
+            </tr>
+          </thead>
+          <tbody id="brands-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
     <footer style="margin-top:20px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-      <span class="panel-note">Power of Now OS v6.0 — Local Command &amp; Client Pitch Suite</span>
+      <span class="panel-note">Power of Now OS v7.0 — War Room, Active Radar &amp; Client Pitch Suite</span>
       <span class="panel-note mono">http://127.0.0.1:8080/</span>
     </footer>
   </div>
@@ -754,6 +923,11 @@
           <button id="drawer-edit-btn" class="btn admin-only" type="button">✏️ تعديل</button>
           <button id="drawer-close" class="btn" type="button">إغلاق</button>
         </div>
+      </div>
+      <div id="drawer-tabs" class="drawer-tabs">
+        <button class="drawer-tab active" data-dtab="business" type="button">🏢 البيزنس والعرض التجاري</button>
+        <button class="drawer-tab" data-dtab="marketing" type="button">📣 ماكينة التسويق والإعلانات</button>
+        <button class="drawer-tab" data-dtab="audience" type="button">🗣️ الجمهور والكومنتات الخام</button>
       </div>
       <div id="drawer-body"></div>
     </div>
@@ -944,7 +1118,10 @@
 
     const state = {
       records: [],
+      events: [],
       view: "hunter",
+      activeAngle: "ads_gap",
+      drawerTab: "business",
       marketRole: "all",
       sector: "all",
       governorate: "all",
@@ -1041,8 +1218,20 @@
         const reviews_count = gmList.reduce((s, x) => s + (Number(x.reviews_count) || 0), 0);
         const sc = (sMap.get(b.id) || []).filter(s => Number(s.followers_count) > 0);
         const adList = (aMap.get(b.id) || []).filter(a => a.is_active !== false);
-        const totalFollowers = sc.reduce((s, x) => s + (Number(x.followers_count) || 0), 0);
         const dna = dMap.get(b.id) || null;
+        const bp = (dna && typeof dna.business_profile === "object" && dna.business_profile) ? dna.business_profile : {};
+        const me = (dna && typeof dna.marketing_engine === "object" && dna.marketing_engine) ? dna.marketing_engine : {};
+        const ap = (dna && typeof dna.audience_proof === "object" && dna.audience_proof) ? dna.audience_proof : {};
+        const smFollowers = sc.reduce((s, x) => s + (Number(x.followers_count) || 0), 0);
+        const apFollowers = ap.followers_breakdown ? Object.values(ap.followers_breakdown).reduce((s, v) => s + (Number(v) || 0), 0) : 0;
+        const totalFollowers = Math.max(smFollowers, apFollowers);
+        const activeAdsCount = Math.max(adList.length, Number(me.paid_ads_summary?.active_ads_count || 0));
+        const logoColors = (me.visual_dna?.logo_colors && me.visual_dna.logo_colors.length)
+          ? me.visual_dna.logo_colors
+          : ((dna?.primary_colors && dna.primary_colors.length) ? dna.primary_colors : (me.visual_dna?.primary_colors || []));
+        const rawComments = (ap.raw_comments_sample && ap.raw_comments_sample.length)
+          ? ap.raw_comments_sample
+          : sc.flatMap(s => (s.recent_posts || []).flatMap(p => p.sample_comments || []));
         const health = b.data_health_score !== null && b.data_health_score !== undefined ? Number(b.data_health_score) : null;
         return {
           ...b,
@@ -1054,8 +1243,21 @@
           socials: sc,
           totalFollowers,
           ads: adList,
+          activeAdsCount,
           dna,
-          powerScore: computePowerScore(rating, reviews_count, totalFollowers, health, adList.length)
+          bp,
+          me,
+          ap,
+          logoColors,
+          coverHero: me.cover_hero_message || null,
+          topReels: Array.isArray(me.top_reels) ? me.top_reels : [],
+          priceTransparency: bp.price_transparency || "unknown",
+          rawComments,
+          fbReviews: ap.fb_reviews || null,
+          foundedDate: bp.founded_date || null,
+          pageAgeMonths: bp.page_age_months || null,
+          address: bp.address || null,
+          powerScore: computePowerScore(rating, reviews_count, totalFollowers, health, activeAdsCount)
         };
       });
     }
@@ -1072,14 +1274,16 @@
       errBanner.classList.remove("visible");
       setConnectionStatus("", "جارٍ المزامنة...");
       try {
-        const [brands, gmaps, socials, ads, dnas] = await Promise.all([
+        const [brands, gmaps, socials, ads, dnas, events] = await Promise.all([
           supaFetch("brands?select=*"),
           supaFetch("google_maps_data?select=*"),
           supaFetch("social_metrics?select=*"),
           supaFetch("meta_ads?select=*"),
-          supaFetch("brand_dna?select=*")
+          supaFetch("brand_dna?select=*"),
+          supaFetch("market_events?select=*&order=detected_at.desc&limit=30").catch(() => [])
         ]);
         state.records = normalizeBrandRecords(brands, gmaps, socials, ads, dnas);
+        state.events = Array.isArray(events) ? events : [];
         if (!state.bridgeBrandId && state.records.length) state.bridgeBrandId = state.records[0].id;
         setConnectionStatus("live", `متصل (${state.records.length} براند)`);
         renderAll();
@@ -1134,30 +1338,119 @@
       return { score, reason: reasons.slice(0, 2).join(" • ") };
     }
 
-    function renderHunterTopBlocks() {
-      // Block A: Top 5 Hunting Opportunities
-      const ranked = state.records
-        .map(r => ({ r, ...scoreHuntingOpportunity(r) }))
-        .filter(x => x.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 5);
+    function renderEventsRadar() {
+      const strip = document.getElementById("events-radar-strip");
+      const countEl = document.getElementById("events-radar-count");
+      const dot = document.getElementById("events-live-dot");
+      if (!strip) return;
+      const hasHot = state.events.some(e => e.severity === "high");
+      if (dot) dot.classList.toggle("hot", hasHot);
+      if (countEl) countEl.textContent = `${state.events.length} حدث مرصود`;
+      if (!state.events.length) {
+        strip.innerHTML = `<div class="panel-note">لا توجد أحداث سوقية جديدة مسجلة بعد — شغّل Deep Scraper v5.0 لرصد التغييرات.</div>`;
+        return;
+      }
+      const brandMap = new Map(state.records.map(r => [r.id, r]));
+      strip.innerHTML = state.events.slice(0, 8).map(ev => {
+        const b = brandMap.get(ev.brand_id);
+        const bName = b ? b.brand_name.split("|")[0].trim() : "براند مرصود";
+        return `
+          <div class="event-card ${ev.severity === "high" ? "high" : ""}" data-event-brand="${escapeHtml(ev.brand_id)}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
+              <strong style="font-size:13px">${escapeHtml(bName)}</strong>
+              <span class="chip ${ev.severity === "high" ? "rose" : "teal"}">${escapeHtml(ev.event_type)}</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--text-primary)">${escapeHtml(ev.title)}</div>
+            <div class="panel-note mono" style="margin-top:4px;font-size:11px">${escapeHtml(formatShortDate(ev.detected_at))}</div>
+          </div>
+        `;
+      }).join("");
+      strip.querySelectorAll("[data-event-brand]").forEach(el => {
+        el.addEventListener("click", () => openDrawer(el.dataset.eventBrand));
+      });
+    }
 
-      document.getElementById("top-opps-list").innerHTML = ranked.map(({ r, reason }) => `
+    function scoreByAngle(r, angle) {
+      const commentsText = (r.rawComments || []).join(" ") + " " +
+        r.socials.flatMap(s => (s.recent_posts || []).map(p => (p.caption || "") + " " + (p.sample_comments || []).join(" "))).join(" ");
+      const hasInquiry = /بكام|السعر|سعره|منيو|how much|what is the price|price\?/i.test(commentsText);
+      const reelsPct = r.me.media_mix_ratio?.reels_pct ?? (r.socials[0]?.media_mix?.reels_pct ?? null);
+      const pains = (r.dna?.top_pain_points || []).concat(r.ap.operational_pain_points || []);
+
+      if (angle === "ads_gap") {
+        const score = r.activeAdsCount === 0 ? r.totalFollowers : Math.round(r.totalFollowers * 0.05);
+        const reason = r.activeAdsCount === 0
+          ? `وصول ${formatCompact(r.totalFollowers)} متابع مع 0 إعلانات ممولة نشطة (فرصة إطلاق حملة فورية)`
+          : `يشغل ${r.activeAdsCount} إعلان نشط حالياً`;
+        return { score, reason };
+      }
+      if (angle === "sales_leak") {
+        let score = 0;
+        if (r.priceTransparency === "hidden_dm") score += 60;
+        else if (r.priceTransparency === "mixed") score += 45;
+        if (hasInquiry) score += 40;
+        score += Math.min(30, Math.round(r.totalFollowers / 5000));
+        const reason = (r.priceTransparency === "hidden_dm" || hasInquiry)
+          ? `تسعير ${r.priceTransparency === "hidden_dm" ? "مخفي (DM)" : "جزئي"} مع أسئلة أسعار مباشرة في التعليقات ("بكام؟")`
+          : "الأسعار واضحة أو لا توجد شكاوى تسعير ظاهرة";
+        return { score, reason };
+      }
+      if (angle === "content_gap") {
+        let score = 0;
+        if (reelsPct === 0) score += 50;
+        else if (reelsPct !== null && reelsPct < 25) score += 25;
+        if (r.me.ghosting_gap_days && r.me.ghosting_gap_days > 14) score += 30;
+        score += Math.min(30, Math.round(r.totalFollowers / 5000));
+        const reason = reelsPct === 0
+          ? `اعتماد 100% على الصور الثابتة بدون Reels رغم وجود ${formatCompact(r.totalFollowers)} متابع`
+          : (r.topReels.length ? `لديه ${r.topReels.length} Reels (أعلاها ${formatCompact(r.topReels[0]?.views || 0)} مشاهدة)` : "يحتاج تنويع Reels قصيرة وHooks");
+        return { score, reason };
+      }
+      // complaints
+      let score = pains.length * 25;
+      if (r.rating !== null && r.rating < 4.2) score += Math.round((4.5 - r.rating) * 40);
+      if (r.fbReviews?.recommend_pct && r.fbReviews.recommend_pct < 85) score += 20;
+      const reason = pains.length
+        ? `نقاط ألم مرصودة: ${pains.slice(0, 2).join(" • ")}`
+        : (r.rating !== null ? `تقييم جوجل ${r.rating.toFixed(1)}★ (${formatNumber(r.reviews_count)} مراجعة)` : "لا توجد شكاوى تشغيلية مرصودة");
+      return { score, reason };
+    }
+
+    function renderAngleSorter() {
+      const container = document.getElementById("angle-results");
+      const countNote = document.getElementById("angle-count-note");
+      if (!container) return;
+      document.querySelectorAll("#angle-pills .angle-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.angle === state.activeAngle);
+      });
+      const base = getFilteredRecords();
+      const ranked = base
+        .map(r => ({ r, ...scoreByAngle(r, state.activeAngle) }))
+        .sort((a, b) => b.score - a.score);
+      if (countNote) countNote.textContent = `ترتيب ${ranked.length} براند مطابق للفلاتر`;
+      container.innerHTML = ranked.map(({ r, reason }) => `
         <div class="opp-card">
           <div class="opp-top">
             <span class="opp-name" data-open-id="${escapeHtml(r.id)}">${escapeHtml(r.brand_name.split("|")[0].trim())}</span>
-            <span class="chip teal mono">${formatCompact(r.totalFollowers)} • ${r.rating ? r.rating.toFixed(1) + "★" : "—"}</span>
+            <span class="chip teal mono">${formatCompact(r.totalFollowers)} • ${r.activeAdsCount} إعلان</span>
           </div>
           <div class="opp-reason">${escapeHtml(reason)}</div>
           <div class="opp-foot">
-            <span class="chip">${escapeHtml(sectorLabel(r.category))}</span>
-            <button class="btn indigo" style="padding:3px 9px;font-size:11.5px" data-bridge-id="${escapeHtml(r.id)}" type="button">⚡ تجهيز دخلّة البيع</button>
+            <div class="pill-row">
+              <span class="chip">${escapeHtml(sectorLabel(r.category))}</span>
+              ${r.priceTransparency !== "unknown" ? `<span class="chip brass">${escapeHtml(r.priceTransparency)}</span>` : ""}
+            </div>
+            <button class="btn indigo" style="padding:3px 9px;font-size:11.5px" data-bridge-id="${escapeHtml(r.id)}" type="button">⚡ Agent 2</button>
           </div>
         </div>
       `).join("");
+      container.querySelectorAll("[data-open-id]").forEach(el => el.addEventListener("click", () => openDrawer(el.dataset.openId)));
+      container.querySelectorAll("[data-bridge-id]").forEach(btn => btn.addEventListener("click", () => openBridgeForBrand(btn.dataset.bridgeId)));
+    }
 
-      document.querySelectorAll("#top-opps-list [data-open-id]").forEach(el => el.addEventListener("click", () => openDrawer(el.dataset.openId)));
-      document.querySelectorAll("#top-opps-list [data-bridge-id]").forEach(btn => btn.addEventListener("click", () => openBridgeForBrand(btn.dataset.bridgeId)));
+    function renderHunterTopBlocks() {
+      renderEventsRadar();
+      renderAngleSorter();
 
       // Block B: Live Market Pulse (Hooks & Media Mix)
       let reelsSum = 0, mixCnt = 0;
@@ -1261,6 +1554,7 @@
       govSel.value = govs.includes(prevGov) ? prevGov : "all";
 
       const filtered = getFilteredRecords();
+      renderAngleSorter();
       renderBubbleChart("positioning-chart", filtered, c => { if (posChart) posChart.destroy(); posChart = c; });
 
       document.getElementById("table-count-note").textContent = `عرض ${filtered.length} من أصل ${state.records.length} براند`;
@@ -1386,7 +1680,7 @@
       }));
     }
 
-    /* MODE 2: Agent 2 Bridge */
+    /* MODE 2: Agent 2 Bridge (Lossless 3-Layer Handoff) */
     function renderBridgeView() {
       const sel = document.getElementById("bridge-brand-select");
       sel.innerHTML = state.records.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.brand_name)} (${escapeHtml(sectorLabel(r.category))})</option>`).join("");
@@ -1400,7 +1694,7 @@
       state.bridgeBrandId = r.id;
 
       const competitors = state.records
-        .filter(x => x.id !== r.id && x.category === r.category && x.market_role === "local_battlefield")
+        .filter(x => x.id !== r.id && x.category === r.category)
         .sort((a, b) => b.powerScore - a.powerScore)
         .slice(0, 5);
 
@@ -1409,32 +1703,55 @@
         .flatMap(x => x.socials.flatMap(s => (s.hook_patterns || []).map(h => ({ brand: x.brand_name.split("|")[0].trim(), hook: h }))))
         .slice(0, 6);
 
-      const quickWin = r.ads.length === 0
-        ? "Stage 02 Quick-Win: إطلاق صفحة عرض سريع + منيو شفاف بالأسعار + 3 سكريبتات Reels قصيرة وحملة Meta Ads محلية مستهدفة لأحياء الإسماعيلية."
-        : "Stage 02 Quick-Win: تحسين زاوية الـ Hook في الفيديوهات وبناء صفحة هبوط بتحويل واتساب مباشر.";
+      const hunterFeedback = {
+        ads_gap: scoreByAngle(r, "ads_gap").reason,
+        sales_leak: scoreByAngle(r, "sales_leak").reason,
+        content_gap: scoreByAngle(r, "content_gap").reason,
+        complaints: scoreByAngle(r, "complaints").reason
+      };
 
       const pkg = {
         target_brand: {
+          id: r.id,
           brand_name: r.brand_name,
           category: r.category,
           sub_category: r.sub_category,
           governorate: r.governorate,
+          market_role: r.market_role,
           price_tier: r.price_tier,
           google_rating: r.rating,
           google_reviews: r.reviews_count,
           total_followers: r.totalFollowers,
-          brand_colors: (r.dna?.primary_colors || []).map(formatColorLabel),
-          tone_of_voice: r.dna?.tone_of_voice,
-          pain_points: r.dna?.top_pain_points || [],
-          hook_patterns: r.socials.flatMap(s => s.hook_patterns || []).slice(0, 5),
-          recent_posts: r.socials.flatMap(s => s.recent_posts || []).slice(0, 4)
+          active_ads_count: r.activeAdsCount
         },
-        local_competitors: competitors.map(c => ({ name: c.brand_name, rating: c.rating, followers: c.totalFollowers, price_tier: c.price_tier, pain_points: c.dna?.top_pain_points || [] })),
-        inspiration_lab_hooks: labHooks,
-        suggested_stage_02_angle: quickWin
+        brand_dna: {
+          logo_colors: r.logoColors,
+          cover_hero_message: r.coverHero,
+          visual_style: r.me.visual_dna?.style || r.dna?.visual_style || null,
+          tone_of_voice: r.dna?.tone_of_voice || r.me.tone || null,
+          value_proposition: r.dna?.value_proposition || null,
+          top_praises: r.dna?.top_praises || [],
+          top_pain_points: r.dna?.top_pain_points || []
+        },
+        layer_1_business_profile: r.bp,
+        layer_2_marketing_engine: r.me,
+        layer_3_audience_proof: {
+          ...r.ap,
+          raw_comments_sample: r.rawComments
+        },
+        hunter_mode_feedback: hunterFeedback,
+        direct_competitors: competitors.map(c => ({
+          name: c.brand_name,
+          governorate: c.governorate,
+          rating: c.rating,
+          followers: c.totalFollowers,
+          active_ads_count: c.activeAdsCount,
+          price_tier: c.price_tier
+        })),
+        inspiration_lab_hooks: labHooks
       };
 
-      lastCopiedPackage = `بصفتك Agent 2 (Power of Now Strategist)، جهّز خطة بيع وتنفيذ 30 يوم + 3 سكريبتات Meta Ads/Reels + زاوية Stage 02 Quick-Win للعميل التالي بناءً على البيانات الحية:\n\n${JSON.stringify(pkg, null, 2)}`;
+      lastCopiedPackage = `بصفتك Agent 2 (Power of Now Strategist)، هذه حزمة البيانات الكاملة (3 Layers + Brand DNA + Raw Comments + Competitors + Hunter Signals) للبراند التالي. جهّز خطة بيع وتنفيذ 30 يوم + 3 سكريبتات Reels/Ads + زاوية Stage 02 Quick-Win:\n\n${JSON.stringify(pkg, null, 2)}`;
 
       document.getElementById("bridge-content").innerHTML = `
         <div>
@@ -1442,22 +1759,42 @@
             <h4>🎯 ملخص البراند المستهدف: ${escapeHtml(r.brand_name)}</h4>
             <div class="pill-row" style="margin-bottom:8px">
               <span class="chip teal">${escapeHtml(sectorLabel(r.category))}</span>
-              <span class="chip brass mono">${r.rating ? r.rating.toFixed(1) + "★" : "—"} • ${formatCompact(r.totalFollowers)} متابع</span>
-              ${r.price_tier ? `<span class="chip">${escapeHtml(r.price_tier)}</span>` : ""}
+              <span class="chip brass mono">${formatCompact(r.totalFollowers)} متابع • ${r.activeAdsCount} إعلان</span>
+              ${r.priceTransparency !== "unknown" ? `<span class="chip rose">${escapeHtml(r.priceTransparency)}</span>` : ""}
             </div>
-            <div class="swatch-list">${(r.dna?.primary_colors || []).map(c => `<span class="swatch"><span class="swatch-dot" style="background:${parseHex(c)}"></span>${escapeHtml(formatColorLabel(c))}</span>`).join("")}</div>
-            <p class="panel-note" style="margin-top:8px"><strong>زاوية Stage 02 المقترحة:</strong> ${escapeHtml(quickWin)}</p>
+            ${r.coverHero ? `<p class="panel-note" style="margin-bottom:6px"><strong>رسالة الغلاف (Cover Hero):</strong> "${escapeHtml(r.coverHero)}"</p>` : ""}
+            <div class="swatch-list">${(r.logoColors || []).map(c => `<span class="swatch"><span class="swatch-dot" style="background:${parseHex(c)}"></span>${escapeHtml(formatColorLabel(c))}</span>`).join("") || `<span class="panel-note">لا توجد ألوان شعار مسجلة</span>`}</div>
+            <p class="panel-note" style="margin-top:8px"><strong>إشارة الصياد:</strong> ${escapeHtml(hunterFeedback.ads_gap)}</p>
+            <p class="panel-note"><strong>تسريب المبيعات:</strong> ${escapeHtml(hunterFeedback.sales_leak)}</p>
           </div>
           <div class="dna-section">
-            <h4>⚔️ أقرب ${competitors.length} منافسين محليين في نفس القطاع</h4>
-            ${competitors.map(c => `<div class="panel-note" style="margin-bottom:4px">• <strong>${escapeHtml(c.brand_name.split("|")[0].trim())}</strong> (${c.rating ? c.rating.toFixed(1) + "★" : "—"} | ${formatCompact(c.totalFollowers)})</div>`).join("")}
+            <h4>⚔️ أقرب ${competitors.length} منافسين في نفس القطاع</h4>
+            ${competitors.map(c => `<div class="panel-note" style="margin-bottom:4px">• <strong>${escapeHtml(c.brand_name.split("|")[0].trim())}</strong> (${c.rating ? c.rating.toFixed(1) + "★" : "—"} | ${formatCompact(c.totalFollowers)})</div>`).join("") || `<div class="panel-note">لا يوجد منافسون مسجلون في نفس القطاع بعد.</div>`}
           </div>
         </div>
         <div>
-          <h4 style="font-size:13px;color:var(--accent-indigo);margin-bottom:8px">📦 حزمة البيانات الجاهزة للنسخ إلى Agent 2</h4>
+          <h4 style="font-size:13px;color:var(--accent-indigo);margin-bottom:8px">📦 حزمة التسليم الكاملة (Lossless 3-Layer JSON)</h4>
           <pre class="brief-pre">${escapeHtml(lastCopiedPackage)}</pre>
         </div>
       `;
+    }
+
+    function animateCountUp(el, target, formatter) {
+      if (!el) return;
+      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduced || !target) {
+        el.textContent = formatter(target);
+        return;
+      }
+      const duration = 420;
+      const start = performance.now();
+      function step(now) {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = formatter(Math.round(target * eased));
+        if (t < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
     }
 
     /* MODE 3: Client Show-Off / Pitch Mode */
@@ -1470,16 +1807,20 @@
 
       const list = state.pitchSector === "all" ? state.records : state.records.filter(r => r.category === state.pitchSector);
       const totalFoll = list.reduce((s, r) => s + r.totalFollowers, 0);
-      const totalRevs = list.reduce((s, r) => s + r.reviews_count, 0);
-      const rated = list.filter(r => r.rating !== null);
-      const avgRating = rated.length ? (rated.reduce((s, r) => s + r.rating, 0) / rated.length).toFixed(2) : "—";
+      const adsActiveBrands = list.filter(r => r.activeAdsCount > 0).length;
+      const adsPenetration = list.length ? Math.round((adsActiveBrands / list.length) * 100) : 0;
+      const topViralViews = list.reduce((mx, r) => Math.max(mx, ...(r.topReels || []).map(x => Number(x.views) || 0), 0), 0);
 
       document.getElementById("pitch-kpis").innerHTML = `
-        <div class="kpi-card"><span class="kpi-label">العلامات المرصودة في القطاع</span><span class="kpi-value teal">${formatNumber(list.length)}</span></div>
-        <div class="kpi-card"><span class="kpi-label">إجمالي الجمهور الرقمي المتابع</span><span class="kpi-value">${formatCompact(totalFoll)}</span></div>
-        <div class="kpi-card"><span class="kpi-label">متوسط رضا العملاء (Google)</span><span class="kpi-value brass">${avgRating} ★</span></div>
-        <div class="kpi-card"><span class="kpi-label">إجمالي التقييمات الموثقة</span><span class="kpi-value teal">${formatNumber(totalRevs)}</span></div>
+        <div class="kpi-card"><span class="kpi-label">العلامات المرصودة في السوق</span><span id="kpi-brands" class="kpi-value teal">0</span></div>
+        <div class="kpi-card"><span class="kpi-label">إجمالي الوصول الجماهيري</span><span id="kpi-reach" class="kpi-value">0</span></div>
+        <div class="kpi-card"><span class="kpi-label">نسبة الاعتماد على الإعلانات الممولة</span><span id="kpi-ads-pct" class="kpi-value brass">0%</span></div>
+        <div class="kpi-card"><span class="kpi-label">أعلى Reels مرصود (Viral Benchmark)</span><span id="kpi-viral" class="kpi-value teal">0</span></div>
       `;
+      animateCountUp(document.getElementById("kpi-brands"), list.length, formatNumber);
+      animateCountUp(document.getElementById("kpi-reach"), totalFoll, formatCompact);
+      animateCountUp(document.getElementById("kpi-ads-pct"), adsPenetration, v => `${v}%`);
+      animateCountUp(document.getElementById("kpi-viral"), topViralViews, v => v ? `${formatCompact(v)} مشاهدة` : "—");
 
       renderBubbleChart("pitch-chart", list, c => { if (pitchChart) pitchChart.destroy(); pitchChart = c; });
 
@@ -1498,7 +1839,13 @@
       document.getElementById("pitch-hooks-box").innerHTML = winningHooks.map(h => `<span class="chip brass">${escapeHtml(h)}</span>`).join("");
     }
 
-    function openDrawer(brandId) {
+    function setDrawerTab(tabName) {
+      state.drawerTab = tabName;
+      document.querySelectorAll("#drawer-tabs .drawer-tab").forEach(b => b.classList.toggle("active", b.dataset.dtab === tabName));
+      document.querySelectorAll("#drawer-body .drawer-pane").forEach(p => p.classList.toggle("active", p.dataset.dpane === tabName));
+    }
+
+    function openDrawer(brandId, initialTab = "business") {
       const r = state.records.find(x => x.id === brandId);
       if (!r) return;
       document.getElementById("drawer-title").textContent = r.brand_name;
@@ -1506,30 +1853,94 @@
       document.getElementById("drawer-bridge-btn").onclick = () => { closeDrawer(); openBridgeForBrand(r.id); };
       document.getElementById("drawer-edit-btn").onclick = () => { closeDrawer(); openAdminModal(r.id); };
 
-      const dna = r.dna;
-      const colorsHtml = dna && Array.isArray(dna.primary_colors) && dna.primary_colors.length
-        ? `<div class="swatch-list">${dna.primary_colors.map(c => `<span class="swatch"><span class="swatch-dot" style="background:${parseHex(c)}"></span>${escapeHtml(formatColorLabel(c))}</span>`).join("")}</div>`
-        : `<p class="panel-note">لا توجد ألوان مسجلة</p>`;
+      const colorsHtml = r.logoColors.length
+        ? `<div class="swatch-list">${r.logoColors.map(c => `<span class="swatch"><span class="swatch-dot" style="background:${parseHex(c)}"></span>${escapeHtml(formatColorLabel(c))}</span>`).join("")}</div>`
+        : `<p class="panel-note">لا توجد ألوان شعار مسجلة</p>`;
+
+      const channels = r.bp.sales_channels || {};
+      const handlesObj = channels.social_handles || {};
+      const handleLinks = Object.entries(handlesObj).flatMap(([plat, urls]) => (Array.isArray(urls) ? urls : [urls]).map(u => `<a class="chip indigo" href="${escapeHtml(u)}" target="_blank">${escapeHtml(plat)}</a>`));
+      const pricingRows = (r.bp.core_products_pricing || []).map(item => `
+        <div class="reel-link-card">
+          <span>${escapeHtml(item.item || "منتج")}</span>
+          <span class="mono" style="color:var(--accent-teal)">${escapeHtml(item.price || "—")} ${item.original_price ? `<s style="color:var(--text-muted)">${escapeHtml(item.original_price)}</s>` : ""}</span>
+        </div>
+      `).join("");
+
+      const reelsHtml = r.topReels.length
+        ? r.topReels.map(rl => `
+            <div class="reel-link-card">
+              <a href="${escapeHtml(rl.url || "#")}" target="_blank" style="color:var(--accent-teal);text-decoration:none">${escapeHtml((rl.url || "").slice(0, 48))}...</a>
+              <span class="chip brass mono">${formatCompact(rl.views || 0)} مشاهدة</span>
+            </div>
+          `).join("")
+        : `<p class="panel-note">لا توجد Reels مسجلة بعد.</p>`;
+
+      const commentsHtml = r.rawComments.length
+        ? r.rawComments.map(c => `<div class="comment-item">${escapeHtml(c)}</div>`).join("")
+        : `<p class="panel-note">لا توجد تعليقات خام مسجلة لهذا البراند.</p>`;
+
+      const adsSum = r.me.paid_ads_summary || {};
+      const transBadgeClass = r.priceTransparency === "public" ? "teal" : (r.priceTransparency === "mixed" ? "brass" : "rose");
 
       document.getElementById("drawer-body").innerHTML = `
-        <div class="dna-section">
-          <h4>📍 الملخص التنفيذي</h4>
-          <p class="panel-note">تقييم جوجل: <strong>${r.rating !== null ? `${r.rating.toFixed(1)} ★ (${formatNumber(r.reviews_count)})` : "—"}</strong> | المتابعون: <strong>${formatCompact(r.totalFollowers)}</strong></p>
-          ${r.whatsapp_number ? `<p class="panel-note">واتساب/هاتف: <span class="mono">${escapeHtml(r.whatsapp_number)}</span></p>` : ""}
-          ${r.website_url ? `<p class="panel-note">الرابط: <a href="${escapeHtml(r.website_url)}" target="_blank" style="color:var(--accent-teal)">${escapeHtml(r.website_url)}</a></p>` : ""}
+        <div class="drawer-pane" data-dpane="business">
+          <div class="dna-section">
+            <h4>🏢 الهوية التجارية والتأسيس</h4>
+            <p class="panel-note">تاريخ التأسيس: <strong>${escapeHtml(r.foundedDate || "—")}</strong> ${r.pageAgeMonths ? `(${r.pageAgeMonths} شهر)` : ""}</p>
+            <p class="panel-note">العنوان: <strong>${escapeHtml(r.address || "—")}</strong></p>
+            <p class="panel-note">تقييم فيسبوك: <strong>${r.fbReviews ? `${r.fbReviews.recommend_pct ?? "—"}% توصية (${formatNumber(r.fbReviews.reviews_count)} مراجعة)` : "—"}</strong> | تقييم جوجل: <strong>${r.rating !== null ? `${r.rating.toFixed(1)} ★ (${formatNumber(r.reviews_count)})` : "—"}</strong></p>
+          </div>
+          <div class="dna-section">
+            <h4>📞 قنوات البيع والتواصل</h4>
+            ${r.whatsapp_number ? `<p class="panel-note">واتساب/هاتف: <span class="mono">${escapeHtml(r.whatsapp_number)}</span></p>` : ""}
+            ${r.website_url ? `<p class="panel-note">الموقع: <a href="${escapeHtml(r.website_url)}" target="_blank" style="color:var(--accent-teal)">${escapeHtml(r.website_url)}</a></p>` : ""}
+            <div class="pill-row" style="margin-top:6px">${handleLinks.join("")}</div>
+          </div>
+          <div class="dna-section">
+            <h4>🏷️ التسعير والعروض</h4>
+            <div class="pill-row" style="margin-bottom:8px">
+              <span class="chip ${transBadgeClass}">شفافية السعر: ${escapeHtml(r.priceTransparency)}</span>
+              ${(r.bp.active_offer_mechanics || []).map(o => `<span class="chip brass">🎁 ${escapeHtml(o)}</span>`).join("")}
+            </div>
+            ${pricingRows || `<p class="panel-note">لا توجد أسعار مطبوعة على الصور/البوستات.</p>`}
+          </div>
         </div>
-        <div class="dna-section">
-          <h4>🎨 الهوية البصرية ونبرة الصوت</h4>
-          ${colorsHtml}
-          <p class="panel-note" style="margin-top:8px"><strong>النبرة:</strong> ${escapeHtml(dna?.tone_of_voice || "—")}</p>
-          <p class="panel-note"><strong>القيمة المقترحة:</strong> ${escapeHtml(dna?.value_proposition || "—")}</p>
+
+        <div class="drawer-pane" data-dpane="marketing">
+          <div class="dna-section">
+            <h4>🎨 ألوان الشعار والهوية البصرية</h4>
+            ${colorsHtml}
+            ${r.coverHero ? `<div class="pain-item" style="border-right-color:var(--accent-brass);margin-top:10px"><strong>رسالة الغلاف (Cover Hero):</strong> "${escapeHtml(r.coverHero)}"</div>` : ""}
+            <p class="panel-note" style="margin-top:6px"><strong>النمط البصري:</strong> ${escapeHtml(r.me.visual_dna?.style || r.dna?.visual_style || "—")}</p>
+            <p class="panel-note"><strong>النبرة:</strong> ${escapeHtml(r.dna?.tone_of_voice || r.me.tone || "—")}</p>
+          </div>
+          <div class="dna-section">
+            <h4>🎬 أعلى فيديوهات Reels ومشاهداتها</h4>
+            ${reelsHtml}
+          </div>
+          <div class="dna-section">
+            <h4>📢 مكتبة إعلانات ميتا (Meta Ad Library)</h4>
+            <p class="panel-note">الإعلانات النشطة: <strong class="mono">${r.activeAdsCount}</strong> ${adsSum.longest_running_ad_days ? `(أطول إعلان: ${adsSum.longest_running_ad_days} يوم)` : ""}</p>
+            ${adsSum.ad_library_url ? `<p class="panel-note" style="margin-top:4px"><a href="${escapeHtml(adsSum.ad_library_url)}" target="_blank" style="color:var(--accent-indigo)">فتح صفحة مكتبة الإعلانات ↗</a></p>` : ""}
+          </div>
         </div>
-        <div class="dna-section">
-          <h4>🗣️ صوت الجمهور</h4>
-          <div class="pill-row">${(dna?.top_praises || []).map(p => `<span class="chip teal">${escapeHtml(p)}</span>`).join("")}</div>
-          <div class="pill-row" style="margin-top:6px">${(dna?.top_pain_points || []).map(p => `<span class="chip rose">${escapeHtml(p)}</span>`).join("")}</div>
+
+        <div class="drawer-pane" data-dpane="audience">
+          <div class="dna-section">
+            <h4>👥 الجمهور والتفاعل</h4>
+            <p class="panel-note">إجمالي المتابعين: <strong class="mono">${formatNumber(r.totalFollowers)}</strong> (${formatCompact(r.totalFollowers)})</p>
+            <p class="panel-note">سلوك الرد: <strong>${escapeHtml(r.ap.reply_behavior || "—")}</strong></p>
+            <div class="pill-row" style="margin-top:6px">${(r.dna?.top_praises || []).map(p => `<span class="chip teal">${escapeHtml(p)}</span>`).join("")}</div>
+            <div class="pill-row" style="margin-top:6px">${(r.dna?.top_pain_points || []).map(p => `<span class="chip rose">${escapeHtml(p)}</span>`).join("")}</div>
+          </div>
+          <div class="dna-section">
+            <h4>💬 الكومنتات الحرفية الخام (Raw Customer Comments)</h4>
+            ${commentsHtml}
+          </div>
         </div>
       `;
+      setDrawerTab(initialTab);
       document.getElementById("drawer-backdrop").classList.add("open");
     }
     function closeDrawer() { document.getElementById("drawer-backdrop").classList.remove("open"); }
@@ -1746,6 +2157,11 @@
 
     // Event Bindings
     document.querySelectorAll(".mode-nav-btn").forEach(btn => btn.addEventListener("click", () => switchView(btn.dataset.view)));
+    document.querySelectorAll("#angle-pills .angle-pill").forEach(btn => btn.addEventListener("click", () => {
+      state.activeAngle = btn.dataset.angle;
+      renderAngleSorter();
+    }));
+    document.querySelectorAll("#drawer-tabs .drawer-tab").forEach(btn => btn.addEventListener("click", () => setDrawerTab(btn.dataset.dtab)));
     document.getElementById("admin-toggle-btn").addEventListener("click", e => {
       state.adminMode = !state.adminMode;
       document.body.classList.toggle("admin-mode", state.adminMode);
@@ -1779,7 +2195,7 @@
         await navigator.clipboard.writeText(lastCopiedPackage);
         btn.textContent = "✓ تم النسخ لـ Agent 2";
         showToast("تم نسخ حزمة Agent 2 إلى الحافظة بنجاح", "success");
-        setTimeout(() => { btn.textContent = "📋 نسخ حزمة Agent 2 (Copy JSON/Prompt)"; }, 2000);
+        setTimeout(() => { btn.textContent = "📋 نسخ حزمة Agent 2 الكاملة"; }, 2000);
       } catch (err) {
         showToast("تعذر النسخ التلقائي — تأكد من صلاحية الحافظة", "error");
       }

@@ -541,65 +541,17 @@ def init_login_session() -> dict[str, Any]:
 
 
 def _scrape_facebook_deep(fb_url: str, max_posts: int = 8) -> dict[str, Any]:
-    """Extract Facebook Page followers, bio, contacts, and last 8 posts via Playwright."""
-    from playwright.sync_api import sync_playwright
+    """Extract Facebook Page via Deep Scraper v5.0 (GraphQL + About/Reels + Vision + Pacing)."""
+    from deep_scraper_v5 import scrape_single_url_v5
 
-    result: dict[str, Any] = {
-        "platform": "Facebook",
-        "url": fb_url,
-        "authenticated_session": _get_chrome_profile_dir().exists(),
-        "followers_count": None,
-        "bio": "",
-        "phones": [],
-        "posts": [],
-    }
-    try:
-        with sync_playwright() as p:
-            browser_or_ctx, ctx = _open_browser_context(p, headless=True)
-            page = ctx.pages[0] if ctx.pages else ctx.new_page()
-            page.goto(fb_url, wait_until="domcontentloaded", timeout=35000)
-            page.wait_for_timeout(4000)
-
-            for _ in range(3):
-                page.mouse.wheel(0, 1800)
-                page.wait_for_timeout(1500)
-
-            body_text = page.inner_text("body")
-            result["phones"] = extract_egyptian_phones(body_text)
-            m_foll = re.search(r"([\d.,]+[KkMm]?)\s+(?:followers|likes|متابع)", body_text, re.IGNORECASE)
-            if m_foll:
-                raw_num = m_foll.group(1).replace(",", "").upper()
-                mult = 1_000_000 if raw_num.endswith("M") else (1_000 if raw_num.endswith("K") else 1)
-                try:
-                    result["followers_count"] = int(float(raw_num.rstrip("KM")) * mult)
-                except ValueError:
-                    pass
-
-            articles = page.locator("div[role='article']")
-            posts: list[dict[str, Any]] = []
-            for i in range(min(articles.count(), max_posts * 2)):
-                if len(posts) >= max_posts:
-                    break
-                txt = (articles.nth(i).inner_text() or "").strip()
-                if len(txt) < 30:
-                    continue
-                lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
-                caption = " ".join(lines[1:6])[:400] if len(lines) > 1 else lines[0][:400]
-                posts.append({
-                    "url": fb_url,
-                    "type": "video" if "reel" in txt.lower() or "video" in txt.lower() else "post",
-                    "date": lines[1] if len(lines) > 1 and len(lines[1]) < 32 else None,
-                    "caption": caption,
-                    "likes": None,
-                    "comments_count": None,
-                    "sample_comments": [ln[:160] for ln in lines[-3:] if len(ln) > 12][:2],
-                })
-            result["posts"] = posts
-            result["bio"] = " | ".join([ln for ln in body_text.splitlines()[:15] if len(ln.strip()) > 10])[:350]
-            browser_or_ctx.close()
-    except Exception as exc:
-        result["error"] = str(exc)
-    return result
+    return scrape_single_url_v5(
+        target_url=fb_url,
+        brand_name=fb_url.rstrip("/").split("/")[-1] or "Facebook Page",
+        open_context_fn=_open_browser_context,
+        phone_extractor=extract_egyptian_phones,
+        max_posts=max_posts,
+        save_db=False,
+    )
 
 
 def scrape_social_deep(target: str, max_posts: int = 8, auto_video: bool = True) -> dict[str, Any]:
@@ -991,7 +943,37 @@ def main() -> int:
     parser.add_argument("--colors", type=str, help="Extract top 3 dominant HEX colors from an image URL")
     parser.add_argument("--video-intel", type=str, help="Extract video metadata, captions, or faster-whisper speech transcript")
     parser.add_argument("--doc", type=str, help="Parse local document via MarkItDown")
+    parser.add_argument("--url", type=str, help="Single-URL Deep Scraper v5.0 target (Facebook or Instagram URL)")
+    parser.add_argument("--name", type=str, default="Target Brand", help="Brand name for --url single-target mode")
+    parser.add_argument("--category", type=str, default="uncategorized", help="Category for --url --save-db")
+    parser.add_argument("--governorate", type=str, default="Egypt", help="Governorate for --url --save-db")
+    parser.add_argument("--market-role", type=str, default="local_battlefield", help="Market role for --url --save-db")
+    parser.add_argument("--save-db", action="store_true", help="Persist --url v5.0 output & Snapshot Diff to Supabase")
+    parser.add_argument("--dump-json", action="store_true", help="Print full 3-layer JSON output to stdout")
     args = parser.parse_args()
+
+    if args.url:
+        from deep_scraper_v5 import scrape_single_url_v5
+
+        data = scrape_single_url_v5(
+            target_url=args.url,
+            brand_name=args.name,
+            open_context_fn=_open_browser_context,
+            phone_extractor=extract_egyptian_phones,
+            save_db=args.save_db,
+            category=args.category,
+            governorate=args.governorate,
+            market_role=args.market_role,
+        )
+        if args.dump_json or not args.save_db:
+            print(json.dumps(data, indent=2, ensure_ascii=False))
+        else:
+            print(json.dumps({
+                "status": "saved",
+                "brand_name": args.name,
+                "supabase_sync": data.get("supabase_sync"),
+            }, indent=2, ensure_ascii=False))
+        return 0
 
     if args.check:
         print(json.dumps(run_self_check(), indent=2, ensure_ascii=False))

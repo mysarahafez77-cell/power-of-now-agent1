@@ -837,6 +837,8 @@ def scrape_meta_ads_v5(
                 ]
                 headline = copy_lines[0][:140] if copy_lines else None
                 ad_copy = "\n".join(copy_lines)[:500]
+                if not page_id and brand_name.lower() not in blk.lower():
+                    continue
                 if ad_copy and ad_copy not in seen_texts:
                     seen_texts.add(ad_copy)
                     cta = next((c for c in ["Shop Now", "Learn More", "Send Message", "Order Now", "Sign Up", "Get Offer"] if c.lower() in blk.lower()), None)
@@ -1201,6 +1203,10 @@ def scrape_single_url_v5(
         interceptor.attach(page)
         try:
             page.goto(target_url, wait_until="domcontentloaded", timeout=35000)
+            try:
+                page.wait_for_selector("h1", timeout=12000)
+            except Exception:
+                pass
             human_pause(page, 2.5, 4.0)
 
             guard_msg = check_rate_limit_guard(page)

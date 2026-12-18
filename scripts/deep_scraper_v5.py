@@ -950,8 +950,15 @@ def analyze_screenshots_with_gemini(image_paths: list[str], brand_name: str) -> 
             data = resp.json()
             text = data["candidates"][0]["content"]["parts"][0]["text"]
             parsed = json.loads(text)
+            usage = data.get("usageMetadata") or {}
             parsed["vision_status"] = f"analyzed ({model_name})"
             parsed["screenshots"] = image_paths
+            parsed["token_usage"] = {
+                "model": model_name,
+                "prompt_tokens": int(usage.get("promptTokenCount") or 0),
+                "output_tokens": int(usage.get("candidatesTokenCount") or 0),
+                "total_tokens": int(usage.get("totalTokenCount") or 0),
+            }
             return parsed
         except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
             last_err = exc
@@ -2070,6 +2077,10 @@ def scrape_single_url_v5(
     """Run Multi-Platform Deep Scraper v5.0 (FB + IG + TikTok + Vision + Ads + Maps)."""
     from playwright.sync_api import sync_playwright
 
+    t_run_start = time.perf_counter()
+    timings: dict[str, float] = {}
+    modules_executed: list[str] = ["deep_scraper_v5"]
+
     raw_urls = [u.strip() for u in (target_url or "").split(",") if u.strip()]
     fb_url = next((u for u in raw_urls if "facebook.com" in u.lower() or "fb.com" in u.lower()), None)
     ig_url = next((u for u in raw_urls if "instagram.com" in u.lower()), None)
@@ -2092,6 +2103,7 @@ def scrape_single_url_v5(
         "vision": {},
         "active_ads_count": 0,
         "rate_limit_triggered": False,
+        "timings": timings,
     }
 
     with sync_playwright() as p:
@@ -2100,6 +2112,7 @@ def scrape_single_url_v5(
         interceptor = GraphQLInterceptor()
         interceptor.attach(page)
         try:
+            t_fb = time.perf_counter()
             page.goto(primary_url, wait_until="domcontentloaded", timeout=35000)
             try:
                 page.wait_for_selector("h1", timeout=12000)
@@ -2111,6 +2124,8 @@ def scrape_single_url_v5(
             if guard_msg:
                 result["rate_limit_triggered"] = True
                 result["error"] = guard_msg
+                timings["facebook_s"] = round(time.perf_counter() - t_fb, 2)
+                timings["total_s"] = round(time.perf_counter() - t_run_start, 2)
                 return result
 
             # 1. Capture clean header/cover/logo screenshot BEFORE any scrolling
@@ -2133,6 +2148,7 @@ def scrape_single_url_v5(
             except Exception:
                 avatar_url = None
             result["local_colors"] = extract_brand_colors_local(header_shot, avatar_url=avatar_url)
+            modules_executed.append("pillow_colors")
 
             human_scroll(page, steps=3)
             expanded_clicks = expand_captions_and_comments(page, max_clicks=10)
@@ -2177,9 +2193,12 @@ def scrape_single_url_v5(
                 })
 
             # 3. Capture up to 3 post/offer screenshots & run Gemini Vision
+            t_vis = time.perf_counter()
             post_shots = capture_post_screenshots(page, brand_name, max_posts=3)
             all_shots = ([header_shot] if header_shot else []) + post_shots
             result["vision"] = analyze_screenshots_with_gemini(all_shots, brand_name)
+            timings["vision_s"] = round(time.perf_counter() - t_vis, 2)
+            modules_executed.append("gemini_vision")
 
             # 4. Extract Page ID & Deep Tab Crawling (FB About + Transparency + Reviews + Reels)
             page_id = _extract_facebook_page_id(page, primary_url, interceptor) if platform == "Facebook" else None
@@ -2197,17 +2216,28 @@ def scrape_single_url_v5(
                     tt_url = all_handles["tiktok"][0]
             if platform in ("Facebook", "Instagram"):
                 result["reels"] = crawl_reels_tab(page, primary_url, interceptor)
+            timings["facebook_s"] = round(time.perf_counter() - t_fb, 2)
+            result["discovered_handles"] = {"instagram": bool(ig_url), "tiktok": bool(tt_url)}
 
             # 4b. Cross-Platform Instagram & TikTok Deep Scrape
             if ig_url and platform != "Instagram":
+                t_ig = time.perf_counter()
                 result["instagram"] = _scrape_instagram_v5(page, ig_url, max_posts=max_posts)
+                timings["instagram_s"] = round(time.perf_counter() - t_ig, 2)
+                modules_executed.append("instagram_scraper")
             if tt_url and platform != "TikTok":
+                t_tt = time.perf_counter()
                 result["tiktok"] = _scrape_tiktok_v5(page, tt_url, max_videos=max_posts)
+                timings["tiktok_s"] = round(time.perf_counter() - t_tt, 2)
+                modules_executed.append("tiktok_scraper")
 
             # 5. Meta Ad Library (EG) check using exact view_all_page_id when available
+            t_ads = time.perf_counter()
             meta_ads_res = scrape_meta_ads_v5(page, brand_name, country="EG", max_ads=8, page_id=page_id)
             result["meta_ads"] = meta_ads_res
             result["active_ads_count"] = meta_ads_res.get("active_ads_count", 0)
+            timings["meta_ads_s"] = round(time.perf_counter() - t_ads, 2)
+            modules_executed.append("meta_ad_library")
 
             gql_posts = interceptor.deduplicated_posts(limit=max_posts)
             result["dom_posts"] = dom_posts
@@ -2231,6 +2261,7 @@ def scrape_single_url_v5(
     det_gov, det_cat = _auto_detect_gov_and_cat(result, governorate, category)
     maps_places: list[dict[str, Any]] = []
     if not result.get("rate_limit_triggered"):
+        t_maps = time.perf_counter()
         try:
             from scrapers import scrape_maps
 
@@ -2239,14 +2270,17 @@ def scrape_single_url_v5(
             if maps_places:
                 result["gmaps_place"] = maps_places[0]
                 det_gov, det_cat = _auto_detect_gov_and_cat(result, det_gov, det_cat)
+            modules_executed.append("google_maps")
         except Exception:
             maps_places = []
+        timings["maps_s"] = round(time.perf_counter() - t_maps, 2)
 
     result["detected_governorate"] = det_gov
     result["detected_category"] = det_cat
     result["cross_verification"] = cross_verify_brand_sources(result, maps_places=maps_places)
 
     # 7. Deep Video/Reel Content Analysis (top 2 valid Reels across platforms)
+    t_vid = time.perf_counter()
     try:
         from video_analyzer import analyze_top_reels
 
@@ -2276,9 +2310,26 @@ def scrape_single_url_v5(
         )
         result["analyzed_top_reels"] = analyzed_reels
         result["video_token_usage"] = video_tokens
+        if analyzed_reels:
+            modules_executed.append("video_analyzer")
     except Exception:
         result["analyzed_top_reels"] = []
         result["video_token_usage"] = []
+    timings["video_s"] = round(time.perf_counter() - t_vid, 2)
+
+    token_entries: list[dict[str, Any]] = []
+    vis_tok = (result.get("vision") or {}).get("token_usage")
+    if isinstance(vis_tok, dict) and vis_tok:
+        token_entries.append(vis_tok)
+    token_entries.extend(result.get("video_token_usage") or [])
+    result["token_usage_entries"] = token_entries
+
+    skills_used = ["power-of-now-marketing-rules"]
+    if result.get("analyzed_top_reels"):
+        skills_used.append("video")
+    result["skills_used"] = skills_used
+    result["skills_skipped"] = ["frontend-design", "web-design-guidelines", "brainstorming"]
+    result["modules_executed"] = modules_executed
 
     result["three_layers"] = build_3layer_payload(result)
 
@@ -2290,5 +2341,7 @@ def scrape_single_url_v5(
             governorate=det_gov,
             market_role=market_role,
         )
+        modules_executed.append("supabase_upsert")
 
+    timings["total_s"] = round(time.perf_counter() - t_run_start, 2)
     return result

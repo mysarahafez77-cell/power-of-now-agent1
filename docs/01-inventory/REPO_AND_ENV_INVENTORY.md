@@ -17,6 +17,8 @@
 | `scripts/deep_scraper_v5.py` | محرك السحب متعدد المنصات v5.0 (FB + IG + TikTok + Vision + Ads + Maps + Supabase) | ✅ نشط |
 | `scripts/ingest_screenshots.py` | محرك استقبال وتحليل سكرين شوتس المالك (`ADD SCREENSHOTS`) ودمجها بدون حذف البيانات الحالية | ✅ نشط |
 | `scripts/video_analyzer.py` | محرك تحليل محتوى الفيديو والريلز (إطارات بصرية + تفريغ صوتي + `view_to_follower_pct` + `why_it_worked`) | ✅ نشط |
+| `scripts/ops_validator.py` | مدقق التشغيل المغلق (حساب المدة، التوكنز والتكلفة، نسبة الاكتمال، `Skills Used`، وحفظ `data/ops_telemetry.json`) | ✅ نشط |
+| `scripts/run_batch.py` | مشغّل السحب المتسلسل المعزول للأخطاء (`RUN BATCH`) بفترات راحة بشرية | ✅ نشط |
 | `scripts/watchlist_reminders.py` | ماسح إشارات المتابعة ومولّد أحداث تقويم Google وملفات `.ics` | ✅ نشط |
 | `scripts/backup_supabase.py` | تصدير نسخة احتياطية فورية لجميع جداول Supabase الـ 7 إلى ملف JSON محلي مؤرخ (`backups/`) | ✅ نشط |
 | `scripts/serve_dashboard.py` | خادم HTTP محلي لفتح `dashboard/index.html` على `127.0.0.1:8080` | ✅ نشط |

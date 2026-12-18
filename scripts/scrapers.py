@@ -953,6 +953,8 @@ def main() -> int:
     parser.add_argument("--market-role", type=str, default="auto", help="Market role (auto: Ismailia->local_battlefield, else inspiration_lab)")
     parser.add_argument("--save-db", action="store_true", help="Persist --url v5.0 output & Snapshot Diff to Supabase")
     parser.add_argument("--dump-json", action="store_true", help="Print full 3-layer JSON output to stdout")
+    parser.add_argument("--no-telemetry", action="store_true", help="Skip appending ops_telemetry.json")
+    parser.add_argument("--batch", type=str, help="Comma-separated URLs for fault-tolerant sequential RUN BATCH")
     args = parser.parse_args()
 
     if args.add_screenshots:
@@ -970,8 +972,19 @@ def main() -> int:
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 
+    if args.batch:
+        from run_batch import parse_batch_targets, run_batch
+
+        targets = parse_batch_targets(raw_urls=args.batch)
+        batch_summary = run_batch(targets=targets, governorate=args.governorate, category=args.category, save_db=args.save_db)
+        for card in batch_summary["validation_cards"]:
+            print(card, file=sys.stderr)
+        print(json.dumps({k: v for k, v in batch_summary.items() if k != "validation_cards"}, indent=2, ensure_ascii=False))
+        return 0
+
     if args.url:
         from deep_scraper_v5 import scrape_single_url_v5
+        from ops_validator import append_telemetry, evaluate_scrape_run, format_validation_card
 
         data = scrape_single_url_v5(
             target_url=args.url,
@@ -983,6 +996,11 @@ def main() -> int:
             governorate=args.governorate,
             market_role=args.market_role,
         )
+        ops_report = evaluate_scrape_run(data, command="RUN AGENT 1")
+        if not args.no_telemetry:
+            append_telemetry(ops_report)
+        print(format_validation_card(ops_report), file=sys.stderr)
+        data["ops_validation"] = ops_report
         if args.dump_json or not args.save_db:
             print(json.dumps(data, indent=2, ensure_ascii=False))
         else:
@@ -990,6 +1008,7 @@ def main() -> int:
                 "status": "saved",
                 "brand_name": args.name,
                 "supabase_sync": data.get("supabase_sync"),
+                "ops_validation": ops_report,
             }, indent=2, ensure_ascii=False))
         return 0
 

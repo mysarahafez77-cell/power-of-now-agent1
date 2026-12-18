@@ -53,3 +53,13 @@
 3. نسبة اكتمال الأدلة مع تشخيص أي حقل فارغ (`No Account` / `Session Expired / Needs REFRESH LOGIN` / `Scrape Error`).
 4. المهارات والوحدات التي اشتغلت فعلياً (`Skills Used`) مقابل المتخطاة.
 5. الحكم النهائي: `✅ PASS` / `⚠️ PARTIAL` / `❌ FAIL`.
+
+---
+
+## 5. التحديث التلقائي للوحة المؤسس (`scripts/sync_pon_hub.py` — ✅ مفعّل `T12`)
+
+عند إتمام أي مهمة أو تشغيل، يتم تنفيذ:
+```powershell
+.\.venv\Scripts\python.exe scripts\sync_pon_hub.py
+```
+لتحديث `pon-hub/hub-data.js` تلقائياً بآخر الأوامر، والمهارات، ونسبة الإنجاز، والقرارات، والمشاكل وحلولها، وسجلات التشغيل (بدون أي مفاتيح سرية).

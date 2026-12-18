@@ -19,6 +19,7 @@
 | `scripts/video_analyzer.py` | محرك تحليل محتوى الفيديو والريلز (إطارات بصرية + تفريغ صوتي + `view_to_follower_pct` + `why_it_worked`) | ✅ نشط |
 | `scripts/ops_validator.py` | مدقق التشغيل المغلق (حساب المدة، التوكنز والتكلفة، نسبة الاكتمال، `Skills Used`، وحفظ `data/ops_telemetry.json`) | ✅ نشط |
 | `scripts/run_batch.py` | مشغّل السحب المتسلسل المعزول للأخطاء (`RUN BATCH`) بفترات راحة بشرية | ✅ نشط |
+| `scripts/sync_pon_hub.py` | محرك المزامنة التلقائي الذي يمسح المستودع ويبني `pon-hub/hub-data.js` بدون تكرار يدوي | ✅ نشط |
 | `scripts/watchlist_reminders.py` | ماسح إشارات المتابعة ومولّد أحداث تقويم Google وملفات `.ics` | ✅ نشط |
 | `scripts/backup_supabase.py` | تصدير نسخة احتياطية فورية لجميع جداول Supabase الـ 7 إلى ملف JSON محلي مؤرخ (`backups/`) | ✅ نشط |
 | `scripts/serve_dashboard.py` | خادم HTTP محلي لفتح `dashboard/index.html` على `127.0.0.1:8080` | ✅ نشط |

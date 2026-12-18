@@ -3,9 +3,9 @@
 > المرجع الحي لنسبة الإنجاز. يتم تحديث الحالة الرسمية (`✅ DONE` + رقم Commit SHA) بواسطة المنسق فقط بعد اجتياز بوابة الجودة (`Zero-Drift Audit`).
 
 ## ملخص التقدم
-- **الإنجاز الكلي:** `11 / 14` (`79%`)
+- **الإنجاز الكلي:** `12 / 14` (`86%`)
 - **المرحلة النشطة:** `Stage 4 — بناء pon-hub لوحة المؤسس والتزامن التلقائي`
-- **المهمة التالية:** `T12 — بناء محرك المزامنة التلقائي scripts/sync_pon_hub.py -> pon-hub/hub-data.js`
+- **المهمة التالية:** `T13 — بناء لوحة المؤسس pon-hub/index.html (5 تبويبات بلغة بيزنس عربية واضحة)`
 - **الإصدار المستهدف:** `v1.0.0-agent-1`
 
 ## شروط المالك المعتمدة للتنفيذ
@@ -30,6 +30,6 @@
 | `T09` | Stage 2 | بناء `Ops Validator` + التقاط توكنز `usageMetadata` + `RUN BATCH` المعزول + سجل `data/ops_telemetry.json` | QA / Security | P1 | Wing 1 | ✅ DONE | `e26a62a` |
 | `T10` | Stage 3 | كارت `Organic Content Engine` في Tab 2 لبراندات 0 إعلانات + إظهار الإسماعيلية والـ Organic Hooks في `Hooks Bank` | Marketing / Evidence | P1 | Wing 3 | ✅ DONE | `174f90e` |
 | `T11` | Stage 3 | إعادة تصميم `dashboard/index.html` بهوية `Soft Agency Neo-Brutalism` ومرونة 100% لأي حجم بيانات | UI / UX | P1 | Wing 2 | ✅ DONE | `8ca328b` |
-| `T12` | Stage 4 | بناء محرك المزامنة التلقائي `scripts/sync_pon_hub.py` -> `pon-hub/hub-data.js` (بشروحات عربية للمؤسس) | pon-hub | P1 | Wing 1 | ⏳ PENDING | — |
+| `T12` | Stage 4 | بناء محرك المزامنة التلقائي `scripts/sync_pon_hub.py` -> `pon-hub/hub-data.js` (بشروحات عربية للمؤسس) | pon-hub | P1 | Wing 1 | ✅ DONE | `pending-stamp` |
 | `T13` | Stage 4 | بناء لوحة المؤسس `pon-hub/index.html` (5 تبويبات بلغة بيزنس عربية واضحة + تفاصيل تقنية مطوية + قائمة المهارات) | pon-hub | P1 | Wing 2 | ⏳ PENDING | — |
 | `T14` | Stage 5 | اختبار الدخان الحي (`RUN AGENT 1`) + التحقق من الداشبورد و`pon-hub` 100% + إغلاق `CHANGELOG.md` + وسم `v1.0.0-agent-1` | QA / Security | P0 | Wing 1 + Wing 3 | ⏳ PENDING | — |

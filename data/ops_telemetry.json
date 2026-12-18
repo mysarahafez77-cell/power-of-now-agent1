@@ -1,0 +1,54 @@
+[
+  {
+    "timestamp": "2026-12-18T16:05:49.417782+00:00",
+    "command": "RUN AGENT 1",
+    "brand_name": "Lemo's",
+    "governorate": "Ismailia",
+    "category": "Pizza & Italian",
+    "duration": {
+      "total_s": 109.88,
+      "per_platform": {
+        "vision_s": 28.56,
+        "facebook_s": 77.83,
+        "meta_ads_s": 8.23,
+        "maps_s": 4.9,
+        "video_s": 0.0
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "est_cost_usd": 0.0,
+      "calls": 0
+    },
+    "completeness_pct": 57,
+    "filled_fields": 4,
+    "applicable_fields": 7,
+    "empty_field_diagnoses": {
+      "fb_followers": "Scrape Error",
+      "posts_or_reels": "Scrape Error",
+      "comments": "Scrape Error",
+      "instagram": "No Account",
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "meta_ad_library",
+      "google_maps",
+      "supabase_upsert"
+    ],
+    "verdict": "PARTIAL",
+    "error": null
+  }
+]

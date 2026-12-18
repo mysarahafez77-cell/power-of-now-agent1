@@ -669,25 +669,148 @@ def capture_header_screenshot(page: Any, slug: str) -> str | None:
         return None
 
 
+def _is_noise_or_fb_ui_color(r: int, g: int, b: int) -> bool:
+    """Filter near-white, FB UI grays, and Facebook signature UI blues."""
+    if r > 232 and g > 232 and b > 232:
+        return True
+    if max(r, g, b) > 45 and (max(r, g, b) - min(r, g, b)) < 16:
+        return True
+    fb_blues = ((24, 119, 242), (8, 102, 255), (27, 116, 228))
+    for br, bg, bb in fb_blues:
+        if ((r - br) ** 2 + (g - bg) ** 2 + (b - bb) ** 2) ** 0.5 < 40:
+            return True
+    return False
+
+
+def _hex_to_rgb(hx: str) -> tuple[int, int, int] | None:
+    m = re.fullmatch(r"#?([0-9a-fA-F]{6})", (hx or "").strip())
+    if not m:
+        return None
+    s = m.group(1)
+    return int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16)
+
+
+def _filter_and_dedupe_hex_colors(hex_list: list[str], limit: int = 4) -> list[str]:
+    """Drop UI noise / FB blue hexes and keep visually distinct colors (min RGB distance >= 32)."""
+    accepted: list[tuple[int, int, int, str]] = []
+    for raw in hex_list or []:
+        rgb = _hex_to_rgb(raw)
+        if not rgb:
+            continue
+        r, g, b = rgb
+        if _is_noise_or_fb_ui_color(r, g, b):
+            continue
+        hx = f"#{r:02X}{g:02X}{b:02X}"
+        if any(((r - ar) ** 2 + (g - ag) ** 2 + (b - ab) ** 2) ** 0.5 < 32 for ar, ag, ab, _ in accepted):
+            continue
+        accepted.append((r, g, b, hx))
+        if len(accepted) >= limit:
+            break
+    return [item[3] for item in accepted]
+
+
+def _quantize_pil_image(img: Any, num_colors: int = 4) -> list[str]:
+    """Quantize a PIL Image to filtered dominant brand hex colors."""
+    from PIL import Image
+
+    work = img.convert("RGB")
+    work.thumbnail((220, 220))
+    quantized = work.quantize(colors=16, method=Image.Quantize.MEDIANCUT).convert("RGB")
+    counts = quantized.getcolors(maxcolors=220 * 220) or []
+    counts.sort(key=lambda x: x[0], reverse=True)
+
+    candidates: list[str] = []
+    for _, (r, g, b) in counts:
+        if r < 14 and g < 14 and b < 14:
+            continue
+        candidates.append(f"#{r:02X}{g:02X}{b:02X}")
+    filtered = _filter_and_dedupe_hex_colors(candidates, limit=num_colors)
+    if not filtered:
+        # Fallback for strictly monochrome/dark brands (still excluding white/UI gray/FB blue)
+        mono = [f"#{r:02X}{g:02X}{b:02X}" for _, (r, g, b) in counts]
+        filtered = _filter_and_dedupe_hex_colors(mono, limit=num_colors)
+    return filtered
+
+
+def extract_brand_colors_local(
+    header_shot_path: str | None,
+    avatar_url: str | None = None,
+    num_colors: int = 4,
+) -> dict[str, Any]:
+    """Extract guaranteed local brand colors via Pillow from avatar URL & cropped header/cover screenshot."""
+    try:
+        from io import BytesIO
+        from PIL import Image
+    except ImportError:
+        return {"logo_colors": [], "primary_colors": [], "source": "pillow_missing"}
+
+    logo_colors: list[str] = []
+    cover_colors: list[str] = []
+
+    if avatar_url:
+        try:
+            resp = requests.get(avatar_url, timeout=12, headers={"User-Agent": "Mozilla/5.0"})
+            if resp.ok and resp.content:
+                av_img = Image.open(BytesIO(resp.content))
+                logo_colors = _quantize_pil_image(av_img, num_colors=num_colors)
+        except Exception:
+            pass
+
+    if header_shot_path and Path(header_shot_path).exists():
+        try:
+            with Image.open(header_shot_path) as full_img:
+                w, h = full_img.size
+                top_y = min(60, max(0, h // 10))
+                bot_y = min(h, max(top_y + 100, 520))
+                cropped = full_img.crop((0, top_y, w, bot_y))
+                cover_colors = _quantize_pil_image(cropped, num_colors=num_colors)
+        except Exception:
+            pass
+
+    merged_primary = _filter_and_dedupe_hex_colors(logo_colors + cover_colors, limit=num_colors)
+    if not logo_colors:
+        logo_colors = merged_primary[:3]
+    return {
+        "logo_colors": logo_colors[:num_colors],
+        "primary_colors": merged_primary[:num_colors],
+        "source": "pillow_local",
+    }
+
+
 def capture_post_screenshots(page: Any, slug: str, max_posts: int = 3) -> list[str]:
-    """Capture up to 3 post/offer media screenshots (02_post.png..04_post.png) from top feed posts."""
+    """Capture up to 3 substantial post/offer media screenshots (skipping comment cards & tiny crops)."""
     _SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
     safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", slug)[:40] or "brand"
     paths: list[str] = []
     try:
         articles = page.locator("div[role='article'], article")
         captured = 0
-        for i in range(min(articles.count(), 10)):
+        for i in range(min(articles.count(), 14)):
             if captured >= max_posts:
                 break
             try:
                 el = articles.nth(i)
-                if el.locator("img").count() == 0:
+                aria = (el.get_attribute("aria-label") or "").lower()
+                if "comment" in aria or "تعليق" in aria:
+                    continue
+                box = el.bounding_box()
+                if not box or box.get("width", 0) < 280 or box.get("height", 0) < 200:
+                    continue
+                has_media_img = el.evaluate(
+                    """node => Array.from(node.querySelectorAll('img')).some(img => {
+                        const r = img.getBoundingClientRect();
+                        return (img.naturalWidth >= 180) || (r.width >= 180 && r.height >= 120);
+                    })"""
+                )
+                if not has_media_img:
                     continue
                 el.scroll_into_view_if_needed(timeout=2000)
                 page.wait_for_timeout(450)
                 shot_path = _SCREENSHOT_DIR / f"{safe_slug}_{captured + 2:02d}_post.png"
                 el.screenshot(path=str(shot_path))
+                if shot_path.stat().st_size < 12_000:
+                    shot_path.unlink(missing_ok=True)
+                    continue
                 paths.append(str(shot_path))
                 captured += 1
             except Exception:
@@ -1019,8 +1142,25 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
     total_posts = len(posts)
     reels_count = len(reels) + sum(1 for p in posts if p.get("type") == "reel")
     total_media = total_posts + len(reels)
+    local_colors = scrape_result.get("local_colors") or {}
+    raw_vdna = dict(vision.get("visual_dna") or {})
+    merged_logo_colors = _filter_and_dedupe_hex_colors(
+        list(local_colors.get("logo_colors") or []) + list(raw_vdna.get("logo_colors") or []),
+        limit=4,
+    )
+    merged_primary_colors = _filter_and_dedupe_hex_colors(
+        merged_logo_colors
+        + list(local_colors.get("primary_colors") or [])
+        + list(raw_vdna.get("primary_colors") or []),
+        limit=4,
+    )
+    raw_vdna["logo_colors"] = merged_logo_colors
+    raw_vdna["primary_colors"] = merged_primary_colors
+    if local_colors.get("source"):
+        raw_vdna["color_source"] = local_colors["source"]
+
     marketing_engine = {
-        "visual_dna": vision.get("visual_dna") or {},
+        "visual_dna": raw_vdna,
         "cover_hero_message": vision.get("cover_hero_message"),
         "positioning_usp": about.get("about_snippet") or "",
         "tone": scrape_result.get("tone") or "Egyptian Arabic / Mixed",
@@ -1525,6 +1665,12 @@ def persist_v5_to_supabase(
     merged_bp = merge_non_destructive(existing_dna.get("business_profile") or {}, layers["business_profile"])
     merged_me = merge_non_destructive(existing_dna.get("marketing_engine") or {}, layers["marketing_engine"])
     merged_ap = merge_non_destructive(existing_dna.get("audience_proof") or {}, layers["audience_proof"])
+    merged_top_colors = _filter_and_dedupe_hex_colors(
+        list(existing_dna.get("primary_colors") or [])
+        + list((merged_me.get("visual_dna") or {}).get("logo_colors") or [])
+        + list((merged_me.get("visual_dna") or {}).get("primary_colors") or []),
+        limit=4,
+    )
     existing_ev_src = existing_dna.get("evidence_source")
     resolved_ev_src = "human_screenshot" if existing_ev_src == "human_screenshot" else (existing_ev_src or "auto_scraped")
 
@@ -1533,6 +1679,7 @@ def persist_v5_to_supabase(
         "brand_dna?on_conflict=brand_id",
         payload={
             "brand_id": brand_id,
+            "primary_colors": merged_top_colors,
             "business_profile": merged_bp,
             "marketing_engine": merged_me,
             "audience_proof": merged_ap,
@@ -1780,6 +1927,24 @@ def scrape_single_url_v5(
 
             # 1. Capture clean header/cover/logo screenshot BEFORE any scrolling
             header_shot = capture_header_screenshot(page, brand_name)
+            avatar_url = None
+            try:
+                avatar_url = page.evaluate(
+                    """() => {
+                        const imgs = Array.from(document.querySelectorAll('image, img'));
+                        for (const el of imgs) {
+                            const src = el.getAttribute('xlink:href') || el.getAttribute('src') || '';
+                            const r = el.getBoundingClientRect();
+                            if (src.startsWith('http') && r.width >= 72 && r.width <= 260 && r.height >= 72 && r.height <= 260 && r.top >= 40 && r.top <= 480) {
+                                return src;
+                            }
+                        }
+                        return null;
+                    }"""
+                )
+            except Exception:
+                avatar_url = None
+            result["local_colors"] = extract_brand_colors_local(header_shot, avatar_url=avatar_url)
 
             human_scroll(page, steps=3)
             expanded_clicks = expand_captions_and_comments(page, max_clicks=10)

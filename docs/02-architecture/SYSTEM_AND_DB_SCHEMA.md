@@ -58,8 +58,8 @@
 
 ## 3. هيكل الـ 3 طبقات داخل `brand_dna` (33 مفتاح JSONB نشط)
 
-1. **`business_profile` (12 مفتاح):**
-   `business_model`, `branches`, `founded_date`, `page_age_months`, `operating_hours`, `address`, `price_tier`, `price_transparency`, `core_products_pricing`, `active_offer_mechanics`, `sales_channels`, `bio_cta_audit`.
+1. **`business_profile` (13 مفتاح):**
+   `page_id`, `business_model`, `branches`, `founded_date`, `page_age_months`, `operating_hours`, `address`, `price_tier`, `price_transparency`, `core_products_pricing`, `active_offer_mechanics`, `sales_channels`, `bio_cta_audit`.
 2. **`marketing_engine` (11 مفتاح):**
    `visual_dna`, `cover_hero_message`, `positioning_usp`, `tone`, `posting_frequency`, `ghosting_gap_days`, `media_mix_ratio`, `content_pillars_mix`, `top_video_hooks`, `top_reels`, `paid_ads_summary`.
 3. **`audience_proof` (10 مفاتيح):**
@@ -70,5 +70,5 @@
 ## 4. قواعد البيانات الإلزامية
 
 - **تصنيف السوق المحلي (`market_role`):** يكون `local_battlefield` **فقط** عندما تكون `governorate == 'Ismailia'`، وجميع المحافظات الأخرى (`Cairo`, `Alexandria`, ...) = `inspiration_lab`.
-- **التحديث غير المدمّر (`Non-Destructive Upsert` — يُثبّت برمجياً في `T03`):** يُمنع استبدال التعليقات الموجودة، أو ألوان الشعار، أو أفضل الريلز، أو بيانات السكرين شوتس بمصفوفات فارغة `[]` أو قيم `null` عند إعادة السحب.
-- **منع التكرار:** لا تعتمد المطابقة على الاسم فقط، بل تشمل `page_id` والروابط/الـ handles والاسم المطبّع مع المحافظة (`T03`).
+- **التحديث غير المدمّر (`Non-Destructive Upsert` — ✅ مفعّل `T03`):** عبر `merge_non_destructive()` داخل `scripts/deep_scraper_v5.py`، يُمنع استبدال التعليقات الموجودة، أو ألوان الشعار، أو أفضل الريلز، أو بيانات `human_screenshot` بمصفوفات فارغة `[]` أو قيم `null` أو `"unknown"`.
+- **منع التكرار (`✅ مفعّل T03`):** يبحث `find_existing_brand_id()` بالاسم المطابق، ثم `page_id`، ثم رابط/handle المنصة في `social_metrics`، ثم الاسم المطبّع + المحافظة، كما يمنع إدخال صفوف `social_metrics` بمتابعين `<= 0`.

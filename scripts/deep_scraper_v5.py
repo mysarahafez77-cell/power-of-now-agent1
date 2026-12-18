@@ -876,6 +876,7 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
     smart_transparency = compute_smart_price_transparency(vision, posts)
 
     business_profile = {
+        "page_id": scrape_result.get("page_id"),
         "business_model": scrape_result.get("business_model") or "B2C",
         "branches": about.get("branches_mentioned") or [],
         "founded_date": about.get("founded_date") or scrape_result.get("founded_date"),
@@ -1035,6 +1036,193 @@ def detect_snapshot_events(
     return events
 
 
+_ARABIC_NORM_TABLE = str.maketrans({
+    "أ": "ا",
+    "إ": "ا",
+    "آ": "ا",
+    "ة": "ه",
+    "ى": "ي",
+})
+
+
+def _normalize_brand_key(name: str) -> str:
+    """Normalize Arabic/English brand names for deduplication across punctuation and alef/taa variants."""
+    text = (name or "").strip().lower().translate(_ARABIC_NORM_TABLE)
+    text = re.sub(r"['’`\".,\-_|/\\()]+", "", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _extract_social_slug(url: str | None) -> str | None:
+    """Extract normalized social handle or profile.php?id=<digits> from FB/IG/TikTok URLs."""
+    if not url:
+        return None
+    raw = str(url).strip()
+    m_id = re.search(r"profile\.php\?id=(\d+)", raw, re.IGNORECASE)
+    if m_id:
+        return f"id:{m_id.group(1)}"
+    parsed = urlparse(raw if "://" in raw else f"https://{raw}")
+    path = parsed.path.strip("/")
+    if not path:
+        return None
+    first = path.split("/")[0].lstrip("@").lower()
+    if first in {"reel", "reels", "watch", "groups", "pages", "share", "p", "ads"}:
+        return None
+    return first or None
+
+
+def find_existing_brand_id(
+    brand_name: str,
+    governorate: str,
+    page_id: str | None = None,
+    social_urls: list[str] | None = None,
+) -> dict[str, Any] | None:
+    """Locate an existing brand row by exact name, Facebook page_id, social slug, or normalized name+governorate."""
+    # 1. Exact brand_name match
+    exact = _supa_request(
+        "GET",
+        f"brands?brand_name=eq.{requests.utils.quote(brand_name)}&select=*",
+    )
+    if exact:
+        return exact[0]
+
+    # 2. Match by page_id inside brand_dna.business_profile->>page_id
+    if page_id:
+        dna_hits = _supa_request(
+            "GET",
+            f"brand_dna?business_profile->>page_id=eq.{requests.utils.quote(str(page_id))}&select=brand_id",
+        )
+        if dna_hits:
+            bid = dna_hits[0]["brand_id"]
+            b_rows = _supa_request("GET", f"brands?id=eq.{bid}&select=*")
+            if b_rows:
+                return b_rows[0]
+
+    # 3. Match by normalized social slug or page_id inside social_metrics
+    target_slugs: set[str] = set()
+    if page_id:
+        target_slugs.add(f"id:{page_id}")
+    for u in social_urls or []:
+        slug = _extract_social_slug(u)
+        if slug:
+            target_slugs.add(slug)
+
+    if target_slugs:
+        sm_rows = _supa_request("GET", "social_metrics?select=brand_id,handle_or_url") or []
+        for row in sm_rows:
+            row_slug = _extract_social_slug(row.get("handle_or_url"))
+            if row_slug and row_slug in target_slugs:
+                b_rows = _supa_request("GET", f"brands?id=eq.{row['brand_id']}&select=*")
+                if b_rows:
+                    return b_rows[0]
+
+    # 4. Match by normalized brand name + compatible governorate
+    norm_target = _normalize_brand_key(brand_name)
+    gov_norm = (governorate or "").strip().lower()
+    if norm_target:
+        all_brands = _supa_request("GET", "brands?select=*") or []
+        for row in all_brands:
+            if _normalize_brand_key(row.get("brand_name") or "") != norm_target:
+                continue
+            row_gov = (row.get("governorate") or "").strip().lower()
+            if (
+                not gov_norm
+                or gov_norm in ("auto", "egypt")
+                or not row_gov
+                or row_gov in ("auto", "egypt")
+                or row_gov == gov_norm
+            ):
+                return row
+
+    return None
+
+
+def _is_empty_value(val: Any) -> bool:
+    if val is None:
+        return True
+    if isinstance(val, str):
+        return val.strip() == ""
+    if isinstance(val, (list, dict, set, tuple)):
+        return len(val) == 0
+    return False
+
+
+def _merge_lists_non_destructive(existing: list[Any], incoming: list[Any], key_name: str = "") -> list[Any]:
+    """Merge non-empty list values without losing historical entries."""
+    if not incoming:
+        return list(existing)
+    if not existing:
+        return list(incoming)
+
+    if key_name == "top_reels":
+        by_url: dict[str, dict[str, Any]] = {}
+        for item in existing + incoming:
+            if not isinstance(item, dict):
+                continue
+            u = str(item.get("url") or "").strip()
+            if not u:
+                continue
+            prev = by_url.get(u)
+            if prev is None or (item.get("views") or 0) >= (prev.get("views") or 0):
+                merged_item = dict(prev or {})
+                for k, v in item.items():
+                    if not _is_empty_value(v) or k not in merged_item:
+                        merged_item[k] = v
+                by_url[u] = merged_item
+        merged = sorted(by_url.values(), key=lambda x: x.get("views") or 0, reverse=True)
+        return merged[:10]
+
+    if key_name == "core_products_pricing":
+        seen_keys: dict[tuple[str, str], dict[str, Any]] = {}
+        for item in existing + incoming:
+            if isinstance(item, dict):
+                k = (str(item.get("item") or "").strip().lower(), str(item.get("price") or "").strip().lower())
+                if k not in seen_keys:
+                    seen_keys[k] = item
+        return list(seen_keys.values())[:30]
+
+    out: list[Any] = []
+    seen_repr: set[str] = set()
+    for item in existing + incoming:
+        if _is_empty_value(item):
+            continue
+        marker = json.dumps(item, sort_keys=True, ensure_ascii=False) if isinstance(item, (dict, list)) else str(item).strip()
+        if marker in seen_repr:
+            continue
+        seen_repr.add(marker)
+        out.append(item)
+
+    cap = 25 if key_name == "raw_comments_sample" else 30
+    return out[:cap]
+
+
+def merge_non_destructive(existing: Any, incoming: Any, key_name: str = "") -> Any:
+    """Recursively merge incoming scrape/Vision data onto existing brand_dna without overwriting real data with empty values."""
+    if _is_empty_value(incoming):
+        return existing
+    if isinstance(incoming, str) and incoming.strip().lower() == "unknown" and not _is_empty_value(existing):
+        return existing
+    if _is_empty_value(existing):
+        return incoming
+
+    if isinstance(existing, dict) and isinstance(incoming, dict):
+        merged = dict(existing)
+        for k, v in incoming.items():
+            if k == "followers_breakdown" and isinstance(existing.get(k), dict) and isinstance(v, dict):
+                fb_merged = dict(existing[k])
+                for plat, cnt in v.items():
+                    if isinstance(cnt, (int, float)) and cnt > 0:
+                        fb_merged[plat] = cnt
+                merged[k] = fb_merged
+            else:
+                merged[k] = merge_non_destructive(existing.get(k), v, key_name=k)
+        return merged
+
+    if isinstance(existing, list) and isinstance(incoming, list):
+        return _merge_lists_non_destructive(existing, incoming, key_name=key_name)
+
+    return incoming
+
+
 def persist_v5_to_supabase(
     brand_name: str,
     scrape_result: dict[str, Any],
@@ -1042,25 +1230,47 @@ def persist_v5_to_supabase(
     governorate: str = "Egypt",
     market_role: str = "local_battlefield",
 ) -> dict[str, Any]:
-    """Upsert brand, social_metrics, 3-layer brand_dna, brand_snapshots, and market_events."""
+    """Non-destructively upsert brand, social_metrics (>0 followers), 3-layer brand_dna, snapshots, and events."""
     layers = build_3layer_payload(scrape_result)
-    existing = _supa_request(
-        "GET",
-        f"brands?brand_name=eq.{requests.utils.quote(brand_name)}&select=id",
+    social_urls = [
+        u for u in (
+            scrape_result.get("url"),
+            (scrape_result.get("instagram") or {}).get("url"),
+            (scrape_result.get("tiktok") or {}).get("url"),
+        ) if u
+    ]
+    existing_brand = find_existing_brand_id(
+        brand_name=brand_name,
+        governorate=governorate,
+        page_id=scrape_result.get("page_id"),
+        social_urls=social_urls,
     )
+
+    resolved_gov = governorate
+    if existing_brand and existing_brand.get("governorate") and (not governorate or governorate.lower() in ("auto", "egypt")):
+        resolved_gov = existing_brand["governorate"]
+    resolved_cat = category
+    if existing_brand and existing_brand.get("category") and (not category or category.lower() in ("auto", "uncategorized")):
+        resolved_cat = existing_brand["category"]
+
     # Enforce strict local market rule: Ismailia ONLY -> local_battlefield
-    enforced_role = "local_battlefield" if (governorate or "").strip().lower() == "ismailia" else "inspiration_lab"
-    brand_payload = {
-        "brand_name": brand_name,
-        "category": category,
-        "governorate": governorate,
+    enforced_role = "local_battlefield" if (resolved_gov or "").strip().lower() == "ismailia" else "inspiration_lab"
+    incoming_phone = (scrape_result.get("phones") or [None])[0]
+    incoming_web = ((scrape_result.get("about") or {}).get("websites") or [None])[0]
+    brand_payload: dict[str, Any] = {
+        "brand_name": existing_brand["brand_name"] if existing_brand else brand_name,
+        "category": resolved_cat,
+        "governorate": resolved_gov,
         "market_role": enforced_role,
-        "whatsapp_number": (scrape_result.get("phones") or [None])[0],
-        "website_url": ((scrape_result.get("about") or {}).get("websites") or [None])[0],
+        "whatsapp_number": incoming_phone or (existing_brand.get("whatsapp_number") if existing_brand else None),
+        "website_url": incoming_web or (existing_brand.get("website_url") if existing_brand else None),
         "last_updated": datetime.now(timezone.utc).isoformat(),
     }
-    if existing:
-        brand_id = existing[0]["id"]
+    if existing_brand and existing_brand.get("human_verified") is True:
+        brand_payload["human_verified"] = True
+
+    if existing_brand:
+        brand_id = existing_brand["id"]
         _supa_request("PATCH", f"brands?id=eq.{brand_id}", payload=brand_payload)
     else:
         inserted = _supa_request(
@@ -1071,7 +1281,7 @@ def persist_v5_to_supabase(
         )
         brand_id = inserted[0]["id"]
 
-    # Upsert social_metrics for each scraped platform (Facebook, Instagram, TikTok)
+    # Upsert social_metrics ONLY when followers_count > 0 (never insert 0 placeholders or overwrite positive counts)
     platform_rows = [
         {
             "platform": scrape_result.get("platform") or "Facebook",
@@ -1101,24 +1311,25 @@ def persist_v5_to_supabase(
         })
 
     for pr in platform_rows:
-        if not pr.get("handle_or_url"):
+        f_cnt = pr.get("followers_count")
+        if not pr.get("handle_or_url") or not isinstance(f_cnt, (int, float)) or f_cnt <= 0:
             continue
         plat = pr["platform"]
         existing_sm = _supa_request(
             "GET",
-            f"social_metrics?brand_id=eq.{brand_id}&platform=eq.{requests.utils.quote(plat)}&select=id",
+            f"social_metrics?brand_id=eq.{brand_id}&platform=eq.{requests.utils.quote(plat)}&select=*",
         )
         sm_payload = {
             "brand_id": brand_id,
             "platform": plat,
-            "followers_count": pr["followers_count"],
+            "followers_count": int(f_cnt),
             "handle_or_url": pr["handle_or_url"],
             "engagement_rate": layers["audience_proof"]["engagement_rate"],
             "posting_frequency": layers["marketing_engine"]["posting_frequency"],
             "media_mix": layers["marketing_engine"]["media_mix_ratio"],
-            "hook_patterns": layers["marketing_engine"]["top_video_hooks"],
-            "recent_posts": pr["recent_posts"],
-            "bio_summary": pr["bio_summary"],
+            "hook_patterns": layers["marketing_engine"]["top_video_hooks"] or (existing_sm[0].get("hook_patterns") if existing_sm else []),
+            "recent_posts": pr["recent_posts"] or (existing_sm[0].get("recent_posts") if existing_sm else []),
+            "bio_summary": pr["bio_summary"] or (existing_sm[0].get("bio_summary") if existing_sm else ""),
             "captured_at": datetime.now(timezone.utc).isoformat(),
         }
         if existing_sm:
@@ -1173,15 +1384,27 @@ def persist_v5_to_supabase(
         else:
             _supa_request("POST", "google_maps_data", payload=gm_payload)
 
-    # Upsert brand_dna with 3 raw intelligence layers
+    # Non-destructive upsert of brand_dna with 3 raw intelligence layers
+    existing_dna_rows = _supa_request(
+        "GET",
+        f"brand_dna?brand_id=eq.{brand_id}&select=*",
+    )
+    existing_dna = existing_dna_rows[0] if existing_dna_rows else {}
+    merged_bp = merge_non_destructive(existing_dna.get("business_profile") or {}, layers["business_profile"])
+    merged_me = merge_non_destructive(existing_dna.get("marketing_engine") or {}, layers["marketing_engine"])
+    merged_ap = merge_non_destructive(existing_dna.get("audience_proof") or {}, layers["audience_proof"])
+    existing_ev_src = existing_dna.get("evidence_source")
+    resolved_ev_src = "human_screenshot" if existing_ev_src == "human_screenshot" else (existing_ev_src or "auto_scraped")
+
     _supa_request(
         "POST",
         "brand_dna?on_conflict=brand_id",
         payload={
             "brand_id": brand_id,
-            "business_profile": layers["business_profile"],
-            "marketing_engine": layers["marketing_engine"],
-            "audience_proof": layers["audience_proof"],
+            "business_profile": merged_bp,
+            "marketing_engine": merged_me,
+            "audience_proof": merged_ap,
+            "evidence_source": resolved_ev_src,
             "synthesized_at": datetime.now(timezone.utc).isoformat(),
         },
         extra_headers={"Prefer": "resolution=merge-duplicates"},

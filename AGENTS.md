@@ -1,36 +1,69 @@
-# Power of Now OS — Permanent Agent Rules (`AGENTS.md`)
+# Power of Now OS — Control Room (`AGENTS.md`)
 
-## Mandatory Trigger: `RUN AGENT 1 <URL(s) or Brand Name>`
+## 3-Wing Orchestration Team
+| Wing | Source & Core Skills (`.agent/skills/`) | Mandate |
+|---|---|---|
+| **Wing 1 — Orchestration & QA** | `obra/superpowers` (`using-superpowers`, `brainstorming`, `writing-plans`, `executing-plans`, `systematic-debugging`, `verification-before-completion`, `requesting-code-review`) | Planning, root-cause debugging, Zero-Drift QA, verification proof |
+| **Wing 2 — UI / UX & RTL** | `frontend-design`, `web-design-guidelines`, `power-of-now-ui-rules.md` | Single-file Arabic RTL UI, Soft Agency Neo-Brutalism, data resilience |
+| **Wing 3 — Evidence Marketing** | `coreyhaines31/marketingskills` (`product-marketing`, `copywriting`, `ad-creative`, `content-strategy`, `competitor-profiling`, `reverse-engineer-marketing`, `video`) + `power-of-now-marketing-rules.md` | 100% evidence-backed positioning, hooks, ad/organic analysis (zero fabrication) |
 
-Whenever the user types:
-`RUN AGENT 1 <URL(s) or Brand Name>` *(optionally followed by `| <Governorate> | <Category>`)*
+## Human Commands
+| Command | Alias | Plain-Arabic Action | Example |
+|---|---|---|---|
+| `HELP` | `الأوامر` | عرض جميع الأوامر المتاحة والخطوة الحالية التالية بلغة مبسطة | `HELP` |
+| `STATUS` | `الحالة` | قراءة `docs/AGENT_1_PROGRESS.md` وتلخيص نسبة الإنجاز والمهمة القادمة بالعربية | `STATUS` |
+| `RESUME` | `كمّل` | تهيئة أي شات جديد بقراءة `AGENTS.md` و`docs/AGENT_1_PROGRESS.md` وآخر commit ثم استئناف العمل من المهمة النشطة | `RESUME` |
+| `UNDO` | `ارجع خطوة` | التراجع الآمن عن آخر commit معتمد مع تحديث التوثيق ومزامنة `pon-hub` | `UNDO` |
+| `RUN AGENT 1 <url>` | `—` | تشغيل السحب متعدد المنصات (FB/IG/TikTok + Vision + Ads + Maps) + بطاقة التحقق التشغيلي وتسجيل Telemetry لـ `pon-hub` | `RUN AGENT 1 https://www.facebook.com/lemoos.eg \| Ismailia \| Pizza & Italian` |
+| `RUN BATCH <urls>` | `—` | تشغيل سحب متسلسل بفترات راحة بشرية وعزل أخطاء كل براند عن البقية | `RUN BATCH url1, url2, url3` |
+| `ADD SCREENSHOTS <brand>` | `—` | استلام سكرين شوتس المالك (منيو، أسعار، تعليقات) وتحليلها بـ Vision ودمجها بدون حذف البيانات الحالية | `ADD SCREENSHOTS Lemo's` |
+| `FIX UI <description>` | `—` | تعديل أو تحسين الواجهة وفق مهارات الجناح 2 وهوية Soft Neo-Brutalism وRTL | `FIX UI أضف زر توسيع للتعليقات الطويلة` |
+| `QUICK FIX <description>` | `—` | إصلاح عطل محدد وسريع في الكود بدون تشغيل مسارات الثقيلة غير اللازمة | `QUICK FIX أصلح فلتر المحافظة في الجدول` |
+| `REFRESH LOGIN` | `—` | فتح Chrome بالجلسة الدائمة `.chrome_profile/` لتجديد تسجيل دخول فيسبوك وإنستجرام | `REFRESH LOGIN` |
+| `BACKUP` | `—` | تصدير نسخة احتياطية فورية من جداول Supabase إلى ملف JSON محلي مؤرخ (git-ignored) | `BACKUP` |
 
-Supporting **Facebook**, **Instagram**, and/or **TikTok** links (single URL, comma-separated URLs, or just a Brand Name), you **MUST** automatically execute the full **Multi-Platform Deep Scraper v5.0** pipeline (`scripts/deep_scraper_v5.py` via `scripts/scrapers.py`) with **ALL** capabilities enabled — never skip any step:
+## Interactive Owner Mode
+When the owner speaks casually without a command, **do NOT guess or output heavy technical jargon**. Reply in plain Arabic with **2–3 clear numbered options** and ask which one to run.
 
-1. **Cross-Platform Discovery & Classification:**
-   - Accept any Facebook, Instagram, or TikTok URL (or multiple comma-separated URLs, or a Brand Name).
-   - If only one platform URL is provided, automatically discover the brand's official **Facebook**, **Instagram**, and **TikTok** handles from Bio/About/Website/search before scraping.
-   - Auto-detect `governorate` and `category` if not specified, and strictly set `market_role = 'local_battlefield'` **ONLY** when `governorate == 'Ismailia'`, otherwise `'inspiration_lab'`.
+## Conditional Routing
+| Scope / Command | Active Wing & Skills | Scripts / Checks | Skipped Overhead |
+|---|---|---|---|
+| `HELP` / `STATUS` / `RESUME` / Casual Q&A | Orchestrator only | Read `docs/AGENT_1_PROGRESS.md` / `git log -n 5` | Full QA, scraper runs, `sync_pon_hub.py` |
+| `RUN AGENT 1` / `RUN BATCH` | Wing 3 (`power-of-now-marketing-rules.md`) | `scripts/scrapers.py`, `scripts/deep_scraper_v5.py`, `scripts/ops_validator.py`, `scripts/sync_pon_hub.py` | UI skills, `docs/01-inventory/` edits |
+| `ADD SCREENSHOTS` | Wing 3 + Vision | `scripts/ingest_screenshots.py`, Supabase non-destructive check, `scripts/sync_pon_hub.py` | Full scraper re-run, UI edits |
+| `FIX UI` | Wing 2 (`frontend-design`, `web-design-guidelines`, `power-of-now-ui-rules.md`) | UI render/syntax check, Doc-Sync, `scripts/sync_pon_hub.py` | Python scrapers, Marketing skills |
+| `QUICK FIX` | Wing 1 (`systematic-debugging`, `verification-before-completion`) | Targeted test on changed module + Doc-Sync if behavior changed | Brainstorming, unrelated wings |
+| `BACKUP` / `REFRESH LOGIN` / `UNDO` | Wing 1 (`verification-before-completion`) | `backup_supabase.py` / `--login-session` / `git revert` + `sync_pon_hub.py` (for `UNDO`) | Full code review, Marketing/UI wings |
+| Major Feature / Architecture | Wing 1 + assigned Wing (2 or 3) | Full Closed-Loop QA Gate + Doc-Sync + `scripts/sync_pon_hub.py` | None |
 
-2. **Facebook Deep Scrape:**
-   - GraphQL + DOM scrape (`/about_contact_and_basic_info`, `/about_profile_transparency`, `/reviews`, Posts, Reels with real views, Raw Comments sample).
+## Doc-Sync Map
+| Change Type | Required Docs to Update (beyond `docs/AGENT_1_PROGRESS.md`) |
+|---|---|
+| Scraper / packages / `.env` keys | `docs/01-inventory/REPO_AND_ENV_INVENTORY.md` + `docs/02-architecture/SYSTEM_AND_DB_SCHEMA.md` |
+| Supabase schema / `brand_dna` keys | `docs/02-architecture/SYSTEM_AND_DB_SCHEMA.md` |
+| UI / design rules | `.agent/skills/power-of-now-ui-rules.md` + `docs/03-outputs-and-usage/DASHBOARD_AND_COMMANDS.md` |
+| Commands / Skills / Routing | `AGENTS.md` + `README.md` |
+| Architectural decisions, bugs/gaps & fixes | `docs/DECISIONS_AND_SOLUTIONS.md` |
+| Any shipped feature or fix | `CHANGELOG.md` |
+| **Every completed task / commit** | Run `.\.venv\Scripts\python.exe scripts\sync_pon_hub.py` to update `pon-hub/hub-data.js` |
 
-3. **Instagram Deep Scrape:**
-   - Capture handle, `followers_count`, bio/CTA, external links, recent Posts & Reels (views, likes, comments, captions/hooks), and store in `brand_dna.audience_proof.followers_breakdown.Instagram` + `brand_dna.marketing_engine`.
+## Closed-Loop QA Gate (`Zero-Drift Audit`)
+1. **Development Loop:**
+   - Orchestrator dispatches task with explicit acceptance criteria and `Docs to Update` list.
+   - Specialist wing executes and marks **`Ready for Review`** (wings are **FORBIDDEN** from self-marking `Done`).
+   - Orchestrator independently verifies zero drift, zero regression, 100% evidence, inspects `git diff` to confirm **every** file in `Docs to Update` was updated, and runs `scripts/sync_pon_hub.py`.
+   - **ONLY Orchestrator** marks official `✅ DONE` with commit SHA in `docs/AGENT_1_PROGRESS.md`, commits & pushes, and delivers a **Plain-Arabic Owner Brief**: (1) What changed & where to see it, (2) Exact Skills & Wings invoked, (3) Exact Docs & `pon-hub` trackers updated, (4) Verification proof, (5) Any decision needed, (6) Next task.
+2. **Operations Loop (`RUN AGENT 1` / `RUN BATCH`):**
+   - Every live run finishes with a local Python **Operational Validation Card** (zero extra LLM tokens) logged to `data/ops_telemetry.json` for `pon-hub`, reporting:
+     1. **Duration:** Total & per-platform run time.
+     2. **API Token Usage:** Exact Gemini `usageMetadata` tokens + estimated cost.
+     3. **Evidence Completeness %:** Field coverage + exact diagnosis for empty fields (`No Account` vs `Session Expired / Needs REFRESH LOGIN` vs `Scrape Error`).
+     4. **Skills & Modules Invoked (`Skills Used`):** Exact `.agent/skills/` and pipeline modules executed vs. skipped by Conditional Routing.
+     5. **Verdict:** `✅ PASS` / `⚠️ PARTIAL` / `❌ FAIL`.
 
-4. **TikTok Deep Scrape:**
-   - Capture handle, `followers_count`, total likes, bio/CTA, recent Videos (views, likes, comments, captions/hooks), and store in `brand_dna.audience_proof.followers_breakdown.TikTok` + `brand_dna.marketing_engine`.
-
-5. **Vision/OCR + Meta Ad Library + Google Maps:**
-   - Run Gemini Vision/OCR on header/cover + post screenshots (`visual_dna` + `cover_hero_message`).
-   - Extract exact Facebook `page_id` and query Meta Ad Library via `view_all_page_id` (`active_ads_count`, `longest_running_ad_days`, cleaned `ad_text`, `cta`, `media_type`, `started_at`).
-   - Run Google Maps lookup (`rating`, `reviews_count`, `address`, `phone`, `google_maps_url`).
-
-6. **Supabase Upsert & Dashboard Sync:**
-   - Run `.\.venv\Scripts\python.exe scripts\scrapers.py --url "<URLS>" --name "<BRAND_NAME>" --governorate "<GOV_OR_AUTO>" --category "<CAT_OR_AUTO>" --save-db --dump-json`.
-   - Upsert cleanly into all Supabase tables (`brands`, `social_metrics`, `meta_ads`, `google_maps_data`, `brand_dna`, `brand_snapshots`, `market_events`).
-
-7. **Verification Summary:**
-   - Query Supabase to confirm persistence and return a compact 1-table summary with:
-     `FB Followers` | `IG Followers` | `TikTok Followers` | `Active Ads` | `Longest Ad Days` | `Google Rating` | `Top Video/Reel Views` | `Governorate / Role`
-     confirming the brand is live on `dashboard/index.html`.
+## Permanent Core Rules
+- **Strict Market Role:** `market_role = 'local_battlefield'` **ONLY** when `governorate == 'Ismailia'`; all other governorates = `'inspiration_lab'`.
+- **Non-Destructive Upsert:** Never overwrite non-empty comments, colors, reels, or `human_screenshot` data with `[]` or nulls.
+- **100% Evidence Rule:** Every insight must trace to scraped data or owner input — zero fabricated assumptions.
+- **Auto-Documentation & `pon-hub` Sync:** No task is complete until its `Doc-Sync Map` files are updated and `scripts/sync_pon_hub.py` runs.
+- **Secret Safety:** Never print, log, or commit `.env` secret values, API keys, or browser cookies; keep heavy reference details in `docs/`.

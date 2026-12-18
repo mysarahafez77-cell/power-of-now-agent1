@@ -1,0 +1,16 @@
+# Power of Now OS — Agent 1 Core Python Dependencies
+playwright==1.66.0
+playwright-stealth==2.0.3
+patchright==1.64.4
+Crawl4AI==0.9.6
+instaloader==4.16.1
+yt-dlp==2026.12.12
+faster-whisper==1.2.1
+av==19.1.0
+pillow==13.0.0
+supabase==2.34.1
+beautifulsoup4==4.15.0
+markitdown==0.1.10
+requests==2.34.2
+python-dotenv==1.2.4
+ruff==0.17.7

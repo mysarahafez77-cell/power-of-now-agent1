@@ -1,0 +1,22 @@
+# سجل التغييرات (`CHANGELOG.md`)
+
+All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documented here.
+
+## [Unreleased]
+
+### Added
+- **Control Room & 3-Wing Orchestration (`AGENTS.md`):** Installed Wing 1 (`obra/superpowers`), Wing 2 (`frontend-design`, `web-design-guidelines`, `power-of-now-ui-rules.md`), and Wing 3 (`coreyhaines31/marketingskills`, `power-of-now-marketing-rules.md`); removed duplicate `.agents/` and `skills-lock.json`.
+- **Unified Documentation Tree (`T01`):** Created structured `docs/` (`01-inventory/`, `02-architecture/`, `03-outputs-and-usage/`, `AGENT_1_PROGRESS.md`, `DECISIONS_AND_SOLUTIONS.md`, `BACKLOG_IDEAS.md`), `requirements.txt`, and `CHANGELOG.md`.
+
+### Changed
+- **`README.md` (`T01`):** Replaced outdated v3.0/5-table/Vercel references with accurate local-first Windows architecture and direct links to `AGENTS.md` and `docs/`.
+
+### Removed
+- **Legacy v3.0 Docs (`T01`):** Retired `ARCHITECTURE.md`, `SKILL.md`, `MASTER_INVENTORY.md`, and `references/` in favor of the unified `docs/` hierarchy.
+
+---
+
+## [v7.0 / v5.0] — Historical Milestones (Pre-Freeze)
+- Multi-platform Deep Scraper v5.0 (`scripts/deep_scraper_v5.py`): Facebook GraphQL/DOM, Instagram, TikTok, Gemini Vision/OCR, Meta Ad Library (`view_all_page_id`), Google Maps, Snapshot Diff & `market_events`.
+- Local Dashboard v7.0 (`dashboard/index.html` via `scripts/serve_dashboard.py`): Hunter Mode, Active Radar, 3-Tab Brand DNA Dossier, Agent 2 Lossless Bridge, and Client Pitch Mode.
+- Local Video Intelligence (`yt-dlp` + `faster-whisper`) and Watchlist Google Calendar / `.ics` reminders (`scripts/watchlist_reminders.py`).

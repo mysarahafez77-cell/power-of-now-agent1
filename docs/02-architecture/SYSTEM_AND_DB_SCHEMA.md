@@ -1,0 +1,74 @@
+# معمارية النظام وقاعدة البيانات (`SYSTEM_AND_DB_SCHEMA.md`)
+
+> المرجع المعماري المعتمد لـ **Power of Now OS — Agent 1 (`rgxpoeslvulyhrpztfwv`)**.
+
+---
+
+## 1. مخطط تدفق النظام (`System Blueprint`)
+
+```text
+[1. مدخلات المالك / الروابط]
+  (RUN AGENT 1 / RUN BATCH / ADD SCREENSHOTS)
+        │
+        ▼
+[2. محرك السحب والتحليل]
+  scripts/scrapers.py + scripts/deep_scraper_v5.py
+  • Facebook (GraphQL + DOM + About + Transparency + Reels)
+  • Instagram & TikTok (Auto-Discovery + Deep Scrape)
+  • Gemini Vision/OCR + Pillow Colors + yt-dlp / faster-whisper
+  • Meta Ad Library (view_all_page_id) + Google Maps
+        │
+        ▼
+[3. قاعدة بيانات Supabase السحابية (7 جداول — ON DELETE CASCADE)]
+  brands ─┬─► social_metrics
+          ├─► meta_ads
+          ├─► google_maps_data
+          ├─► brand_dna (3 طبقات JSONB)
+          ├─► brand_snapshots
+          └─► market_events
+        │
+        ├──► [4. لوحة Agent 1 المحلية: dashboard/index.html (127.0.0.1:8080)]
+        │      (Hunter Mode + Agent 2 Bridge + Client Pitch Mode)
+        │
+        └──► [5. جسر Agent 2] ──► مستودع power-of-now-agent2
+
+[مسار موازٍ للإدارة والمؤسس]
+  scripts/sync_pon_hub.py ──► pon-hub/hub-data.js ──► pon-hub/index.html
+```
+
+---
+
+## 2. قاعدة بيانات Supabase (7 جداول حية)
+
+جميع الجداول الـ 6 التابعة مرتبطة بجدول `brands(id)` بخاصية **`ON DELETE CASCADE`**.
+
+| الجدول | المفتاح الأساسي | المفتاح الأجنبي | أهم الأعمدة | الدور |
+|---|---|---|---|---|
+| `public.brands` | `id` (`uuid`) | — | `brand_name`, `market_role`, `category`, `sub_category`, `brand_scale`, `governorate`, `city`, `website_url`, `whatsapp_number`, `price_tier`, `human_verified`, `field_insights`, `is_watched`, `signal_type`, `signal_evidence`, `recommended_task`, `next_review_at`, `data_health_score`, `delta_hash`, `last_updated` | السجل الرئيسي للبراند وقواعد التصنيف والمتابعة |
+| `public.social_metrics` | `id` (`bigint`) | `brand_id -> brands.id` | `platform`, `handle_or_url`, `followers_count`, `engagement_rate`, `avg_likes`, `avg_comments`, `posting_frequency`, `content_pillars`, `bio_summary`, `top_posts`, `recent_posts`, `hook_patterns`, `media_mix`, `captured_at` | أرقام المنصات (Facebook, Instagram, TikTok, YouTube) — يمنع إدخال صفوف `0` متابع |
+| `public.meta_ads` | `id` (`bigint`) | `brand_id -> brands.id` | `ad_id`, `ad_library_url`, `headline`, `ad_text`, `media_type`, `cta`, `ad_angle`, `target_offer`, `is_active`, `started_at`, `evidence_source`, `captured_at` | الإعلانات النشطة المسحوبة فعلياً من مكتبة إعلانات ميتا |
+| `public.google_maps_data` | `id` (`bigint`) | `brand_id -> brands.id` | `branch_name`, `place_id`, `rating`, `reviews_count`, `address`, `phone`, `opening_hours`, `google_maps_url`, `latitude`, `longitude`, `recent_reviews`, `captured_at` | تقييمات وفروع خرائط جوجل |
+| `public.brand_dna` | `id` (`uuid`) | `brand_id -> brands.id` | `primary_colors`, `visual_style`, `tone_of_voice`, `brand_personality`, `value_proposition`, `core_strategy`, `target_audience`, `signature_products`, `customer_tone`, `strongest_channel`, `customer_behavior_summary`, `top_praises`, `top_pain_points`, `acquisition_channels`, `promotion_summary`, `evidence_source`, `business_profile` (`jsonb`), `marketing_engine` (`jsonb`), `audience_proof` (`jsonb`), `synthesized_at` | الهوية التسويقية والتجارية الكاملة من 3 طبقات JSONB |
+| `public.brand_snapshots` | `id` (`uuid`) | `brand_id -> brands.id` | `snapshot_hash`, `followers_count`, `active_ads_count`, `latest_post_date`, `price_transparency`, `payload`, `captured_at` | لقطات تاريخية لمقارنة التغيرات بين كل سحب وآخر |
+| `public.market_events` | `id` (`uuid`) | `brand_id -> brands.id` | `event_type`, `severity`, `title`, `details`, `detected_at` | تنبيهات الرادار التلقائية (إعلان جديد، توقف إعلانات، عرض جديد، ريل متفجر) |
+
+> **ملاحظة أمان RLS:** الـ RLS مفعّل على الجداول الـ 7. السياسات الحالية تسمح بقراءة وكتابة محلية للداشبورد (`127.0.0.1:8080` فقط)، لذلك يُحظر تماماً نشر الداشبورد للعامة قبل تضييق صلاحيات `anon` أو إضافة مصادقة.
+
+---
+
+## 3. هيكل الـ 3 طبقات داخل `brand_dna` (33 مفتاح JSONB نشط)
+
+1. **`business_profile` (12 مفتاح):**
+   `business_model`, `branches`, `founded_date`, `page_age_months`, `operating_hours`, `address`, `price_tier`, `price_transparency`, `core_products_pricing`, `active_offer_mechanics`, `sales_channels`, `bio_cta_audit`.
+2. **`marketing_engine` (11 مفتاح):**
+   `visual_dna`, `cover_hero_message`, `positioning_usp`, `tone`, `posting_frequency`, `ghosting_gap_days`, `media_mix_ratio`, `content_pillars_mix`, `top_video_hooks`, `top_reels`, `paid_ads_summary`.
+3. **`audience_proof` (10 مفاتيح):**
+   `followers_breakdown`, `fb_reviews`, `google_maps_proof`, `engagement_rate`, `reply_behavior`, `operational_pain_points`, `marketing_ux_leaks`, `buying_objections`, `love_triggers`, `raw_comments_sample`.
+
+---
+
+## 4. قواعد البيانات الإلزامية
+
+- **تصنيف السوق المحلي (`market_role`):** يكون `local_battlefield` **فقط** عندما تكون `governorate == 'Ismailia'`، وجميع المحافظات الأخرى (`Cairo`, `Alexandria`, ...) = `inspiration_lab`.
+- **التحديث غير المدمّر (`Non-Destructive Upsert` — يُثبّت برمجياً في `T03`):** يُمنع استبدال التعليقات الموجودة، أو ألوان الشعار، أو أفضل الريلز، أو بيانات السكرين شوتس بمصفوفات فارغة `[]` أو قيم `null` عند إعادة السحب.
+- **منع التكرار:** لا تعتمد المطابقة على الاسم فقط، بل تشمل `page_id` والروابط/الـ handles والاسم المطبّع مع المحافظة (`T03`).

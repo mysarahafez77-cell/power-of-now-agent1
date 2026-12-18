@@ -1,0 +1,68 @@
+# جرد المستودع والبيئة والأمان (`REPO_AND_ENV_INVENTORY.md`)
+
+> المرجع الموحّد لكل ملفات المشروع، حزم Python، روابط الواجهة، خوادم MCP، وأسماء متغيرات البيئة (بدون طباعة أي أسرار أو مفاتيح).
+
+---
+
+## 1. هيكل المجلدات والملفات النشطة
+
+| المسار | الدور والوظيفة | الحالة |
+|---|---|---|
+| `AGENTS.md` | غرفة التحكم المدمجة: الأجنحة الـ 3، الأوامر الـ 11، التوجيه الشرطي، خريطة المزامنة، بوابة الجودة | ✅ نشط |
+| `README.md` | الواجهة التعريفية للمشروع وتشغيله السريع على Windows | ✅ نشط |
+| `CHANGELOG.md` | سجل التغييرات والإصدارات | ✅ نشط |
+| `requirements.txt` | حزم Python الأساسية لبيئة `.venv` | ✅ نشط |
+| `start_dashboard.bat` | مشغّل محلي بضغطة واحدة للوحة Agent 1 (`127.0.0.1:8080`) | ✅ نشط |
+| `scripts/scrapers.py` | واجهة CLI الموحدة لأدوات السحب، الخرائط، الفيديو، الألوان، والـ `--url` | ✅ نشط |
+| `scripts/deep_scraper_v5.py` | محرك السحب متعدد المنصات v5.0 (FB + IG + TikTok + Vision + Ads + Maps + Supabase) | ✅ نشط |
+| `scripts/watchlist_reminders.py` | ماسح إشارات المتابعة ومولّد أحداث تقويم Google وملفات `.ics` | ✅ نشط |
+| `scripts/serve_dashboard.py` | خادم HTTP محلي لفتح `dashboard/index.html` على `127.0.0.1:8080` | ✅ نشط |
+| `dashboard/index.html` | لوحة Agent 1 التفاعلية (`v7.0`, RTL، ملف واحد Pure HTML/CSS/JS) | ✅ نشط |
+| `.agent/skills/` | مهارات الأجنحة الـ 3 (16 مهارة + ملفي قواعد المشروع) | ✅ نشط |
+| `.agent/workflows/run-agent-1.md` | تدفق تشغيل `RUN AGENT 1` | ✅ نشط |
+| `docs/` | شجرة التوثيق الموحدة (`01-inventory/`, `02-architecture/`, `03-outputs-and-usage/`, التقدم، القرارات، الأفكار) | ✅ نشط |
+| `pon-hub/` | لوحة المؤسس والمتابعة التلقائية الشاملة (`T12`–`T13`) | ⏳ مخطط |
+
+---
+
+## 2. حزم Python الأساسية (`.venv`)
+
+جميع الاعتماديات الأساسية مثبّتة وموثقة في [`requirements.txt`](../../requirements.txt):
+- **المتصفح والأتمتة:** `playwright==1.66.0`, `playwright-stealth==2.0.3`, `patchright==1.64.4`, `Crawl4AI==0.9.6`
+- **السوشيال والملفات:** `instaloader==4.16.1`, `beautifulsoup4==4.15.0`, `markitdown==0.1.10`, `requests==2.34.2`
+- **الفيديو والصور:** `yt-dlp==2026.12.12`, `faster-whisper==1.2.1`, `av==19.1.0`, `pillow==13.0.0`
+- **قاعدة البيانات والبيئة:** `supabase==2.34.1`, `python-dotenv==1.2.4`, `ruff==0.17.7`
+
+---
+
+## 3. روابط الواجهة الأمامية (CDNs في `dashboard/index.html`)
+
+- **الخطوط:** `https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap`
+- **الرسوم البيانية:** `https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js`
+
+---
+
+## 4. خوادم MCP المتصلة
+
+| الخادم | الاستخدام | النطاق |
+|---|---|---|
+| `supabase` | إدارة وقراءة الجداول الـ 7 لمشروع `power of now - hermes` | Project Ref: `rgxpoeslvulyhrpztfwv` |
+| `github` | تتبع المستودع وإدارة الكود | `main` |
+| `google-calendar` | مزامنة تذكيرات Watchlist في Stage 5 | التقويم الشخصي (`Africa/Cairo`) |
+
+---
+
+## 5. أسماء متغيرات البيئة (`.env` — الأسماء فقط للأمان)
+
+| اسم المتغير | الحالة في `.env` | الاستخدام |
+|---|---|---|
+| `GEMINI_API_KEY` | ✅ موجود في `.env` | تحليل الصور/الفيديو عبر Gemini Vision API |
+| `SUPABASE_URL` | اختياري (له قيمة افتراضية في الكود) | رابط مشروع Supabase |
+| `SUPABASE_ANON_KEY` | اختياري (له قيمة افتراضية في الكود) | مفتاح الوصول المحلي لـ REST API |
+
+---
+
+## 6. وضع الأمان و`.gitignore`
+
+- **محمي حالياً:** `.venv/`, `.env`, `.env.*`, `*.key`, `*.pem`, `*credentials*.json`, `*secret*.json`, `.chrome_profile/`, `.playwright/`, `scratch/`, `*.mp3`/`*.mp4`/`*.m4a`/`*.webm`/`*.wav`.
+- **تحسينات مجدولة (`T02`):** إضافة `backups/`, `tests/`, `.ruff_cache/`, `*cookies*.json`, `*.jfif`, `*.tmp` لضمان عدم تسرب أي لقطات اختبار أو نسخ احتياطية إلى GitHub.

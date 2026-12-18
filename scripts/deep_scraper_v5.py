@@ -21,7 +21,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 import requests
 
@@ -110,6 +110,12 @@ class GraphQLInterceptor:
     def attach(self, page: Any) -> None:
         page.on("response", self._on_response)
 
+    def detach(self, page: Any) -> None:
+        try:
+            page.remove_listener("response", self._on_response)
+        except Exception:
+            pass
+
     def _on_response(self, response: Any) -> None:
         try:
             url = (response.url or "").lower()
@@ -117,7 +123,7 @@ class GraphQLInterceptor:
                 return
             if not any(
                 tok in url
-                for tok in ("graphql", "/api/v1/", "web_profile_info", "bulk-route-definitions")
+                for tok in ("graphql", "graphql/query", "/api/v1/", "web_profile_info", "bulk-route-definitions")
             ):
                 return
             ct = (response.headers.get("content-type") or "").lower()
@@ -374,17 +380,64 @@ def _extract_address(text: str) -> str | None:
     return None
 
 
+_IG_NON_PROFILE_SEGMENTS = {
+    "p",
+    "reel",
+    "reels",
+    "explore",
+    "accounts",
+    "stories",
+    "tv",
+    "direct",
+    "about",
+    "legal",
+}
+
+
+def _unwrap_facebook_redirect(url: str) -> str:
+    """Decode Facebook outbound redirect links (l.facebook.com/l.php?u=...) to real target URLs."""
+    raw = (url or "").strip()
+    if not raw:
+        return ""
+    parsed = urlparse(raw)
+    if parsed.netloc.lower().endswith("facebook.com") and parsed.path.rstrip("/") == "/l.php":
+        qs = parse_qs(parsed.query)
+        target = (qs.get("u") or [None])[0]
+        if target:
+            return unquote(target).strip()
+    return raw
+
+
 def _extract_social_handles(text: str, hrefs: list[str] | None = None) -> dict[str, list[str]]:
-    """Extract Instagram, TikTok, X/Twitter, and YouTube links/handles."""
-    blob = (text or "") + "\n" + "\n".join(hrefs or [])
+    """Extract Instagram, TikTok, X/Twitter, and YouTube links/handles (unwrapping FB l.php links)."""
+    unwrapped_hrefs = [_unwrap_facebook_redirect(h) for h in (hrefs or []) if h]
+    blob = (text or "") + "\n" + "\n".join(unwrapped_hrefs)
     handles: dict[str, list[str]] = {}
     for plat, pat in (
-        ("instagram", r"https?://(?:www\.)?instagram\.com/[A-Za-z0-9_.-]+/?"),
-        ("tiktok", r"https?://(?:www\.|vm\.)?tiktok\.com/@[A-Za-z0-9_.-]+/?"),
-        ("x", r"https?://(?:www\.)?(?:twitter\.com|x\.com)/[A-Za-z0-9_]+/?"),
-        ("youtube", r"https?://(?:www\.)?(?:youtube\.com|youtu\.be)/(?:@|channel/|c/)?[A-Za-z0-9_.-]+"),
+        ("instagram", r"https?://(?:www\.)?instagram\.com/([A-Za-z0-9_.-]+)/?"),
+        ("tiktok", r"https?://(?:www\.|vm\.)?tiktok\.com/@([A-Za-z0-9_.-]+)/?"),
+        ("x", r"https?://(?:www\.)?(?:twitter\.com|x\.com)/([A-Za-z0-9_]+)/?"),
+        ("youtube", r"https?://(?:www\.)?(?:youtube\.com|youtu\.be)/(?:@|channel/|c/)?([A-Za-z0-9_.-]+)"),
     ):
-        found = list(dict.fromkeys(re.findall(pat, blob, re.IGNORECASE)))
+        found: list[str] = []
+        for m in re.finditer(pat, blob, re.IGNORECASE):
+            full_u = m.group(0).rstrip(".,;:\"'/)\\")
+            if plat in ("instagram", "tiktok"):
+                full_u = full_u + "/"
+            seg = m.group(1).strip().lower()
+            if plat == "instagram" and seg in _IG_NON_PROFILE_SEGMENTS:
+                continue
+            if full_u not in found:
+                found.append(full_u)
+        if plat == "instagram":
+            for bm in re.finditer(
+                r"(?:instagram|insta|ig|انستجرام|إنستجرام)\s*[:\-]?\s*@([A-Za-z0-9_.-]{2,30})",
+                blob,
+                re.IGNORECASE,
+            ):
+                ig_cand = f"https://www.instagram.com/{bm.group(1)}/"
+                if bm.group(1).lower() not in _IG_NON_PROFILE_SEGMENTS and ig_cand not in found:
+                    found.append(ig_cand)
         if found:
             handles[plat] = found[:3]
     return handles
@@ -1747,34 +1800,163 @@ def _parse_compact_number(raw: str) -> int | None:
         return None
 
 
+def _parse_ig_meta_description(html: str) -> dict[str, Any]:
+    """Extract follower counts from Instagram og:description / meta description tags."""
+    out: dict[str, Any] = {"followers_count": None}
+    if not html:
+        return out
+    m_meta = re.search(
+        r'<meta[^>]+(?:property=["\']og:description["\']|name=["\']description["\'])[^>]+content=["\']([^"\']+)["\']',
+        html,
+        re.IGNORECASE,
+    )
+    if not m_meta:
+        m_meta = re.search(
+            r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property=["\']og:description["\']|name=["\']description["\'])',
+            html,
+            re.IGNORECASE,
+        )
+    if not m_meta:
+        return out
+    desc = _normalize_digits(m_meta.group(1))
+    m_foll = re.search(r"([\d.,]+)\s*([KkMm]?)\s*(?:Followers|متابع)", desc, re.IGNORECASE)
+    if m_foll:
+        raw = m_foll.group(1).replace(",", "")
+        unit = m_foll.group(2).upper()
+        mult = 1_000_000 if unit == "M" else (1_000 if unit == "K" else 1)
+        try:
+            out["followers_count"] = int(float(raw) * mult)
+        except ValueError:
+            pass
+    return out
+
+
+def _extract_ig_embedded_json(html: str, interceptor: GraphQLInterceptor) -> None:
+    """Walk embedded <script type='application/json'> payloads inside Instagram HTML."""
+    if not html:
+        return
+    for block in re.findall(r'<script[^>]+type=["\']application/json["\'][^>]*>(.*?)</script>', html, re.S | re.I)[:20]:
+        raw = block.strip()
+        if not raw.startswith("{"):
+            continue
+        if not any(k in raw for k in ("follower", "edge_followed_by", "shortcode", "media_type")):
+            continue
+        try:
+            obj = json.loads(raw)
+            if isinstance(obj, dict):
+                interceptor._walk(obj)
+        except Exception:
+            continue
+
+
 def _scrape_instagram_v5(page: Any, ig_url: str, max_posts: int = 8) -> dict[str, Any]:
-    """Deep-scrape Instagram profile via Playwright GraphQL interception + DOM fallback."""
+    """Deep-scrape Instagram profile using an isolated tab + GraphQL/meta/embedded-JSON/instaloader fallbacks."""
     ig_interceptor = GraphQLInterceptor()
-    ig_interceptor.attach(page)
+    handle = ig_url.rstrip("/").split("/")[-1].lstrip("@")
     out: dict[str, Any] = {
         "platform": "Instagram",
         "url": ig_url,
-        "handle": ig_url.rstrip("/").split("/")[-1].lstrip("@"),
+        "handle": handle,
         "followers_count": None,
         "bio": "",
         "posts": [],
         "reels": [],
+        "status": "ok",
     }
+    ig_page = None
+    owns_page = False
     try:
-        page.goto(ig_url, wait_until="domcontentloaded", timeout=30000)
-        human_pause(page, 2.5, 4.0)
-        human_scroll(page, steps=2)
-        body = page.inner_text("body") or ""
+        try:
+            ig_page = page.context.new_page()
+            owns_page = True
+        except Exception:
+            ig_page = page
+        ig_interceptor.attach(ig_page)
+        ig_page.goto(ig_url, wait_until="domcontentloaded", timeout=30000)
+        human_pause(ig_page, 2.5, 4.0)
+        cur_url = (ig_page.url or "").lower()
+        body = ig_page.inner_text("body") or ""
+        html = ig_page.content() or ""
+        if (
+            "/accounts/login" in cur_url
+            or "log in to instagram" in body.lower()
+            or "login • instagram" in body.lower()
+        ):
+            out["status"] = "session_expired_needs_refresh_login"
+            out["error"] = "Instagram login wall detected; run REFRESH LOGIN"
+            return out
+
+        human_scroll(ig_page, steps=2)
+        body = ig_page.inner_text("body") or body
+        html = ig_page.content() or html
+        _extract_ig_embedded_json(html, ig_interceptor)
         out["bio"] = clean_bio_cta_text(" | ".join([ln.strip() for ln in body.splitlines()[:12] if len(ln.strip()) > 6]), max_len=350)
+
         if ig_interceptor.followers_candidates:
             out["followers_count"] = max(ig_interceptor.followers_candidates)
         else:
-            out["followers_count"] = _parse_followers_count(body)
+            meta_info = _parse_ig_meta_description(html)
+            out["followers_count"] = meta_info.get("followers_count") or _parse_followers_count(body)
+
         posts = ig_interceptor.deduplicated_posts(limit=max_posts)
         out["posts"] = posts
         out["reels"] = ig_interceptor.reels[:8]
+
+        # Guarded Instaloader fallback when Playwright missed followers or posts without login wall
+        if (not out["followers_count"] or not out["posts"]) and handle:
+            try:
+                import instaloader
+
+                loader = instaloader.Instaloader(
+                    download_pictures=False,
+                    download_videos=False,
+                    download_video_thumbnails=False,
+                    save_metadata=False,
+                    compress_json=False,
+                    quiet=True,
+                )
+                prof = instaloader.Profile.from_username(loader.context, handle)
+                if not out["followers_count"] and getattr(prof, "followers", 0):
+                    out["followers_count"] = int(prof.followers)
+                if not out["bio"] and getattr(prof, "biography", ""):
+                    out["bio"] = clean_bio_cta_text(prof.biography, max_len=350)
+                if not out["posts"]:
+                    il_posts: list[dict[str, Any]] = []
+                    for idx, post in enumerate(prof.get_posts()):
+                        if idx >= min(max_posts, 6):
+                            break
+                        entry = {
+                            "url": f"https://www.instagram.com/p/{post.shortcode}/",
+                            "type": "reel" if post.is_video else "post",
+                            "caption": (post.caption or "")[:600],
+                            "likes": getattr(post, "likes", None),
+                            "comments_count": getattr(post, "comments", None),
+                            "views": getattr(post, "video_view_count", None),
+                            "timestamp": post.date_utc.isoformat() if getattr(post, "date_utc", None) else None,
+                            "source": "instaloader_fallback",
+                        }
+                        il_posts.append(entry)
+                        if post.is_video:
+                            out["reels"].append(entry)
+                    out["posts"] = il_posts
+            except Exception:
+                pass
+
+        if out["followers_count"] and not out["posts"]:
+            out["status"] = "partial_meta_only"
+        elif not out["followers_count"] and not out["posts"]:
+            out["status"] = "error"
     except Exception as exc:
+        out["status"] = "error"
         out["error"] = str(exc)
+    finally:
+        if ig_page is not None:
+            ig_interceptor.detach(ig_page)
+            if owns_page:
+                try:
+                    ig_page.close()
+                except Exception:
+                    pass
     return out
 
 

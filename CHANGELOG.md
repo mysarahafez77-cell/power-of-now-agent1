@@ -13,6 +13,7 @@ All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documente
 - **Visual DNA & Post Screenshot Quality (`T05`):** Hardened `capture_post_screenshots()` against comment cards and tiny `<12KB` crops, added local `Pillow` brand color extraction (`extract_brand_colors_local`) filtering `#FFFFFF`/UI grays/Facebook `#1877F2`, and populated `brand_dna.primary_colors`.
 - **Owner Screenshot Ingestion (`T06`):** Created `scripts/ingest_screenshots.py` and wired `--add-screenshots` into `scripts/scrapers.py` with JPEG/JFIF normalization, Pillow colors, strict 100%-evidence Gemini Vision (capturing `usageMetadata`), and non-destructive upsert (`human_verified=true`, `evidence_source='human_screenshot'`).
 - **Deep Video/Reel Content Analysis (`T07`):** Created `scripts/video_analyzer.py` and wired it into `scripts/deep_scraper_v5.py` to extract key frames + subtitles/Whisper audio context, compute `view_to_follower_pct`, classify `angle_tag`, and generate 100%-evidence Arabic `why_it_worked` with safe metadata fallback.
+- **Instagram Reliability Upgrade (`T08`):** Unwrapped `l.facebook.com/l.php` outbound links, parsed `@handle` bio mentions, isolated IG Playwright page & `GraphQLInterceptor.detach()`, added `og:description` + embedded JSON + guarded `instaloader` fallbacks, and added explicit `session_expired_needs_refresh_login` status.
 
 ### Changed
 - **`README.md` (`T01`):** Replaced outdated v3.0/5-table/Vercel references with accurate local-first Windows architecture and direct links to `AGENTS.md` and `docs/`.

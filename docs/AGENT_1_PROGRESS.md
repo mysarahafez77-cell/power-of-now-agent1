@@ -20,7 +20,7 @@
 | ID | Stage | المهمة | التصنيف | الأولوية | الجناح | الحالة | Commit |
 |---|---|---|---|---|---|---|---|
 | `T01` | Stage 0 | إنشاء شجرة `docs/` الموحدة + `requirements.txt` + `CHANGELOG.md` + تحديث `README.md` + حذف ملفات v3.0 القديمة | Docs / Orchestration | P0 | Wing 1 | ✅ DONE | `776a2ff` |
-| `T02` | Stage 0 | تحصين `.gitignore` + سكربت `BACKUP` (`scripts/backup_supabase.py`) + حماية مزدوجة `DELETE` على `Reset DB` | QA / Security | P0 | Wing 1 | ✅ DONE | `pending-stamp` |
+| `T02` | Stage 0 | تحصين `.gitignore` + سكربت `BACKUP` (`scripts/backup_supabase.py`) + حماية مزدوجة `DELETE` على `Reset DB` | QA / Security | P0 | Wing 1 | ✅ DONE | `375c80c` |
 | `T03` | Stage 1 | تفعيل `Non-Destructive Upsert` لـ `brand_dna` + منع تكرار البراندات + منع صفوف `0` متابع | Coding / Data | P0 | Wing 1 | ⏳ PENDING | — |
 | `T04` | Stage 1 | إصلاح دمج تعليقات FB/IG + تنظيف `bio_cta_audit` من واجهة فيسبوك + إزالة روابط `/reel/` الوهمية | Coding / Data | P0 | Wing 1 | ⏳ PENDING | — |
 | `T05` | Stage 1 | إصلاح لقطات البوستات الفارغة + استخراج مضمون لألوان البراند عبر `Pillow` مع فلترة الضوضاء وأزرق فيسبوك | Coding / Data | P0 | Wing 1 | ⏳ PENDING | — |

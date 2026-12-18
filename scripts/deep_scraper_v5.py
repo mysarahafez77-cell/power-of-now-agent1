@@ -216,6 +216,16 @@ class GraphQLInterceptor:
             fb_feedback = node.get("feedback") or {}
             reactions = ((fb_feedback.get("reaction_count") or {}).get("count")) if isinstance(fb_feedback, dict) else None
             comments = ((fb_feedback.get("comment_count") or {}).get("total_count")) if isinstance(fb_feedback, dict) else None
+            gql_comments: list[str] = []
+            if isinstance(fb_feedback, dict):
+                for c_key in ("display_comments", "comments", "top_comments"):
+                    c_block = fb_feedback.get(c_key)
+                    if isinstance(c_block, dict):
+                        for edge in (c_block.get("edges") or [])[:5]:
+                            c_node = (edge or {}).get("node") or {}
+                            c_body = ((c_node.get("body") or {}).get("text")) if isinstance(c_node.get("body"), dict) else None
+                            if c_body and _is_valid_comment_line(c_body):
+                                gql_comments.append(c_body.strip()[:220])
             permalink = node.get("permalink_url") or node.get("url")
             self.posts.append({
                 "url": permalink,
@@ -224,6 +234,7 @@ class GraphQLInterceptor:
                 "likes": int(reactions) if isinstance(reactions, int) else None,
                 "comments_count": int(comments) if isinstance(comments, int) else None,
                 "views": node.get("video_view_count"),
+                "sample_comments": gql_comments,
                 "timestamp": iso_ts,
                 "source": "graphql",
             })
@@ -482,6 +493,114 @@ def crawl_about_and_transparency(page: Any, base_url: str, phone_extractor: Any)
     return info
 
 
+_FB_CHROME_SUBSTRINGS = (
+    "find friends",
+    "number of unread notifications",
+    "new notification in settings",
+    "active status indicator",
+    "search facebook",
+    "create new account",
+    "forgot account",
+    "see more on facebook",
+    "البحث في فيسبوك",
+    "البحث عن أصدقاء",
+    "مؤشر حالة النشاط",
+    "إشعار جديد في الإعدادات",
+    "عدد الإشعارات غير المقروءة",
+)
+
+_FB_CHROME_EXACT = {
+    "notifications",
+    "messenger",
+    "menu",
+    "home",
+    "watch",
+    "video",
+    "marketplace",
+    "groups",
+    "gaming",
+    "account",
+    "log in",
+    "sign up",
+    "الإشعارات",
+    "الصفحة الرئيسية",
+    "القائمة",
+}
+
+_COMMENT_NOISE_EXACT = {
+    "like",
+    "reply",
+    "share",
+    "most relevant",
+    "all comments",
+    "newest",
+    "top fan",
+    "author",
+    "see more",
+    "view more comments",
+    "write a comment...",
+    "write a comment",
+    "أعجبني",
+    "رد",
+    "مشاركة",
+    "عرض المزيد",
+    "عرض المزيد من التعليقات",
+    "اكتب تعليقاً",
+    "اكتب تعليقا",
+    "المعجب الأبرز",
+}
+
+
+def clean_bio_cta_text(raw: str | None, max_len: int = 400) -> str:
+    """Strip logged-in Facebook/social UI chrome noise from extracted bio/CTA text."""
+    if not raw:
+        return ""
+    parts = re.split(r"[\r\n|]+", str(raw))
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for part in parts:
+        seg = re.sub(r"\s+", " ", part).strip(" ·•|-")
+        if len(seg) <= 2:
+            continue
+        low = seg.lower()
+        if low in _FB_CHROME_EXACT:
+            continue
+        if any(marker in low for marker in _FB_CHROME_SUBSTRINGS):
+            continue
+        if low not in seen:
+            seen.add(low)
+            cleaned.append(seg)
+    return " | ".join(cleaned)[:max_len]
+
+
+def _is_valid_comment_line(text: str | None) -> bool:
+    """Return True if a scraped line looks like a real audience comment rather than UI chrome."""
+    if not text:
+        return False
+    s = re.sub(r"\s+", " ", str(text)).strip()
+    if len(s) < 4:
+        return False
+    low = s.lower()
+    if low in _COMMENT_NOISE_EXACT:
+        return False
+    if any(marker in low for marker in _FB_CHROME_SUBSTRINGS):
+        return False
+    if re.fullmatch(r"\d+\s*[smhdwyأيدس]?", low):
+        return False
+    return True
+
+
+def _is_valid_reel_url(url: str | None) -> bool:
+    """Verify URL points to an actual Reel/Video ID rather than a generic /reel/ tab link."""
+    if not url:
+        return False
+    s = str(url).strip()
+    return bool(
+        re.search(r"/(?:reel|reels|videos?|p)/[A-Za-z0-9_-]{5,}", s, re.IGNORECASE)
+        or re.search(r"/video/\d{5,}", s, re.IGNORECASE)
+    )
+
+
 def crawl_reels_tab(page: Any, base_url: str, interceptor: GraphQLInterceptor) -> list[dict[str, Any]]:
     """Visit /reels tab to capture Reel views and top outlier videos."""
     clean = base_url.rstrip("/").split("?")[0]
@@ -493,20 +612,21 @@ def crawl_reels_tab(page: Any, base_url: str, interceptor: GraphQLInterceptor) -
         human_scroll(page, steps=2)
 
         # Merge GraphQL-captured reels first
-        if interceptor.reels:
-            reels.extend(interceptor.reels[:8])
+        for gr in interceptor.reels[:12]:
+            if _is_valid_reel_url(gr.get("url")):
+                reels.append(gr)
 
         # DOM fallback for Reel links & view counts (e.g. 12.5K views)
         anchors = page.locator("a[href*='/reel/']")
         seen_urls = {r.get("url") for r in reels if r.get("url")}
-        for i in range(min(anchors.count(), 12)):
+        for i in range(min(anchors.count(), 16)):
             try:
                 href = anchors.nth(i).get_attribute("href") or ""
                 if href.startswith("/"):
                     parsed = urlparse(base_url)
                     href = f"{parsed.scheme}://{parsed.netloc}{href}"
                 href = href.split("?")[0]
-                if not href or href in seen_urls:
+                if not _is_valid_reel_url(href) or href in seen_urls:
                     continue
                 seen_urls.add(href)
                 txt = (anchors.nth(i).inner_text() or "").strip()
@@ -893,7 +1013,7 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
             "social_url": scrape_result.get("url"),
             "social_handles": about.get("social_handles") or scrape_result.get("social_handles") or {},
         },
-        "bio_cta_audit": scrape_result.get("bio") or "",
+        "bio_cta_audit": clean_bio_cta_text(scrape_result.get("bio")),
     }
 
     total_posts = len(posts)
@@ -936,11 +1056,17 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
     if not followers_breakdown:
         followers_breakdown[scrape_result.get("platform", "Social")] = fb_foll
 
-    merged_reels = [dict(r, platform=r.get("platform") or "Facebook") for r in reels]
+    merged_reels = [
+        dict(r, platform=r.get("platform") or "Facebook")
+        for r in reels
+        if _is_valid_reel_url(r.get("url"))
+    ]
     for r_ig in ig_data.get("reels") or []:
-        merged_reels.append(dict(r_ig, platform="Instagram"))
+        if _is_valid_reel_url(r_ig.get("url")):
+            merged_reels.append(dict(r_ig, platform="Instagram"))
     for v_tt in tt_data.get("videos") or []:
-        merged_reels.append(dict(v_tt, platform="TikTok"))
+        if _is_valid_reel_url(v_tt.get("url")):
+            merged_reels.append(dict(v_tt, platform="TikTok"))
     merged_reels.sort(key=lambda x: x.get("views") or 0, reverse=True)
     marketing_engine["top_reels"] = merged_reels[:8]
 
@@ -959,10 +1085,16 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
     avg_comments = round(sum(p.get("comments_count") or 0 for p in posts) / total_posts, 1) if total_posts else 0
     eng_rate = round(((avg_likes + avg_comments) / followers) * 100, 2) if followers > 0 and total_posts else 0.0
 
-    raw_comments = []
-    for p in posts:
-        for c in p.get("sample_comments") or []:
-            raw_comments.append(c)
+    raw_comments: list[str] = []
+    seen_comments: set[str] = set()
+    comment_sources = list(scrape_result.get("raw_comments_collected") or [])
+    for p in posts + (ig_data.get("posts") or []) + (scrape_result.get("dom_posts") or []):
+        comment_sources.extend(p.get("sample_comments") or [])
+    for c in comment_sources:
+        cleaned_c = re.sub(r"\s+", " ", str(c or "")).strip()[:220]
+        if _is_valid_comment_line(cleaned_c) and cleaned_c.lower() not in seen_comments:
+            seen_comments.add(cleaned_c.lower())
+            raw_comments.append(cleaned_c)
 
     audience_proof = {
         "followers_breakdown": followers_breakdown,
@@ -974,7 +1106,7 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
         "marketing_ux_leaks": [],
         "buying_objections": [],
         "love_triggers": [],
-        "raw_comments_sample": raw_comments[:15],
+        "raw_comments_sample": raw_comments[:20],
     }
 
     return {
@@ -1480,7 +1612,7 @@ def _scrape_instagram_v5(page: Any, ig_url: str, max_posts: int = 8) -> dict[str
         human_pause(page, 2.5, 4.0)
         human_scroll(page, steps=2)
         body = page.inner_text("body") or ""
-        out["bio"] = " | ".join([ln.strip() for ln in body.splitlines()[:12] if len(ln.strip()) > 6])[:350]
+        out["bio"] = clean_bio_cta_text(" | ".join([ln.strip() for ln in body.splitlines()[:12] if len(ln.strip()) > 6]), max_len=350)
         if ig_interceptor.followers_candidates:
             out["followers_count"] = max(ig_interceptor.followers_candidates)
         else:
@@ -1509,7 +1641,7 @@ def _scrape_tiktok_v5(page: Any, tt_url: str, max_videos: int = 8) -> dict[str, 
         human_pause(page, 2.5, 4.0)
         human_scroll(page, steps=2)
         body = page.inner_text("body") or ""
-        out["bio"] = " | ".join([ln.strip() for ln in body.splitlines()[:12] if len(ln.strip()) > 6])[:350]
+        out["bio"] = clean_bio_cta_text(" | ".join([ln.strip() for ln in body.splitlines()[:12] if len(ln.strip()) > 6]), max_len=350)
 
         for sel, key in (("[data-e2e='followers-count']", "followers_count"), ("[data-e2e='likes-count']", "total_likes")):
             try:
@@ -1655,7 +1787,7 @@ def scrape_single_url_v5(
 
             body_text = page.inner_text("body") or ""
             result["phones"] = phone_extractor(body_text)
-            result["bio"] = " | ".join([ln.strip() for ln in body_text.splitlines()[:15] if len(ln.strip()) > 10])[:400]
+            result["bio"] = clean_bio_cta_text(" | ".join([ln.strip() for ln in body_text.splitlines()[:15] if len(ln.strip()) > 10]), max_len=400)
             result["fb_reviews"] = _extract_fb_reviews(body_text)
             result["address"] = _extract_address(body_text)
             result["social_handles"] = _extract_social_handles(body_text)
@@ -1680,13 +1812,14 @@ def scrape_single_url_v5(
                 if len(txt) < 25:
                     continue
                 lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
+                dom_comments = [ln[:220] for ln in lines[-5:] if _is_valid_comment_line(ln)][:3]
                 dom_posts.append({
                     "url": target_url,
                     "type": "reel" if "reel" in txt.lower() else "post",
                     "caption": " ".join(lines[1:6])[:500] if len(lines) > 1 else lines[0][:500],
                     "likes": None,
                     "comments_count": None,
-                    "sample_comments": [ln[:160] for ln in lines[-3:] if len(ln) > 12][:2],
+                    "sample_comments": dom_comments,
                     "source": "dom_fallback",
                 })
 
@@ -1724,7 +1857,15 @@ def scrape_single_url_v5(
             result["active_ads_count"] = meta_ads_res.get("active_ads_count", 0)
 
             gql_posts = interceptor.deduplicated_posts(limit=max_posts)
+            result["dom_posts"] = dom_posts
             result["posts"] = gql_posts if gql_posts else dom_posts
+            # Always preserve DOM & GraphQL & IG comments regardless of which post source won
+            collected_comments: list[str] = []
+            for p_item in (gql_posts or []) + (dom_posts or []) + ((result.get("instagram") or {}).get("posts") or []):
+                for c in p_item.get("sample_comments") or []:
+                    if _is_valid_comment_line(c) and c not in collected_comments:
+                        collected_comments.append(c)
+            result["raw_comments_collected"] = collected_comments[:25]
         except Exception as exc:
             result["error"] = str(exc)
         finally:

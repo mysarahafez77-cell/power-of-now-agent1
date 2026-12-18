@@ -9,6 +9,7 @@ All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documente
 - **Unified Documentation Tree (`T01`):** Created structured `docs/` (`01-inventory/`, `02-architecture/`, `03-outputs-and-usage/`, `AGENT_1_PROGRESS.md`, `DECISIONS_AND_SOLUTIONS.md`, `BACKLOG_IDEAS.md`), `requirements.txt`, and `CHANGELOG.md`.
 - **Security & Local Backup (`T02`):** Hardened `.gitignore` (`backups/`, `tests/`, cookies, temp media), added `scripts/backup_supabase.py` (`BACKUP` command exporting all 7 Supabase tables), and upgraded `Reset DB` in `dashboard/index.html` with a double-confirmation `DELETE` guard across all 7 tables.
 - **Data Integrity & Deduplication (`T03`):** Added `merge_non_destructive()`, `find_existing_brand_id()` (exact name, `page_id`, social slug, normalized name+governorate), `business_profile.page_id`, and `followers_count > 0` guard in `scripts/deep_scraper_v5.py`.
+- **Comments, Bio Chrome & Reel Cleanup (`T04`):** Merged DOM + GraphQL + IG comments into `raw_comments_sample`, stripped Facebook UI chrome from `bio_cta_audit` in both scraper and `dashboard/index.html`, and filtered phantom `/reel/` URLs without video IDs.
 
 ### Changed
 - **`README.md` (`T01`):** Replaced outdated v3.0/5-table/Vercel references with accurate local-first Windows architecture and direct links to `AGENTS.md` and `docs/`.

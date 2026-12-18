@@ -72,3 +72,4 @@
 - **تصنيف السوق المحلي (`market_role`):** يكون `local_battlefield` **فقط** عندما تكون `governorate == 'Ismailia'`، وجميع المحافظات الأخرى (`Cairo`, `Alexandria`, ...) = `inspiration_lab`.
 - **التحديث غير المدمّر (`Non-Destructive Upsert` — ✅ مفعّل `T03`):** عبر `merge_non_destructive()` داخل `scripts/deep_scraper_v5.py`، يُمنع استبدال التعليقات الموجودة، أو ألوان الشعار، أو أفضل الريلز، أو بيانات `human_screenshot` بمصفوفات فارغة `[]` أو قيم `null` أو `"unknown"`.
 - **منع التكرار (`✅ مفعّل T03`):** يبحث `find_existing_brand_id()` بالاسم المطابق، ثم `page_id`، ثم رابط/handle المنصة في `social_metrics`، ثم الاسم المطبّع + المحافظة، كما يمنع إدخال صفوف `social_metrics` بمتابعين `<= 0`.
+- **جودة وتنظيف النصوص والتعليقات (`✅ مفعّل T04`):** يتم تنظيف `bio_cta_audit` عبر `clean_bio_cta_text()` (والواجهة `cleanBioAuditText()`)، ودمج تعليقات DOM + GraphQL + IG في `raw_comments_sample` بدون فقدان، وحجب روابط `/reel/` الفارغة بدون معرف فيديو عبر `_is_valid_reel_url()`.

@@ -1286,6 +1286,43 @@
       return text ? JSON.parse(text) : null;
     }
 
+    function cleanBioAuditText(raw) {
+      if (!raw) return "";
+      const noiseSub = [
+        "find friends",
+        "number of unread notifications",
+        "new notification in settings",
+        "active status indicator",
+        "search facebook",
+        "create new account",
+        "البحث في فيسبوك",
+        "البحث عن أصدقاء",
+        "مؤشر حالة النشاط",
+        "إشعار جديد في الإعدادات",
+        "عدد الإشعارات غير المقروءة"
+      ];
+      const noiseExact = new Set(["notifications", "messenger", "menu", "home", "watch", "video", "marketplace", "groups", "gaming", "account", "log in", "sign up", "الإشعارات", "الصفحة الرئيسية", "القائمة"]);
+      const seen = new Set();
+      return String(raw)
+        .split(/[\r\n|]+/)
+        .map(s => s.replace(/\s+/g, " ").replace(/^[·•|\-\s]+|[·•|\-\s]+$/g, ""))
+        .filter(seg => {
+          if (seg.length <= 2) return false;
+          const low = seg.toLowerCase();
+          if (noiseExact.has(low) || noiseSub.some(m => low.includes(m))) return false;
+          if (seen.has(low)) return false;
+          seen.add(low);
+          return true;
+        })
+        .join(" | ");
+    }
+
+    function isValidReelUrl(url) {
+      if (!url) return false;
+      const s = String(url).trim();
+      return /\/(?:reel|reels|videos?|p)\/[A-Za-z0-9_-]{5,}/i.test(s) || /\/video\/\d{5,}/i.test(s);
+    }
+
     function normalizeBrandRecords(brands, gmaps, socials, ads, dnas) {
       const gMap = new Map(), sMap = new Map(), aMap = new Map(), dMap = new Map();
       (gmaps || []).forEach(r => { if (!gMap.has(r.brand_id)) gMap.set(r.brand_id, []); gMap.get(r.brand_id).push(r); });
@@ -1332,7 +1369,8 @@
           ap,
           logoColors,
           coverHero: me.cover_hero_message || null,
-          topReels: Array.isArray(me.top_reels) ? me.top_reels : [],
+          topReels: (Array.isArray(me.top_reels) ? me.top_reels : []).filter(x => isValidReelUrl(x?.url)),
+          bioAudit: cleanBioAuditText(bp.bio_cta_audit),
           priceTransparency: bp.price_transparency || "unknown",
           rawComments,
           fbReviews: ap.fb_reviews || null,
@@ -2130,7 +2168,7 @@
             ${r.bp.operating_hours ? `<p class="panel-note">ساعات العمل: <strong>${escapeHtml(r.bp.operating_hours)}</strong></p>` : ""}
             <p class="panel-note">تقييم فيسبوك: <strong>${r.fbReviews ? `${r.fbReviews.recommend_pct ?? "—"}% توصية (${formatNumber(r.fbReviews.reviews_count)} مراجعة)` : "—"}</strong> | تقييم جوجل: <strong>${r.rating !== null ? `${r.rating.toFixed(1)} ★ (${formatNumber(r.reviews_count)})` : "—"}</strong></p>
           </div>
-          ${r.bp.bio_cta_audit ? `<div class="dna-section"><h4>📝 تحليل البايو والـ CTA (Bio Audit)</h4><p class="panel-note" style="color:var(--text-primary)">${escapeHtml(r.bp.bio_cta_audit)}</p></div>` : ""}
+          ${r.bioAudit ? `<div class="dna-section"><h4>📝 تحليل البايو والـ CTA (Bio Audit)</h4><p class="panel-note" style="color:var(--text-primary)">${escapeHtml(r.bioAudit)}</p></div>` : ""}
           <div class="dna-section">
             <h4>📞 قنوات البيع والتواصل</h4>
             ${allPhones.length ? `<div class="pill-row" style="margin-bottom:6px">${allPhones.map(ph => `<span class="chip teal mono">${escapeHtml(ph)}</span>`).join("")}</div>` : `<p class="panel-note">لا توجد أرقام مسجلة</p>`}

@@ -32,4 +32,4 @@
 | `T11` | Stage 3 | إعادة تصميم `dashboard/index.html` بهوية `Soft Agency Neo-Brutalism` ومرونة 100% لأي حجم بيانات | UI / UX | P1 | Wing 2 | ✅ DONE | `8ca328b` |
 | `T12` | Stage 4 | بناء محرك المزامنة التلقائي `scripts/sync_pon_hub.py` -> `pon-hub/hub-data.js` (بشروحات عربية للمؤسس) | pon-hub | P1 | Wing 1 | ✅ DONE | `c9688bb` |
 | `T13` | Stage 4 | بناء لوحة المؤسس `pon-hub/index.html` (5 تبويبات بلغة بيزنس عربية واضحة + تفاصيل تقنية مطوية + قائمة المهارات) | pon-hub | P1 | Wing 2 | ✅ DONE | `a7029d1` |
-| `T14` | Stage 5 | اختبار الدخان الحي (`RUN AGENT 1`) + التحقق من الداشبورد و`pon-hub` 100% + إغلاق `CHANGELOG.md` + وسم `v1.0.0-agent-1` | QA / Security | P0 | Wing 1 + Wing 3 | ✅ DONE | `pending-stamp` |
+| `T14` | Stage 5 | اختبار الدخان الحي (`RUN AGENT 1`) + التحقق من الداشبورد و`pon-hub` 100% + إغلاق `CHANGELOG.md` + وسم `v1.0.0-agent-1` | QA / Security | P0 | Wing 1 + Wing 3 | ✅ DONE | `23dd165` |

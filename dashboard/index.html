@@ -1578,12 +1578,14 @@
         const reelsLen = r.topReels.length;
         reelsItems += reelsLen;
         totalItems += postsLen + reelsLen;
+        const shortBrand = r.brand_name.split("|")[0].trim();
+        const gov = r.governorate || "Egypt";
 
         if (r.coverHero) {
           hookRows.push({
             id: r.id,
-            brand: r.brand_name.split("|")[0].trim(),
-            gov: r.governorate || "Egypt",
+            brand: shortBrand,
+            gov,
             tag: "Cover Hero",
             text: r.coverHero,
             offer: (r.bp.active_offer_mechanics || [])[0] || ""
@@ -1593,29 +1595,51 @@
           const intel = extractAdIntelligence(ad, r.brand_name);
           hookRows.push({
             id: r.id,
-            brand: r.brand_name.split("|")[0].trim(),
-            gov: r.governorate || "Egypt",
+            brand: shortBrand,
+            gov,
             tag: intel.angle,
             text: intel.headline,
             offer: intel.offers[0] || (ad.cta || "")
           });
         });
-        if (r.topReels.length && Number(r.topReels[0]?.views || 0) >= 20000) {
+
+        // Organic hooks (100% evidence from scraped captions/hooks, especially vital for 0-ad brands)
+        const organicSet = new Set();
+        [...(r.me.top_video_hooks || []), ...r.socials.flatMap(s => s.hook_patterns || [])].forEach(rawH => {
+          const cleanH = String(rawH || "").replace(/\s+/g, " ").trim();
+          if (cleanH.length >= 6 && !organicSet.has(cleanH.toLowerCase()) && organicSet.size < 3) {
+            organicSet.add(cleanH.toLowerCase());
+            hookRows.push({
+              id: r.id,
+              brand: shortBrand,
+              gov,
+              tag: "Organic Hook",
+              text: cleanH,
+              offer: r.activeAdsCount === 0 ? "محتوى عضوي (0 إعلانات)" : "Hook عضوي"
+            });
+          }
+        });
+
+        const topReel = r.topReels[0];
+        if (topReel && (Number(topReel.views || 0) >= 20000 || Number(topReel.view_to_follower_pct || 0) >= 25 || r.activeAdsCount === 0)) {
+          const viewsTxt = topReel.views ? formatCompact(topReel.views) : "—";
           hookRows.push({
             id: r.id,
-            brand: r.brand_name.split("|")[0].trim(),
-            gov: r.governorate || "Egypt",
-            tag: `Viral Reel ${formatCompact(r.topReels[0].views)}`,
-            text: `فيديو Reels محقق ${formatNumber(r.topReels[0].views)} مشاهدة`,
-            offer: "استنساخ سكريبت الريل"
+            brand: shortBrand,
+            gov,
+            tag: topReel.angle_tag ? `${topReel.angle_tag} • ${viewsTxt}` : `Reel ${viewsTxt}`,
+            text: topReel.why_it_worked || topReel.spoken_hook || topReel.caption || (topReel.views ? `فيديو Reels محقق ${formatNumber(topReel.views)} مشاهدة` : "فيديو Reels مسحوب"),
+            offer: topReel.view_to_follower_pct ? `وصول ${topReel.view_to_follower_pct}% من المتابعين` : (r.activeAdsCount === 0 ? "أفضل ريل عضوي" : "")
           });
         }
       });
 
       const avgReels = totalItems ? Math.round((reelsItems / totalItems) * 100) : 0;
       const avgPosts = Math.max(0, 100 - avgReels);
-      const govs = ["all", ...Array.from(new Set(hookRows.map(h => h.gov).filter(Boolean)))];
-      const filteredHooks = (state.hooksGov === "all" ? hookRows : hookRows.filter(h => h.gov === state.hooksGov)).slice(0, 25);
+      const rawGovs = Array.from(new Set(state.records.map(r => r.governorate).filter(Boolean).concat(hookRows.map(h => h.gov).filter(Boolean))));
+      rawGovs.sort((a, b) => (a.toLowerCase() === "ismailia" ? -1 : b.toLowerCase() === "ismailia" ? 1 : a.localeCompare(b)));
+      const govs = ["all", ...rawGovs];
+      const filteredHooks = (state.hooksGov === "all" ? hookRows : hookRows.filter(h => h.gov === state.hooksGov)).slice(0, 30);
 
       box.innerHTML = `
         <div>
@@ -1633,14 +1657,14 @@
         <div class="hooks-bank-scroll">
           ${filteredHooks.map(h => `
             <div class="hook-row" data-open-id="${escapeHtml(h.id)}">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap">
                 <strong>${escapeHtml(h.brand)} <span class="panel-note">(${escapeHtml(govLabel(h.gov))})</span></strong>
                 <span class="chip brass">${escapeHtml(h.tag)}</span>
               </div>
-              <div style="color:var(--text-primary)">${escapeHtml(h.text.slice(0, 110))}</div>
+              <div style="color:var(--text-primary)">${escapeHtml(h.text.slice(0, 130))}</div>
               ${h.offer ? `<div class="panel-note" style="color:var(--accent-teal);margin-top:2px">🎯 ${escapeHtml(h.offer)}</div>` : ""}
             </div>
-          `).join("") || `<div class="panel-note">لا توجد Hooks مسجلة لهذا الفلتر بعد.</div>`}
+          `).join("") || `<div class="empty-state">لا توجد Hooks مسجلة لهذا الفلتر بعد.</div>`}
         </div>
       `;
       box.querySelectorAll("[data-hgov]").forEach(b => b.addEventListener("click", () => { state.hooksGov = b.dataset.hgov; renderHooksBank(); }));
@@ -1938,7 +1962,7 @@
         .slice(0, 5);
 
       const labHooks = state.records
-        .filter(x => x.market_role === "inspiration_lab" || x.id === "20000000-0000-0000-0000-000000000001")
+        .filter(x => x.market_role === "inspiration_lab")
         .flatMap(x => x.socials.flatMap(s => (s.hook_patterns || []).map(h => ({ brand: x.brand_name.split("|")[0].trim(), hook: h }))))
         .slice(0, 6);
 
@@ -2079,8 +2103,12 @@
           const intel = extractAdIntelligence(ad, r.brand_name);
           winningHooks.push(`${bName}: ${intel.headline.slice(0, 55)}`);
         });
+        if (!r.ads?.length) {
+          const orgHook = (r.me.top_video_hooks || [])[0] || r.socials.flatMap(s => s.hook_patterns || [])[0];
+          if (orgHook) winningHooks.push(`${bName} (عضوي): ${String(orgHook).slice(0, 55)}`);
+        }
       });
-      document.getElementById("pitch-hooks-box").innerHTML = winningHooks.slice(0, 12).map(h => `<span class="chip brass">${escapeHtml(h)}</span>`).join("");
+      document.getElementById("pitch-hooks-box").innerHTML = winningHooks.slice(0, 12).map(h => `<span class="chip brass">${escapeHtml(h)}</span>`).join("") || `<span class="panel-note">لا توجد Hooks مسجلة بعد.</span>`;
     }
 
     function setDrawerTab(tabName) {
@@ -2113,15 +2141,47 @@
 
       const reelsHtml = r.topReels.length
         ? r.topReels.map(rl => `
-            <div class="reel-link-card">
-              <div style="display:flex;align-items:center;gap:6px;min-width:0">
-                <span class="chip indigo">${escapeHtml(rl.platform || "Facebook")}</span>
-                <a href="${escapeHtml(rl.url || "#")}" target="_blank" style="color:var(--accent-teal);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml((rl.url || "").slice(0, 44))}...</a>
+            <div class="reel-link-card" style="flex-direction:column;align-items:stretch;gap:6px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1">
+                  <span class="chip indigo">${escapeHtml(rl.platform || "Facebook")}</span>
+                  <a href="${escapeHtml(rl.url || "#")}" target="_blank" style="color:var(--accent-teal);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml((rl.url || "").slice(0, 48))}...</a>
+                </div>
+                <div class="pill-row">
+                  ${rl.angle_tag ? `<span class="chip">${escapeHtml(rl.angle_tag)}</span>` : ""}
+                  ${rl.view_to_follower_pct ? `<span class="chip teal mono">📈 ${escapeHtml(String(rl.view_to_follower_pct))}% من المتابعين</span>` : ""}
+                  <span class="chip brass mono">${formatCompact(rl.views || 0)} مشاهدة</span>
+                </div>
               </div>
-              <span class="chip brass mono">${formatCompact(rl.views || 0)} مشاهدة</span>
+              ${rl.visual_hook ? `<div class="panel-note"><strong>الهوك البصري:</strong> ${escapeHtml(rl.visual_hook)}</div>` : ""}
+              ${rl.spoken_hook ? `<div class="panel-note"><strong>الهوك المنطوق:</strong> "${escapeHtml(rl.spoken_hook)}"</div>` : ""}
+              ${rl.why_it_worked ? `<div class="panel-note" style="color:var(--text-primary)"><strong>لماذا نجح (بالدليل):</strong> ${escapeHtml(rl.why_it_worked)}</div>` : ""}
             </div>
           `).join("")
         : `<p class="panel-note">لا توجد Reels/Videos مسجلة بعد.</p>`;
+
+      const organicHooks = Array.from(new Set(
+        [...(r.me.top_video_hooks || []), ...r.socials.flatMap(s => s.hook_patterns || [])]
+          .map(h => String(h || "").replace(/\s+/g, " ").trim())
+          .filter(h => h.length >= 6)
+      )).slice(0, 6);
+      const mediaMix = r.me.media_mix_ratio || {};
+      const engVal = Number(r.ap.engagement_rate || 0);
+      const evSource = r.dna?.evidence_source || (r.human_verified ? "human_screenshot" : "auto_scraped");
+      const organicEngineHtml = r.activeAdsCount === 0 ? `
+        <div class="dna-section">
+          <h4>🌱 محرك المحتوى العضوي (Organic Content Engine — 0 إعلانات ممولة)</h4>
+          <div class="pill-row" style="margin-bottom:8px">
+            <span class="chip ${evSource === "human_screenshot" ? "teal" : "indigo"}">المصدر: ${escapeHtml(evSource)}</span>
+            ${r.me.posting_frequency ? `<span class="chip">${escapeHtml(r.me.posting_frequency)}</span>` : ""}
+            ${(mediaMix.reels_pct || mediaMix.static_pct) ? `<span class="chip brass mono">Reels ${mediaMix.reels_pct || 0}% / Static ${mediaMix.static_pct || 0}%</span>` : ""}
+            ${engVal > 0 ? `<span class="chip teal mono">تفاعل ${engVal}%</span>` : ""}
+          </div>
+          ${organicHooks.length
+            ? `<div style="display:flex;flex-direction:column;gap:5px">${organicHooks.map(h => `<div class="comment-item">🎯 ${escapeHtml(h)}</div>`).join("")}</div>`
+            : `<p class="panel-note">لا توجد Hooks عضوية مسحوبة بعد لهذا البراند.</p>`}
+        </div>
+      ` : "";
 
       const commentsHtml = r.rawComments.length
         ? r.rawComments.map(c => `<div class="comment-item">${escapeHtml(c)}</div>`).join("")
@@ -2198,6 +2258,7 @@
             <h4>🎬 أعلى فيديوهات Reels ومشاهداتها</h4>
             ${reelsHtml}
           </div>
+          ${organicEngineHtml}
           <div class="dna-section">
             <h4>📢 مكتبة إعلانات ميتا وتفكيك الإعلانات</h4>
             <div class="pill-row" style="margin-bottom:6px">

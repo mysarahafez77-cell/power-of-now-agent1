@@ -27,7 +27,7 @@
 | `T06` | Stage 1 | إعادة ربط سير عمل `ADD SCREENSHOTS` (`scripts/ingest_screenshots.py`) بـ Vision + `Non-Destructive Upsert` | Coding / Data | P0 | Wing 3 + Wing 1 | ✅ DONE | `7939f19` |
 | `T07` | Stage 2 | تحليل محتوى الفيديو الفعلي (إطارات + تفريغ صوتي + Gemini) وحساب `view_to_follower_pct` و`why_it_worked` | Coding / Data | P1 | Wing 3 + Wing 1 | ✅ DONE | `beb0563` |
 | `T08` | Stage 2 | تحسين موثوقية سحب إنستجرام عبر `systematic-debugging` (فك `l.php`، منع تسرب `GraphQLInterceptor`، fallback آمن) | Coding / Data | P1 | Wing 1 | ✅ DONE | `86804ee` |
-| `T09` | Stage 2 | بناء `Ops Validator` + التقاط توكنز `usageMetadata` + `RUN BATCH` المعزول + سجل `data/ops_telemetry.json` | QA / Security | P1 | Wing 1 | ✅ DONE | `pending-stamp` |
+| `T09` | Stage 2 | بناء `Ops Validator` + التقاط توكنز `usageMetadata` + `RUN BATCH` المعزول + سجل `data/ops_telemetry.json` | QA / Security | P1 | Wing 1 | ✅ DONE | `e26a62a` |
 | `T10` | Stage 3 | كارت `Organic Content Engine` في Tab 2 لبراندات 0 إعلانات + إظهار الإسماعيلية والـ Organic Hooks في `Hooks Bank` | Marketing / Evidence | P1 | Wing 3 | ⏳ PENDING | — |
 | `T11` | Stage 3 | إعادة تصميم `dashboard/index.html` بهوية `Soft Agency Neo-Brutalism` ومرونة 100% لأي حجم بيانات | UI / UX | P1 | Wing 2 | ⏳ PENDING | — |
 | `T12` | Stage 4 | بناء محرك المزامنة التلقائي `scripts/sync_pon_hub.py` -> `pon-hub/hub-data.js` (بشروحات عربية للمؤسس) | pon-hub | P1 | Wing 1 | ⏳ PENDING | — |

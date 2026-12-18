@@ -13,6 +13,7 @@
 | `CHANGELOG.md` | سجل التغييرات والإصدارات | ✅ نشط |
 | `requirements.txt` | حزم Python الأساسية لبيئة `.venv` | ✅ نشط |
 | `start_dashboard.bat` | مشغّل محلي بضغطة واحدة للوحة Agent 1 (`127.0.0.1:8080`) | ✅ نشط |
+| `start_pon_hub.bat` | مشغّل محلي بضغطة واحدة للوحة المؤسس `pon-hub` (`127.0.0.1:8090` مع مزامنة تلقائية) | ✅ نشط |
 | `scripts/scrapers.py` | واجهة CLI الموحدة لأدوات السحب، الخرائط، الفيديو، الألوان، والـ `--url` | ✅ نشط |
 | `scripts/deep_scraper_v5.py` | محرك السحب متعدد المنصات v5.0 (FB + IG + TikTok + Vision + Ads + Maps + Supabase) | ✅ نشط |
 | `scripts/ingest_screenshots.py` | محرك استقبال وتحليل سكرين شوتس المالك (`ADD SCREENSHOTS`) ودمجها بدون حذف البيانات الحالية | ✅ نشط |
@@ -20,6 +21,7 @@
 | `scripts/ops_validator.py` | مدقق التشغيل المغلق (حساب المدة، التوكنز والتكلفة، نسبة الاكتمال، `Skills Used`، وحفظ `data/ops_telemetry.json`) | ✅ نشط |
 | `scripts/run_batch.py` | مشغّل السحب المتسلسل المعزول للأخطاء (`RUN BATCH`) بفترات راحة بشرية | ✅ نشط |
 | `scripts/sync_pon_hub.py` | محرك المزامنة التلقائي الذي يمسح المستودع ويبني `pon-hub/hub-data.js` بدون تكرار يدوي | ✅ نشط |
+| `scripts/serve_pon_hub.py` | خادم HTTP محلي ومزامن تلقائي لفتح `pon-hub/index.html` على `127.0.0.1:8090` | ✅ نشط |
 | `scripts/watchlist_reminders.py` | ماسح إشارات المتابعة ومولّد أحداث تقويم Google وملفات `.ics` | ✅ نشط |
 | `scripts/backup_supabase.py` | تصدير نسخة احتياطية فورية لجميع جداول Supabase الـ 7 إلى ملف JSON محلي مؤرخ (`backups/`) | ✅ نشط |
 | `scripts/serve_dashboard.py` | خادم HTTP محلي لفتح `dashboard/index.html` على `127.0.0.1:8080` | ✅ نشط |
@@ -27,7 +29,7 @@
 | `.agent/skills/` | مهارات الأجنحة الـ 3 (16 مهارة + ملفي قواعد المشروع) | ✅ نشط |
 | `.agent/workflows/run-agent-1.md` | تدفق تشغيل `RUN AGENT 1` | ✅ نشط |
 | `docs/` | شجرة التوثيق الموحدة (`01-inventory/`, `02-architecture/`, `03-outputs-and-usage/`, التقدم، القرارات، الأفكار) | ✅ نشط |
-| `pon-hub/` | لوحة المؤسس والمتابعة التلقائية الشاملة (`T12`–`T13`) | ⏳ مخطط |
+| `pon-hub/` | لوحة المؤسس الشاملة (`pon-hub/index.html` + `hub-data.js` — 5 تبويبات بلغة بيزنس عربية واضحة) | ✅ نشط |
 
 ---
 

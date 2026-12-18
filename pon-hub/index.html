@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Power of Now OS — لوحة قيادة المؤسس (pon-hub)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="./hub-data.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #FAF7F2;
+      --bg-surface: #FFFFFF;
+      --bg-surface-2: #F6F1E7;
+      --border: #111111;
+      --border-subtle: rgba(17, 17, 17, 0.16);
+      --text-primary: #111111;
+      --text-secondary: #44403C;
+      --text-muted: #6B6560;
+      --mint: #A7F3D0;
+      --mint-ink: #065F46;
+      --yellow: #FDE68A;
+      --yellow-ink: #78350F;
+      --lavender: #DDD6FE;
+      --lavender-ink: #3B0764;
+      --coral: #FECACA;
+      --coral-ink: #7F1D1D;
+      --shadow-card: 4px 4px 0 #111111;
+      --shadow-sm: 2px 2px 0 #111111;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --font-sans: "Cairo", system-ui, -apple-system, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.65;
+      min-height: 100vh;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell { max-width: 1440px; margin: 0 auto; padding: 20px 22px 54px; }
+
+    /* Header */
+    .topbar {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .topbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--mint-ink);
+      letter-spacing: 0.06em;
+    }
+    .hub-title { font-size: 22px; font-weight: 800; color: var(--text-primary); }
+    .hub-sub { font-size: 13px; color: var(--text-secondary); }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .kpi-box {
+      background: var(--bg-surface-2);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .kpi-box.mint { background: var(--mint); }
+    .kpi-box.yellow { background: var(--yellow); }
+    .kpi-box.lavender { background: var(--lavender); }
+    .kpi-label { font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+    .kpi-val { font-size: 24px; font-weight: 800; font-family: var(--font-mono); color: #111111; }
+    .kpi-foot { font-size: 11.5px; color: var(--text-secondary); }
+
+    /* Navigation Tabs */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab-pill {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 9px 15px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease;
+    }
+    .tab-pill:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #111111; background: var(--bg-surface-2); }
+    .tab-pill:active { transform: translate(2px, 2px); box-shadow: 0 0 0 #111111; }
+    .tab-pill.active { background: var(--mint); }
+
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+
+    /* Cards & Grids */
+    .panel {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .panel-title { font-size: 16px; font-weight: 800; }
+    .panel-note { font-size: 12.5px; color: var(--text-secondary); overflow-wrap: anywhere; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    @media (max-width: 920px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .card.soft { background: var(--bg-surface-2); }
+
+    /* Blueprint */
+    .blueprint-flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .bp-step {
+      background: var(--bg-surface-2);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .bp-num {
+      display: inline-flex;
+      width: 28px;
+      height: 28px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: var(--yellow);
+      border: 2px solid var(--border);
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    /* Badges & Buttons */
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      max-width: 100%;
+    }
+    .badge.mint { background: var(--mint); color: var(--mint-ink); }
+    .badge.yellow { background: var(--yellow); color: var(--yellow-ink); }
+    .badge.lavender { background: var(--lavender); color: var(--lavender-ink); }
+    .badge.coral { background: var(--coral); color: var(--coral-ink); }
+    .mono { font-family: var(--font-mono); }
+
+    .btn {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-sm);
+      padding: 7px 13px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 120ms ease, box-shadow 120ms ease;
+    }
+    .btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #111111; }
+    .btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 #111111; }
+    .btn.mint { background: var(--mint); }
+    .btn.yellow { background: var(--yellow); }
+    .btn.lavender { background: var(--lavender); }
+
+    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .search-box, .select-box {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+    }
+    .search-box { flex: 1 1 240px; min-width: 190px; }
+    .filter-btn {
+      background: var(--bg-surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: var(--mint); box-shadow: var(--shadow-sm); }
+
+    /* Progress Bar */
+    .progress-track {
+      height: 18px;
+      background: var(--bg-surface-2);
+      border: 2px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #34D399;
+      border-inline-end: 2px solid var(--border);
+      transition: width 220ms ease;
+    }
+
+    /* Collapsible Technical / Secondary Details */
+    details.tech-drawer {
+      background: var(--bg-surface-2);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin-top: 12px;
+    }
+    details.tech-drawer summary {
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      user-select: none;
+    }
+    .tech-body { margin-top: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .scroll-box {
+      max-height: 280px;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+
+    .cmd-example {
+      background: #18181B;
+      color: #F4F4F5;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      direction: ltr;
+      text-align: left;
+      overflow-x: auto;
+    }
+
+    .doc-viewer-pre {
+      background: var(--bg-surface-2);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      white-space: pre-wrap;
+      max-height: 440px;
+      overflow-y: auto;
+      overflow-wrap: anywhere;
+    }
+
+    .empty-state {
+      background: var(--bg-surface-2);
+      border: 2px dashed var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .toast-wrap {
+      position: fixed;
+      bottom: 20px;
+      inset-inline-start: 20px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: var(--mint);
+      color: #111111;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="topbar-row">
+        <div>
+          <div class="eyebrow">POWER OF NOW OS — FOUNDER COMMAND CENTER</div>
+          <h1 class="hub-title">لوحة قيادة المؤسس — pon-hub</h1>
+          <p class="hub-sub">متابعة واضحة بلغة البيزنس لتقدم المشروع، قدرات النظام، المهارات، القرارات، وأوامر التشغيل.</p>
+        </div>
+        <div class="pill-row">
+          <span class="badge mint" id="sync-badge">متزامن تلقائياً</span>
+          <a class="btn yellow" id="open-agent1-link" href="http://127.0.0.1:8080/" target="_blank">📊 فتح لوحة Agent 1</a>
+        </div>
+      </div>
+
+      <div class="kpi-strip" id="top-kpis"></div>
+    </header>
+
+    <nav class="tabs-bar" aria-label="أقسام لوحة المؤسس">
+      <button class="tab-pill active" data-tab="overview" type="button">1. الرؤية ومسار النظام</button>
+      <button class="tab-pill" data-tab="agents" type="button">2. الوكلاء والقدرات والمهارات</button>
+      <button class="tab-pill" data-tab="progress" type="button">3. التقدم والأفكار المستقبلية</button>
+      <button class="tab-pill" data-tab="decisions" type="button">4. القرارات والمشاكل وحلولها</button>
+      <button class="tab-pill" data-tab="ops" type="button">5. غرفة الأوامر ورادار التشغيل</button>
+    </nav>
+
+    <!-- TAB 1: Overview & Vision -->
+    <section class="tab-view active" id="tab-overview"></section>
+
+    <!-- TAB 2: Agents, Capabilities & Skills -->
+    <section class="tab-view" id="tab-agents"></section>
+
+    <!-- TAB 3: Progress, GitHub & Parking Lot -->
+    <section class="tab-view" id="tab-progress"></section>
+
+    <!-- TAB 4: Decisions, Gaps & Solutions -->
+    <section class="tab-view" id="tab-decisions"></section>
+
+    <!-- TAB 5: Commands, Ops Radar & Docs -->
+    <section class="tab-view" id="tab-ops"></section>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <script>
+    const D = window.PON_HUB_DATA || null;
+    const state = {
+      activeTab: "overview",
+      wingFilter: "all",
+      skillSearch: "",
+      taskStatusFilter: "all",
+      taskStageFilter: "all",
+      decSearch: "",
+      selectedDocPath: ""
+    };
+
+    function esc(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      const wrap = document.getElementById("toast-wrap");
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" });
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll(".tab-pill").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tabId));
+      document.querySelectorAll(".tab-view").forEach(sec => sec.classList.toggle("active", sec.id === "tab-" + tabId));
+    }
+
+    function renderHeaderKPIs() {
+      if (!D) return;
+      document.getElementById("sync-badge").textContent = "آخر تحديث: " + formatShortDate(D.generated_at);
+      document.getElementById("open-agent1-link").href = D.project?.agent1_dashboard_url || "http://127.0.0.1:8080/";
+      const prog = D.progress || {};
+      const opsSum = D.ops_telemetry?.summary || {};
+      document.getElementById("top-kpis").innerHTML = `
+        <div class="kpi-box mint">
+          <div class="kpi-label">نسبة إنجاز Agent 1</div>
+          <div class="kpi-val">${prog.pct ?? 0}%</div>
+          <div class="kpi-foot">${esc(prog.active_stage || "")}</div>
+        </div>
+        <div class="kpi-box yellow">
+          <div class="kpi-label">المهام المكتملة</div>
+          <div class="kpi-val">${prog.completed ?? 0} / ${prog.total ?? 0}</div>
+          <div class="kpi-foot">الإصدار المستهدف: ${esc(D.project?.target_release || "v1.0.0-agent-1")}</div>
+        </div>
+        <div class="kpi-box lavender">
+          <div class="kpi-label">المهارات والأوامر الجاهزة</div>
+          <div class="kpi-val">${(D.skills || []).length} مهارة</div>
+          <div class="kpi-foot">${(D.commands || []).length} أوامر تشغيل بسيطة</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">تشغيلات السحب المسجلة</div>
+          <div class="kpi-val">${opsSum.total_runs ?? 0}</div>
+          <div class="kpi-foot">التكلفة المسجلة: $${Number(opsSum.total_cost_usd || 0).toFixed(4)}</div>
+        </div>
+      `;
+    }
+
+    function renderTab1Overview() {
+      const box = document.getElementById("tab-overview");
+      const steps = D.project?.blueprint_steps || [];
+      const tech = D.technical_inventory || {};
+      const prog = D.progress || {};
+
+      box.innerHTML = `
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">ما هو Power of Now OS؟</h2>
+              <p class="panel-note">نظام الوكالة الذكي لتحويل بيانات المنافسين في السوق المصري إلى حقائق واضحة جاهزة للقرار والتنفيذ.</p>
+            </div>
+            <span class="badge mint">وضع العمل: محلي وآمن 100%</span>
+          </div>
+          <div class="grid-2">
+            <div class="card soft">
+              <strong>🎯 الفائدة المباشرة للبيزنس</strong>
+              <p class="panel-note">بدل البحث اليدوي الطويل، يقوم <strong>Agent 1</strong> بجمع أرقام المنافسين الحقيقية في <strong>الإسماعيلية</strong> (المنافس المباشر) ومقارنتها بأقوى براندات <strong>القاهرة والإسكندرية</strong> (أسواق الإلهام)، ثم يرتب الفرص والـ Hooks وشكاوى العملاء في لوحة واضحة.</p>
+            </div>
+            <div class="card soft">
+              <strong>📌 الوضع الحالي الآن</strong>
+              <p class="panel-note"><strong>المرحلة النشطة:</strong> ${esc(prog.active_stage || "—")}</p>
+              <p class="panel-note"><strong>الخطوة القادمة:</strong> ${esc(prog.next_task || "—")}</p>
+              <div class="pill-row" style="margin-top:4px">
+                <span class="badge yellow">قاعدة الدليل 100% (ممنوع التخمين)</span>
+                <span class="badge mint">حفظ غير مدمّر للبيانات</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">كيف يشتغل النظام من البداية للنهاية؟ (5 خطوات)</h2>
+            <span class="panel-note">مسار العمل الكامل بدون تفاصيل برمجية</span>
+          </div>
+          <div class="blueprint-flow">
+            ${steps.map(s => `
+              <div class="bp-step">
+                <span class="bp-num">${esc(s.step)}</span>
+                <strong>${esc(s.title)}</strong>
+                <p class="panel-note">${esc(s.desc)}</p>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <details class="tech-drawer" id="tech-details">
+          <summary>⚙️ تفاصيل تقنية — للمطورين فقط (اضغط للفتح: الملفات، المكتبات، وأسماء مفاتيح البيئة)</summary>
+          <div class="tech-body">
+            <div class="grid-2">
+              <div class="card">
+                <strong>🔑 أسماء متغيرات البيئة (.env — الأسماء فقط للأمان)</strong>
+                <div class="pill-row">
+                  ${(tech.env_key_names || []).map(k => `<span class="badge mono">${esc(k)}</span>`).join("") || `<span class="panel-note">لا توجد مفاتيح مسجلة</span>`}
+                </div>
+                <strong style="margin-top:8px">📦 مكتبات Python المعتمدة (${(tech.python_packages || []).length})</strong>
+                <div class="scroll-box mono">${(tech.python_packages || []).map(p => esc(p)).join("<br>")}</div>
+              </div>
+              <div class="card">
+                <strong>📁 ملفات المشروع النشطة (${tech.repo_files_count || 0})</strong>
+                <div class="scroll-box mono">${(tech.repo_files || []).map(f => esc(f)).join("<br>")}</div>
+              </div>
+            </div>
+          </div>
+        </details>
+      `;
+    }
+
+    function renderSkillsGrid() {
+      const grid = document.getElementById("skills-grid");
+      if (!grid) return;
+      const q = state.skillSearch.trim().toLowerCase();
+      const filtered = (D.skills || []).filter(sk => {
+        if (state.wingFilter !== "all" && sk.wing !== state.wingFilter) return false;
+        if (q && ![sk.name, sk.title_ar, sk.summary_ar, sk.when_ar, sk.wing].join(" ").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById("skills-count-label").textContent = `عرض ${filtered.length} من أصل ${(D.skills || []).length} مهارة مثبّتة`;
+      grid.innerHTML = filtered.map(sk => {
+        const wingTone = sk.wing.includes("1") ? "mint" : (sk.wing.includes("2") ? "yellow" : "lavender");
+        return `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+              <strong>${esc(sk.title_ar)}</strong>
+              <span class="badge ${wingTone}">${esc(sk.wing.split("—")[0].trim())}</span>
+            </div>
+            <div class="pill-row">
+              <span class="badge mono">${esc(sk.name)}</span>
+              <span class="badge">${esc(sk.kind)}</span>
+            </div>
+            <p class="panel-note" style="color:var(--text-primary)"><strong>وظيفتها:</strong> ${esc(sk.summary_ar)}</p>
+            <p class="panel-note"><strong>متى تشتغل؟</strong> ${esc(sk.when_ar)}</p>
+          </div>
+        `;
+      }).join("") || `<div class="empty-state">لا توجد مهارات مطابقة للبحث الحالي.</div>`;
+    }
+
+    function renderTab2AgentsAndSkills() {
+      const box = document.getElementById("tab-agents");
+      const agents = D.project?.agents || [];
+      const scripts = D.scripts || [];
+      const wings = ["all", "الجناح 1 — التخطيط والجودة", "الجناح 2 — التصميم والواجهات", "الجناح 3 — التسويق بالدليل"];
+
+      box.innerHTML = `
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">الوكلاء الرئيسيون في المنظومة</h2>
+            <span class="panel-note">Agent 1 يعمل الآن + مكان جاهز لـ Agent 2</span>
+          </div>
+          <div class="grid-2">
+            ${agents.map(ag => `
+              <div class="card soft">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+                  <strong style="font-size:15px">${esc(ag.name)}</strong>
+                  <span class="badge ${esc(ag.status_tone || "mint")}">${esc(ag.status)}</span>
+                </div>
+                <p class="panel-note" style="color:var(--text-primary)">${esc(ag.business_role)}</p>
+                <ul style="padding-inline-start:18px;font-size:12.5px;color:var(--text-secondary)">
+                  ${(ag.highlights || []).map(h => `<li>${esc(h)}</li>`).join("")}
+                </ul>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">مكتبة المهارات المثبّتة (تتحدث تلقائياً)</h2>
+              <p class="panel-note" id="skills-count-label"></p>
+            </div>
+          </div>
+          <div class="filter-row">
+            <input class="search-box" id="skill-search-input" type="search" placeholder="ابحث باسم المهارة أو وظيفتها..." value="${esc(state.skillSearch)}" />
+            <div class="pill-row">
+              ${wings.map(w => `<button class="filter-btn ${state.wingFilter === w ? "active" : ""}" data-wing="${esc(w)}" type="button">${w === "all" ? "الكل" : esc(w.split("—")[0].trim())}</button>`).join("")}
+            </div>
+          </div>
+          <div class="grid-auto" id="skills-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">محركات وقدرات النظام (${scripts.length} وحدة)</h2>
+            <span class="panel-note">وصف واضح لما يقدمه كل جزء للبيزنس</span>
+          </div>
+          <div class="grid-auto">
+            ${scripts.map(sc => `
+              <div class="card soft">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                  <strong>${esc(sc.title_ar)}</strong>
+                  <span class="badge mint">${esc(sc.status)}</span>
+                </div>
+                <p class="panel-note" style="color:var(--text-primary)">${esc(sc.purpose_ar)}</p>
+                <div class="pill-row"><span class="badge mono" style="font-size:10.5px">${esc(sc.path)}</span></div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
+      box.querySelector("#skill-search-input").addEventListener("input", e => {
+        state.skillSearch = e.target.value;
+        renderSkillsGrid();
+      });
+      box.querySelectorAll("[data-wing]").forEach(btn => btn.addEventListener("click", () => {
+        state.wingFilter = btn.dataset.wing;
+        renderTab2AgentsAndSkills();
+      }));
+      renderSkillsGrid();
+    }
+
+    function renderTasksGrid() {
+      const grid = document.getElementById("tasks-grid");
+      if (!grid) return;
+      const tasks = D.progress?.tasks || [];
+      const filtered = tasks.filter(t => {
+        if (state.taskStatusFilter === "done" && !t.done) return false;
+        if (state.taskStatusFilter === "pending" && t.done) return false;
+        if (state.taskStageFilter !== "all" && t.stage !== state.taskStageFilter) return false;
+        return true;
+      });
+      grid.innerHTML = filtered.map(t => `
+        <div class="card ${t.done ? "" : "soft"}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="badge mono">${esc(t.id)} • ${esc(t.stage)}</span>
+            <span class="badge ${t.done ? "mint" : "yellow"}">${t.done ? "✅ مكتمل" : "⏳ قيد الانتظار"}</span>
+          </div>
+          <strong style="font-size:13.5px">${esc(t.title)}</strong>
+          <div class="pill-row">
+            <span class="badge">${esc(t.tag)}</span>
+            <span class="badge lavender">${esc(t.priority)}</span>
+            ${t.commit && t.commit !== "—" ? `<span class="badge mono">${esc(t.commit)}</span>` : ""}
+          </div>
+        </div>
+      `).join("") || `<div class="empty-state">لا توجد مهام مطابقة لهذا الفلتر.</div>`;
+    }
+
+    function renderTab3Progress() {
+      const box = document.getElementById("tab-progress");
+      const prog = D.progress || {};
+      const stages = ["all", ...Array.from(new Set((prog.tasks || []).map(t => t.stage).filter(Boolean)))];
+      const backlog = D.backlog || [];
+      const commits = D.git_log || [];
+
+      box.innerHTML = `
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">تقدم خطة تقفيل Agent 1 (${prog.completed ?? 0} من ${prog.total ?? 0} — ${prog.pct ?? 0}%)</h2>
+              <p class="panel-note">المهمة القادمة: <strong>${esc(prog.next_task || "—")}</strong></p>
+            </div>
+            <span class="badge mint">${esc(prog.active_stage || "")}</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${prog.pct ?? 0}%"></div></div>
+          <div class="filter-row" style="margin-top:12px">
+            <div class="pill-row">
+              <button class="filter-btn ${state.taskStatusFilter === "all" ? "active" : ""}" data-tstatus="all" type="button">الكل (${(prog.tasks || []).length})</button>
+              <button class="filter-btn ${state.taskStatusFilter === "done" ? "active" : ""}" data-tstatus="done" type="button">مكتمل ✅ (${prog.completed ?? 0})</button>
+              <button class="filter-btn ${state.taskStatusFilter === "pending" ? "active" : ""}" data-tstatus="pending" type="button">متبقي ⏳ (${(prog.total ?? 0) - (prog.completed ?? 0)})</button>
+            </div>
+            <select class="select-box" id="task-stage-select">
+              ${stages.map(s => `<option value="${esc(s)}" ${state.taskStageFilter === s ? "selected" : ""}>${s === "all" ? "كل المراحل" : esc(s)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="grid-auto" id="tasks-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">أفكار مؤجلة للمرحلة القادمة (Parking Lot)</h2>
+            <span class="panel-note">أفكار لـ v1.1+ وربط Agent 2 بدون تشتيت الإصدار الحالي</span>
+          </div>
+          <div class="grid-auto">
+            ${backlog.map(b => `
+              <div class="card soft">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                  <span class="badge mono">${esc(b.id)}</span>
+                  <span class="badge lavender">${esc(b.priority)}</span>
+                </div>
+                <strong>${esc(b.idea)}</strong>
+                <p class="panel-note">${esc(b.value)}</p>
+              </div>
+            `).join("") || `<div class="empty-state">لا توجد أفكار مسجلة حالياً.</div>`}
+          </div>
+        </div>
+
+        <details class="tech-drawer">
+          <summary>🕒 سجل التحديثات الأخيرة على GitHub (${commits.length} آخر تعديلات محفوظة)</summary>
+          <div class="tech-body">
+            <div class="scroll-box">
+              ${commits.map(c => `<div style="padding:5px 0;border-bottom:1px solid var(--border-subtle)"><span class="badge mono">${esc(c.sha)}</span> <span class="panel-note mono">${esc(c.date)}</span> — ${esc(c.message)}</div>`).join("")}
+            </div>
+          </div>
+        </details>
+      `;
+
+      box.querySelectorAll("[data-tstatus]").forEach(btn => btn.addEventListener("click", () => {
+        state.taskStatusFilter = btn.dataset.tstatus;
+        renderTab3Progress();
+      }));
+      box.querySelector("#task-stage-select").addEventListener("change", e => {
+        state.taskStageFilter = e.target.value;
+        renderTasksGrid();
+      });
+      renderTasksGrid();
+    }
+
+    function renderTab4Decisions() {
+      const box = document.getElementById("tab-decisions");
+      const q = state.decSearch.trim().toLowerCase();
+      const decs = (D.decisions || []).filter(d => !q || [d.id, d.decision, d.reason, d.impact].join(" ").toLowerCase().includes(q));
+      const gaps = (D.gaps_solutions || []).filter(g => !q || [g.id, g.problem, g.root_cause, g.solution, g.task_id].join(" ").toLowerCase().includes(q));
+      const changelog = D.changelog || [];
+
+      box.innerHTML = `
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">بحث في القرارات والمشاكل وحلولها</h2>
+            <span class="panel-note">${decs.length} قرار • ${gaps.length} مشكلة/حل</span>
+          </div>
+          <input class="search-box" id="dec-search-input" type="search" placeholder="ابحث مثلاً: الإسماعيلية، ألوان، إنستجرام، نسخ احتياطي..." value="${esc(state.decSearch)}" style="width:100%" />
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">أهم القرارات الاستراتيجية (بلغة البيزنس)</h2>
+          </div>
+          <div class="grid-auto">
+            ${decs.map(d => `
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                  <span class="badge mint">${esc(d.id)}</span>
+                  <span class="panel-note mono">${esc(d.date)}</span>
+                </div>
+                <strong>${esc(d.decision)}</strong>
+                <p class="panel-note"><strong>لماذا؟</strong> ${esc(d.reason)}</p>
+                <p class="panel-note" style="color:var(--mint-ink)"><strong>الأثر:</strong> ${esc(d.impact)}</p>
+              </div>
+            `).join("") || `<div class="empty-state">لا توجد قرارات مطابقة للبحث.</div>`}
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">المشاكل التي اكتشفناها وكيف حللناها</h2>
+          </div>
+          <div class="grid-auto">
+            ${gaps.map(g => `
+              <div class="card soft">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                  <span class="badge mono">${esc(g.id)} • ${esc(g.task_id)}</span>
+                  <span class="badge ${g.fixed ? "mint" : "yellow"}">${g.fixed ? "✅ تم الحل" : "⏳ مجدول"}</span>
+                </div>
+                <strong>${esc(g.problem)}</strong>
+                <p class="panel-note"><strong>السبب:</strong> ${esc(g.root_cause)}</p>
+                <p class="panel-note" style="color:var(--text-primary)"><strong>الحل:</strong> ${esc(g.solution)}</p>
+              </div>
+            `).join("") || `<div class="empty-state">لا توجد نتائج مطابقة.</div>`}
+          </div>
+        </div>
+
+        <details class="tech-drawer">
+          <summary>📜 سجل الإصدارات التفصيلي (CHANGELOG)</summary>
+          <div class="tech-body">
+            ${changelog.map(sec => `
+              <div class="card">
+                <strong>${esc(sec.heading)}</strong>
+                <ul style="padding-inline-start:18px;font-size:12.5px;color:var(--text-secondary)">
+                  ${(sec.items || []).map(it => `<li>${esc(it)}</li>`).join("")}
+                </ul>
+              </div>
+            `).join("")}
+          </div>
+        </details>
+      `;
+
+      box.querySelector("#dec-search-input").addEventListener("input", e => {
+        state.decSearch = e.target.value;
+        renderTab4Decisions();
+        const inp = document.getElementById("dec-search-input");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+    }
+
+    function renderTab5OpsAndCommands() {
+      const box = document.getElementById("tab-ops");
+      const cmds = D.commands || [];
+      const ops = D.ops_telemetry || {};
+      const opsSum = ops.summary || {};
+      const runs = ops.runs || [];
+      const docs = D.docs_bundle || [];
+      if (!state.selectedDocPath && docs.length) state.selectedDocPath = docs[0].path;
+      const activeDoc = docs.find(d => d.path === state.selectedDocPath) || docs[0];
+
+      box.innerHTML = `
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">أوامر التشغيل السريعة (منسوخة تلقائياً من غرفة التحكم)</h2>
+              <p class="panel-note">اضغط نسخ والصق الأمر مباشرة في المحادثة</p>
+            </div>
+            <span class="badge mint">${cmds.length} أوامر جاهزة</span>
+          </div>
+          <div class="grid-auto">
+            ${cmds.map((c, idx) => `
+              <div class="card soft">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                  <strong class="mono">${esc(c.command)}</strong>
+                  ${c.alias && c.alias !== "—" ? `<span class="badge yellow">بالعربي: ${esc(c.alias)}</span>` : ""}
+                </div>
+                <p class="panel-note" style="color:var(--text-primary)">${esc(c.action_ar)}</p>
+                <div class="cmd-example">${esc(c.example)}</div>
+                <div><button class="btn mint" data-copy-cmd="${idx}" type="button">📋 نسخ الأمر</button></div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">رادار التشغيل والتكلفة (Ops &amp; Cost Radar)</h2>
+              <p class="panel-note">مراقبة مدة السحب، التوكنز والتكلفة، نسبة اكتمال الأدلة، والمهارات المستخدمة</p>
+            </div>
+            <div class="pill-row">
+              <span class="badge mint">PASS: ${opsSum.pass_count ?? 0}</span>
+              <span class="badge yellow">PARTIAL: ${opsSum.partial_count ?? 0}</span>
+              <span class="badge coral">FAIL: ${opsSum.fail_count ?? 0}</span>
+              <span class="badge lavender mono">متوسط الاكتمال: ${opsSum.avg_completeness_pct ?? 0}%</span>
+            </div>
+          </div>
+          ${runs.length ? `
+            <div class="grid-auto">
+              ${runs.map(r => {
+                const vTone = r.verdict === "PASS" ? "mint" : (r.verdict === "PARTIAL" ? "yellow" : "coral");
+                const diags = Object.entries(r.empty_field_diagnoses || {}).map(([k, v]) => `${k}: ${v}`).join(" • ");
+                return `
+                  <div class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                      <strong>${esc(r.brand_name)} (${esc(r.governorate)})</strong>
+                      <span class="badge ${vTone}">${esc(r.verdict)}</span>
+                    </div>
+                    <div class="pill-row">
+                      <span class="badge mono">⏱ ${esc(r.duration?.total_s ?? 0)}s</span>
+                      <span class="badge mono">📊 ${esc(r.completeness_pct ?? 0)}%</span>
+                      <span class="badge mono">💰 $${Number(r.api_tokens?.est_cost_usd || 0).toFixed(5)}</span>
+                    </div>
+                    <p class="panel-note"><strong>المهارات المستخدمة:</strong> ${(r.skills_used || []).map(esc).join("، ") || "—"}</p>
+                    <p class="panel-note"><strong>تشخيص النواقص:</strong> ${esc(diags || "لا توجد نواقص")}</p>
+                    <p class="panel-note mono" style="font-size:11px">${esc(formatShortDate(r.timestamp))}</p>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          ` : `<div class="empty-state">لم يُسجّل أي تشغيل حي بعد — سيظهر هنا أول تقرير تشغيل وتكلفة تلقائياً بعد اختبار الدخان الحي في المرحلة 5 (T14).</div>`}
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">عارض ملفات التوثيق الرسمية (Docs Viewer)</h2>
+            <select class="select-box" id="doc-select">
+              ${docs.map(d => `<option value="${esc(d.path)}" ${d.path === activeDoc?.path ? "selected" : ""}>${esc(d.title_ar)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="doc-viewer-pre" id="doc-viewer-content">${esc(activeDoc?.content || "لا توجد مستندات.")}</div>
+        </div>
+      `;
+
+      box.querySelectorAll("[data-copy-cmd]").forEach(btn => btn.addEventListener("click", async () => {
+        const c = cmds[Number(btn.dataset.copyCmd)];
+        if (!c) return;
+        try {
+          await navigator.clipboard.writeText(c.example || c.command);
+          showToast("تم نسخ الأمر: " + (c.example || c.command));
+        } catch {
+          showToast("تعذر النسخ التلقائي");
+        }
+      }));
+      const docSel = box.querySelector("#doc-select");
+      if (docSel) {
+        docSel.addEventListener("change", e => {
+          state.selectedDocPath = e.target.value;
+          const found = docs.find(d => d.path === state.selectedDocPath);
+          document.getElementById("doc-viewer-content").textContent = found ? found.content : "";
+        });
+      }
+    }
+
+    function init() {
+      if (!D) {
+        document.querySelector(".shell").innerHTML = `<div class="panel"><h2>تعذر تحميل بيانات pon-hub</h2><p class="panel-note">شغّل <code>.\.venv\Scripts\python.exe scripts\sync_pon_hub.py</code> لتوليد <code>pon-hub/hub-data.js</code>.</p></div>`;
+        return;
+      }
+      document.querySelectorAll(".tab-pill").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+      renderHeaderKPIs();
+      renderTab1Overview();
+      renderTab2AgentsAndSkills();
+      renderTab3Progress();
+      renderTab4Decisions();
+      renderTab5OpsAndCommands();
+    }
+
+    init();
+  </script>
+</body>
+</html>

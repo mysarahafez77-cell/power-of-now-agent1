@@ -2345,16 +2345,18 @@
     }
 
     async function resetDatabase() {
-      const confirmation = window.prompt("⚠️ تحذير: سيتم حذف جميع العلامات التجارية وكافة البيانات المرتبطة بها نهائياً من Supabase.\n\nللتأكيد، اكتب RESET بالإنجليزية:");
+      const proceed = window.confirm("⚠️ تحذير خطير (الخطوة 1 من 2): سيتم مسح جميع العلامات التجارية وكافة البيانات المرتبطة بها نهائياً من قاعدة البيانات (7 جداول).\n\nهل أخذت نسخة احتياطية (BACKUP) وتريد المتابعة؟");
+      if (!proceed) return;
+      const confirmation = window.prompt("🛑 التأكيد النهائي (الخطوة 2 من 2): لا يمكن التراجع عن هذه العملية.\n\nللتأكيد، اكتب كلمة DELETE بالإنجليزية:");
       if (confirmation === null) return;
-      if (confirmation.trim() !== "RESET") {
-        showToast("تم إلغاء التصفير: يجب كتابة RESET للتأكيد", "info");
+      if (confirmation.trim() !== "DELETE") {
+        showToast("تم إلغاء التصفير: يجب كتابة DELETE للتأكيد", "info");
         return;
       }
       const btn = document.getElementById("reset-db-btn");
       btn.disabled = true;
       try {
-        for (const tbl of ["meta_ads", "social_metrics", "google_maps_data", "brand_dna"]) {
+        for (const tbl of ["market_events", "brand_snapshots", "meta_ads", "social_metrics", "google_maps_data", "brand_dna"]) {
           await supaFetch(`${tbl}?id=not.is.null`, { method: "DELETE" });
         }
         await supaFetch("brands?id=not.is.null", { method: "DELETE" });

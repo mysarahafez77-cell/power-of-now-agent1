@@ -34,3 +34,12 @@ scratch/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Local backups, test dumps, cookies & caches
+backups/
+tests/
+.ruff_cache/
+*.cookies
+*cookies*.json
+*.jfif
+*.tmp

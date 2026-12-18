@@ -7,6 +7,7 @@ All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documente
 ### Added
 - **Control Room & 3-Wing Orchestration (`AGENTS.md`):** Installed Wing 1 (`obra/superpowers`), Wing 2 (`frontend-design`, `web-design-guidelines`, `power-of-now-ui-rules.md`), and Wing 3 (`coreyhaines31/marketingskills`, `power-of-now-marketing-rules.md`); removed duplicate `.agents/` and `skills-lock.json`.
 - **Unified Documentation Tree (`T01`):** Created structured `docs/` (`01-inventory/`, `02-architecture/`, `03-outputs-and-usage/`, `AGENT_1_PROGRESS.md`, `DECISIONS_AND_SOLUTIONS.md`, `BACKLOG_IDEAS.md`), `requirements.txt`, and `CHANGELOG.md`.
+- **Security & Local Backup (`T02`):** Hardened `.gitignore` (`backups/`, `tests/`, cookies, temp media), added `scripts/backup_supabase.py` (`BACKUP` command exporting all 7 Supabase tables), and upgraded `Reset DB` in `dashboard/index.html` with a double-confirmation `DELETE` guard across all 7 tables.
 
 ### Changed
 - **`README.md` (`T01`):** Replaced outdated v3.0/5-table/Vercel references with accurate local-first Windows architecture and direct links to `AGENTS.md` and `docs/`.

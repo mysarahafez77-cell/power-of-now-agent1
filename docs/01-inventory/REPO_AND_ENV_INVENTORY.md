@@ -16,6 +16,7 @@
 | `scripts/scrapers.py` | واجهة CLI الموحدة لأدوات السحب، الخرائط، الفيديو، الألوان، والـ `--url` | ✅ نشط |
 | `scripts/deep_scraper_v5.py` | محرك السحب متعدد المنصات v5.0 (FB + IG + TikTok + Vision + Ads + Maps + Supabase) | ✅ نشط |
 | `scripts/watchlist_reminders.py` | ماسح إشارات المتابعة ومولّد أحداث تقويم Google وملفات `.ics` | ✅ نشط |
+| `scripts/backup_supabase.py` | تصدير نسخة احتياطية فورية لجميع جداول Supabase الـ 7 إلى ملف JSON محلي مؤرخ (`backups/`) | ✅ نشط |
 | `scripts/serve_dashboard.py` | خادم HTTP محلي لفتح `dashboard/index.html` على `127.0.0.1:8080` | ✅ نشط |
 | `dashboard/index.html` | لوحة Agent 1 التفاعلية (`v7.0`, RTL، ملف واحد Pure HTML/CSS/JS) | ✅ نشط |
 | `.agent/skills/` | مهارات الأجنحة الـ 3 (16 مهارة + ملفي قواعد المشروع) | ✅ نشط |
@@ -65,4 +66,4 @@
 ## 6. وضع الأمان و`.gitignore`
 
 - **محمي حالياً:** `.venv/`, `.env`, `.env.*`, `*.key`, `*.pem`, `*credentials*.json`, `*secret*.json`, `.chrome_profile/`, `.playwright/`, `scratch/`, `*.mp3`/`*.mp4`/`*.m4a`/`*.webm`/`*.wav`.
-- **تحسينات مجدولة (`T02`):** إضافة `backups/`, `tests/`, `.ruff_cache/`, `*cookies*.json`, `*.jfif`, `*.tmp` لضمان عدم تسرب أي لقطات اختبار أو نسخ احتياطية إلى GitHub.
+- **تم تحصينه (`T02` ✅):** حظر `backups/`, `tests/`, `.ruff_cache/`, `*.cookies`, `*cookies*.json`, `*.jfif`, `*.tmp` لمنع تسرب أي لقطات اختبار أو نسخ احتياطية أو كوكيز إلى GitHub.

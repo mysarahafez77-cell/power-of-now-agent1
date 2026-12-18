@@ -24,7 +24,7 @@
 | `T03` | Stage 1 | تفعيل `Non-Destructive Upsert` لـ `brand_dna` + منع تكرار البراندات + منع صفوف `0` متابع | Coding / Data | P0 | Wing 1 | ✅ DONE | `133dcf5` |
 | `T04` | Stage 1 | إصلاح دمج تعليقات FB/IG + تنظيف `bio_cta_audit` من واجهة فيسبوك + إزالة روابط `/reel/` الوهمية | Coding / Data | P0 | Wing 1 | ✅ DONE | `602afc8` |
 | `T05` | Stage 1 | إصلاح لقطات البوستات الفارغة + استخراج مضمون لألوان البراند عبر `Pillow` مع فلترة الضوضاء وأزرق فيسبوك | Coding / Data | P0 | Wing 1 | ✅ DONE | `4a5cdfd` |
-| `T06` | Stage 1 | إعادة ربط سير عمل `ADD SCREENSHOTS` (`scripts/ingest_screenshots.py`) بـ Vision + `Non-Destructive Upsert` | Coding / Data | P0 | Wing 3 + Wing 1 | ✅ DONE | `pending-stamp` |
+| `T06` | Stage 1 | إعادة ربط سير عمل `ADD SCREENSHOTS` (`scripts/ingest_screenshots.py`) بـ Vision + `Non-Destructive Upsert` | Coding / Data | P0 | Wing 3 + Wing 1 | ✅ DONE | `7939f19` |
 | `T07` | Stage 2 | تحليل محتوى الفيديو الفعلي (إطارات + تفريغ صوتي + Gemini) وحساب `view_to_follower_pct` و`why_it_worked` | Coding / Data | P1 | Wing 3 + Wing 1 | ⏳ PENDING | — |
 | `T08` | Stage 2 | تحسين موثوقية سحب إنستجرام عبر `systematic-debugging` (فك `l.php`، منع تسرب `GraphQLInterceptor`، fallback آمن) | Coding / Data | P1 | Wing 1 | ⏳ PENDING | — |
 | `T09` | Stage 2 | بناء `Ops Validator` + التقاط توكنز `usageMetadata` + `RUN BATCH` المعزول + سجل `data/ops_telemetry.json` | QA / Security | P1 | Wing 1 | ⏳ PENDING | — |

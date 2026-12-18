@@ -3,9 +3,9 @@
 > المرجع الحي لنسبة الإنجاز. يتم تحديث الحالة الرسمية (`✅ DONE` + رقم Commit SHA) بواسطة المنسق فقط بعد اجتياز بوابة الجودة (`Zero-Drift Audit`).
 
 ## ملخص التقدم
-- **الإنجاز الكلي:** `5 / 14` (`36%`)
-- **المرحلة النشطة:** `Stage 1 — سلامة البيانات والألوان والتعليقات والسكرين شوتس`
-- **المهمة التالية:** `T06 — إعادة ربط سير عمل ADD SCREENSHOTS بـ Vision والدمج غير المدمّر`
+- **الإنجاز الكلي:** `6 / 14` (`43%`)
+- **المرحلة النشطة:** `Stage 2 — تحليل الفيديو العميق + إنستجرام + مدقق التشغيل`
+- **المهمة التالية:** `T07 — تحليل محتوى الفيديو الفعلي وحساب view_to_follower_pct وwhy_it_worked`
 - **الإصدار المستهدف:** `v1.0.0-agent-1`
 
 ## شروط المالك المعتمدة للتنفيذ
@@ -23,8 +23,8 @@
 | `T02` | Stage 0 | تحصين `.gitignore` + سكربت `BACKUP` (`scripts/backup_supabase.py`) + حماية مزدوجة `DELETE` على `Reset DB` | QA / Security | P0 | Wing 1 | ✅ DONE | `375c80c` |
 | `T03` | Stage 1 | تفعيل `Non-Destructive Upsert` لـ `brand_dna` + منع تكرار البراندات + منع صفوف `0` متابع | Coding / Data | P0 | Wing 1 | ✅ DONE | `133dcf5` |
 | `T04` | Stage 1 | إصلاح دمج تعليقات FB/IG + تنظيف `bio_cta_audit` من واجهة فيسبوك + إزالة روابط `/reel/` الوهمية | Coding / Data | P0 | Wing 1 | ✅ DONE | `602afc8` |
-| `T05` | Stage 1 | إصلاح لقطات البوستات الفارغة + استخراج مضمون لألوان البراند عبر `Pillow` مع فلترة الضوضاء وأزرق فيسبوك | Coding / Data | P0 | Wing 1 | ✅ DONE | `pending-stamp` |
-| `T06` | Stage 1 | إعادة ربط سير عمل `ADD SCREENSHOTS` (`scripts/ingest_screenshots.py`) بـ Vision + `Non-Destructive Upsert` | Coding / Data | P0 | Wing 3 + Wing 1 | ⏳ PENDING | — |
+| `T05` | Stage 1 | إصلاح لقطات البوستات الفارغة + استخراج مضمون لألوان البراند عبر `Pillow` مع فلترة الضوضاء وأزرق فيسبوك | Coding / Data | P0 | Wing 1 | ✅ DONE | `4a5cdfd` |
+| `T06` | Stage 1 | إعادة ربط سير عمل `ADD SCREENSHOTS` (`scripts/ingest_screenshots.py`) بـ Vision + `Non-Destructive Upsert` | Coding / Data | P0 | Wing 3 + Wing 1 | ✅ DONE | `pending-stamp` |
 | `T07` | Stage 2 | تحليل محتوى الفيديو الفعلي (إطارات + تفريغ صوتي + Gemini) وحساب `view_to_follower_pct` و`why_it_worked` | Coding / Data | P1 | Wing 3 + Wing 1 | ⏳ PENDING | — |
 | `T08` | Stage 2 | تحسين موثوقية سحب إنستجرام عبر `systematic-debugging` (فك `l.php`، منع تسرب `GraphQLInterceptor`، fallback آمن) | Coding / Data | P1 | Wing 1 | ⏳ PENDING | — |
 | `T09` | Stage 2 | بناء `Ops Validator` + التقاط توكنز `usageMetadata` + `RUN BATCH` المعزول + سجل `data/ops_telemetry.json` | QA / Security | P1 | Wing 1 | ⏳ PENDING | — |

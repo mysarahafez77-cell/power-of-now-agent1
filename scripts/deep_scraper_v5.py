@@ -888,7 +888,7 @@ def analyze_screenshots_with_gemini(image_paths: list[str], brand_name: str) -> 
                     "contents": [{"parts": parts}],
                     "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
                 },
-                timeout=60,
+                timeout=(10, 25),
             )
             if resp.status_code in (404, 429, 503):
                 last_err = requests.HTTPError(f"{resp.status_code} for {model_name}")
@@ -900,6 +900,9 @@ def analyze_screenshots_with_gemini(image_paths: list[str], brand_name: str) -> 
             parsed["vision_status"] = f"analyzed ({model_name})"
             parsed["screenshots"] = image_paths
             return parsed
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
+            last_err = exc
+            break
         except Exception as exc:
             last_err = exc
             continue

@@ -943,6 +943,9 @@ def main() -> int:
     parser.add_argument("--colors", type=str, help="Extract top 3 dominant HEX colors from an image URL")
     parser.add_argument("--video-intel", type=str, help="Extract video metadata, captions, or faster-whisper speech transcript")
     parser.add_argument("--doc", type=str, help="Parse local document via MarkItDown")
+    parser.add_argument("--add-screenshots", type=str, help="Ingest owner screenshots folder/files (ADD SCREENSHOTS workflow)")
+    parser.add_argument("--notes", type=str, default="", help="Owner field notes for --add-screenshots")
+    parser.add_argument("--dry-run", action="store_true", help="Preview extraction without Supabase writes")
     parser.add_argument("--url", type=str, help="Multi-platform Deep Scraper v5.0 target(s): FB, IG, and/or TikTok URL(s) (comma-separated)")
     parser.add_argument("--name", type=str, default="Target Brand", help="Brand name for --url mode")
     parser.add_argument("--category", type=str, default="auto", help="Category for --url --save-db (default: auto-detect)")
@@ -951,6 +954,21 @@ def main() -> int:
     parser.add_argument("--save-db", action="store_true", help="Persist --url v5.0 output & Snapshot Diff to Supabase")
     parser.add_argument("--dump-json", action="store_true", help="Print full 3-layer JSON output to stdout")
     args = parser.parse_args()
+
+    if args.add_screenshots:
+        from ingest_screenshots import ingest_screenshots
+
+        res = ingest_screenshots(
+            brand_name=args.name,
+            raw_path=args.add_screenshots,
+            governorate=args.governorate,
+            category=args.category,
+            notes=args.notes,
+            save_db=args.save_db,
+            dry_run=args.dry_run,
+        )
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
 
     if args.url:
         from deep_scraper_v5 import scrape_single_url_v5

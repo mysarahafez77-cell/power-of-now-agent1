@@ -1211,7 +1211,10 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
         if _is_valid_reel_url(v_tt.get("url")):
             merged_reels.append(dict(v_tt, platform="TikTok"))
     merged_reels.sort(key=lambda x: x.get("views") or 0, reverse=True)
-    marketing_engine["top_reels"] = merged_reels[:8]
+    if scrape_result.get("analyzed_top_reels"):
+        marketing_engine["top_reels"] = scrape_result["analyzed_top_reels"][:8]
+    else:
+        marketing_engine["top_reels"] = merged_reels[:8]
 
     extra_hooks = []
     for p_ig in ig_data.get("posts") or []:
@@ -2060,6 +2063,41 @@ def scrape_single_url_v5(
     result["detected_governorate"] = det_gov
     result["detected_category"] = det_cat
     result["cross_verification"] = cross_verify_brand_sources(result, maps_places=maps_places)
+
+    # 7. Deep Video/Reel Content Analysis (top 2 valid Reels across platforms)
+    try:
+        from video_analyzer import analyze_top_reels
+
+        candidate_reels: list[dict[str, Any]] = []
+        for r_item in result.get("reels") or []:
+            if _is_valid_reel_url(r_item.get("url")):
+                candidate_reels.append(dict(r_item, platform=r_item.get("platform") or "Facebook"))
+        for r_ig in (result.get("instagram") or {}).get("reels") or []:
+            if _is_valid_reel_url(r_ig.get("url")):
+                candidate_reels.append(dict(r_ig, platform="Instagram"))
+        for v_tt in (result.get("tiktok") or {}).get("videos") or []:
+            if _is_valid_reel_url(v_tt.get("url")):
+                candidate_reels.append(dict(v_tt, platform="TikTok"))
+        candidate_reels.sort(key=lambda x: x.get("views") or 0, reverse=True)
+        total_foll = sum(
+            v for v in (
+                result.get("followers_count") or 0,
+                (result.get("instagram") or {}).get("followers_count") or 0,
+                (result.get("tiktok") or {}).get("followers_count") or 0,
+            ) if isinstance(v, (int, float)) and v > 0
+        ) or result.get("followers_count")
+        analyzed_reels, video_tokens = analyze_top_reels(
+            candidate_reels[:8],
+            brand_name=brand_name,
+            followers_count=total_foll,
+            max_analyze=2,
+        )
+        result["analyzed_top_reels"] = analyzed_reels
+        result["video_token_usage"] = video_tokens
+    except Exception:
+        result["analyzed_top_reels"] = []
+        result["video_token_usage"] = []
+
     result["three_layers"] = build_3layer_payload(result)
 
     if save_db and not result.get("rate_limit_triggered"):

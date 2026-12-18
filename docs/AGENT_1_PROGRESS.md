@@ -3,9 +3,9 @@
 > المرجع الحي لنسبة الإنجاز. يتم تحديث الحالة الرسمية (`✅ DONE` + رقم Commit SHA) بواسطة المنسق فقط بعد اجتياز بوابة الجودة (`Zero-Drift Audit`).
 
 ## ملخص التقدم
-- **الإنجاز الكلي:** `6 / 14` (`43%`)
+- **الإنجاز الكلي:** `7 / 14` (`50%`)
 - **المرحلة النشطة:** `Stage 2 — تحليل الفيديو العميق + إنستجرام + مدقق التشغيل`
-- **المهمة التالية:** `T07 — تحليل محتوى الفيديو الفعلي وحساب view_to_follower_pct وwhy_it_worked`
+- **المهمة التالية:** `T08 — تحسين موثوقية سحب إنستجرام عبر systematic-debugging`
 - **الإصدار المستهدف:** `v1.0.0-agent-1`
 
 ## شروط المالك المعتمدة للتنفيذ
@@ -25,7 +25,7 @@
 | `T04` | Stage 1 | إصلاح دمج تعليقات FB/IG + تنظيف `bio_cta_audit` من واجهة فيسبوك + إزالة روابط `/reel/` الوهمية | Coding / Data | P0 | Wing 1 | ✅ DONE | `602afc8` |
 | `T05` | Stage 1 | إصلاح لقطات البوستات الفارغة + استخراج مضمون لألوان البراند عبر `Pillow` مع فلترة الضوضاء وأزرق فيسبوك | Coding / Data | P0 | Wing 1 | ✅ DONE | `4a5cdfd` |
 | `T06` | Stage 1 | إعادة ربط سير عمل `ADD SCREENSHOTS` (`scripts/ingest_screenshots.py`) بـ Vision + `Non-Destructive Upsert` | Coding / Data | P0 | Wing 3 + Wing 1 | ✅ DONE | `7939f19` |
-| `T07` | Stage 2 | تحليل محتوى الفيديو الفعلي (إطارات + تفريغ صوتي + Gemini) وحساب `view_to_follower_pct` و`why_it_worked` | Coding / Data | P1 | Wing 3 + Wing 1 | ⏳ PENDING | — |
+| `T07` | Stage 2 | تحليل محتوى الفيديو الفعلي (إطارات + تفريغ صوتي + Gemini) وحساب `view_to_follower_pct` و`why_it_worked` | Coding / Data | P1 | Wing 3 + Wing 1 | ✅ DONE | `pending-stamp` |
 | `T08` | Stage 2 | تحسين موثوقية سحب إنستجرام عبر `systematic-debugging` (فك `l.php`، منع تسرب `GraphQLInterceptor`، fallback آمن) | Coding / Data | P1 | Wing 1 | ⏳ PENDING | — |
 | `T09` | Stage 2 | بناء `Ops Validator` + التقاط توكنز `usageMetadata` + `RUN BATCH` المعزول + سجل `data/ops_telemetry.json` | QA / Security | P1 | Wing 1 | ⏳ PENDING | — |
 | `T10` | Stage 3 | كارت `Organic Content Engine` في Tab 2 لبراندات 0 إعلانات + إظهار الإسماعيلية والـ Organic Hooks في `Hooks Bank` | Marketing / Evidence | P1 | Wing 3 | ⏳ PENDING | — |

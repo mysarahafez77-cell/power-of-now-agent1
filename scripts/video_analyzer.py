@@ -303,7 +303,8 @@ def extract_video_evidence(video_url: str, max_frames: int = 3, whisper_model: s
         out["title"] = info.get("title")
         out["description"] = (info.get("description") or "")[:800]
         out["duration_seconds"] = info.get("duration")
-        out["views"] = info.get("view_count")
+        raw_v = info.get("view_count") or info.get("play_count")
+        out["views"] = int(raw_v) if isinstance(raw_v, (int, float)) and int(raw_v) > 0 else None
         out["likes"] = info.get("like_count")
 
         # 1. Check subtitles / auto-captions first
@@ -402,7 +403,7 @@ def _call_gemini_video_analysis(
                 "1. visual_hook: short Arabic description of what visually happens in the opening frame(s) (null if no frames).\n"
                 "2. spoken_hook: exact opening hook spoken or printed in transcript/caption (null if none).\n"
                 "3. angle_tag: short Arabic marketing angle tag (e.g. 'عرض وسعر', 'تجربة منتج', 'مراجعة عملاء', 'كواليس وتصنيع', 'مقارنة وتعليمي', 'محتوى عضوي').\n"
-                "4. why_it_worked: 1-2 crisp Arabic sentences explaining why this Reel performed well based strictly on the visual/audio hook and observed engagement/views."
+                "4. why_it_worked: 1-2 crisp Arabic sentences explaining specifically why this Reel works based ONLY on the actual product, offer/price, storytelling, or visual/audio hook visible in the frames/transcript/caption. NEVER use generic boilerplate like 'حقق X مشاهدة بناءً على بيانات المشاهدات بدون نص متاح'. If there is truly no content evidence at all, return null."
             )
         }
     ]
@@ -447,6 +448,55 @@ def _call_gemini_video_analysis(
     return None
 
 
+def build_evidence_based_why_it_worked(
+    reel: dict[str, Any],
+    evidence: dict[str, Any],
+    v_pct: float | None,
+    angle: str,
+) -> str | None:
+    """Build a content-grounded Arabic explanation from real offer/hook/metric evidence (None if no content)."""
+    transcript = (evidence.get("transcript") or reel.get("transcript") or "").strip()
+    caption = (reel.get("caption") or evidence.get("description") or reel.get("label") or "").strip()
+    content_text = (transcript or caption).strip()
+    if len(content_text) < 12:
+        return None
+
+    # Normalize Arabic-Indic digits for price/discount detection
+    norm_txt = content_text.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+    views = reel.get("views") or evidence.get("views")
+    likes = reel.get("likes") or evidence.get("likes")
+    comments = reel.get("comments_count")
+
+    reasons: list[str] = []
+    price_m = re.search(r"(\d{2,5})\s*(?:جنيه|جنية|ج\b|egp|le\b)", norm_txt, re.IGNORECASE)
+    disc_m = re.search(r"(?:خصم|تخفيض|off|sale)\s*(\d{1,2})\s*%|(\d{1,2})\s*%\s*(?:خصم|تخفيض|off)", norm_txt, re.IGNORECASE)
+    if disc_m:
+        pct = disc_m.group(1) or disc_m.group(2)
+        reasons.append(f"يركز على عرض خصم مباشر ({pct}%) يحفز الشراء السريع")
+    elif price_m:
+        reasons.append(f"يوضح السعر مباشرة ({price_m.group(1)} جنيه) مما يقلل تردد العميل")
+    elif angle and angle != "محتوى عضوي":
+        reasons.append(f"يعرض المحتوى بزاوية «{angle}»")
+
+    first_line = next((ln.strip() for ln in content_text.splitlines() if len(ln.strip()) >= 8), content_text)
+    hook_snippet = first_line[:90].rstrip(" .،")
+    reasons.append(f"وبدأ برسالة: «{hook_snippet}»")
+
+    perf_bits: list[str] = []
+    if isinstance(views, (int, float)) and views > 0:
+        perf_bits.append(f"{int(views):,} مشاهدة")
+    if v_pct is not None and v_pct > 0:
+        perf_bits.append(f"وصول {v_pct}% من المتابعين")
+    if isinstance(likes, (int, float)) and likes > 0:
+        perf_bits.append(f"{int(likes):,} إعجاب")
+    if isinstance(comments, (int, float)) and comments > 0:
+        perf_bits.append(f"{int(comments):,} تعليق")
+    if perf_bits:
+        reasons.append(f"وحقق تفاعلاً مرصوداً ({'، '.join(perf_bits)})")
+
+    return "، ".join(reasons) + "."
+
+
 def analyze_reel_content(
     reel: dict[str, Any],
     brand_name: str,
@@ -457,13 +507,16 @@ def analyze_reel_content(
     """Enrich a Reel dict with key-frame/audio context, view_to_follower_pct, angle_tag, and evidence-based why_it_worked."""
     enriched = dict(reel)
     url = str(enriched.get("url") or "").strip()
-    views = enriched.get("views")
+    raw_views = enriched.get("views")
+    views = int(raw_views) if isinstance(raw_views, (int, float)) and int(raw_views) > 0 else None
+    enriched["views"] = views
     evidence: dict[str, Any] = {"transcript": "", "description": "", "frames_jpeg": [], "views": None}
 
     if enable_media_fetch and url:
         evidence = extract_video_evidence(url)
-        if not views and isinstance(evidence.get("views"), int):
-            views = evidence["views"]
+        ev_views = evidence.get("views")
+        if not views and isinstance(ev_views, (int, float)) and int(ev_views) > 0:
+            views = int(ev_views)
             enriched["views"] = views
 
     v_pct = compute_view_to_follower_pct(views, followers_count)
@@ -496,30 +549,22 @@ def analyze_reel_content(
         enriched["visual_hook"] = gemini_out.get("visual_hook")
         enriched["spoken_hook"] = gemini_out.get("spoken_hook") or (evidence.get("transcript") or "")[:140] or None
         enriched["angle_tag"] = gemini_out.get("angle_tag") or classify_angle_from_evidence(combined_text)
-        enriched["why_it_worked"] = gemini_out.get("why_it_worked")
+        why_txt = (gemini_out.get("why_it_worked") or "").strip()
+        if "بدون نص متاح" in why_txt:
+            why_txt = ""
+        enriched["why_it_worked"] = why_txt or build_evidence_based_why_it_worked(enriched, evidence, v_pct, enriched["angle_tag"])
         enriched["analysis_mode"] = mode
         if gemini_out.get("token_usage"):
             enriched["token_usage"] = gemini_out["token_usage"]
         return enriched
 
-    # Deterministic 100%-evidence fallback when video media/Gemini is unavailable
+    # Deterministic 100%-evidence analysis when Gemini is unavailable (NO boilerplate!)
     angle = classify_angle_from_evidence(combined_text)
-    facts: list[str] = []
-    if isinstance(views, (int, float)) and views > 0:
-        facts.append(f"حقق {int(views):,} مشاهدة")
-    if v_pct is not None:
-        facts.append(f"بنسبة وصول {v_pct}% من المتابعين")
-    snippet = (evidence.get("transcript") or enriched.get("caption") or "").strip()[:110]
-    if snippet:
-        facts.append(f"مع نص واضح: «{snippet}»")
-    else:
-        facts.append("بناءً على بيانات المشاهدات المسحوبة بدون نص متاح")
-
     enriched["visual_hook"] = None
     enriched["spoken_hook"] = (evidence.get("transcript") or "")[:140] or None
     enriched["angle_tag"] = angle
-    enriched["why_it_worked"] = "، ".join(facts) + "."
-    enriched["analysis_mode"] = "metadata_fallback"
+    enriched["why_it_worked"] = build_evidence_based_why_it_worked(enriched, evidence, v_pct, angle)
+    enriched["analysis_mode"] = "content_evidence" if enriched["why_it_worked"] else "no_content_evidence"
     return enriched
 
 
@@ -527,7 +572,7 @@ def analyze_top_reels(
     reels: list[dict[str, Any]],
     brand_name: str,
     followers_count: int | None = None,
-    max_analyze: int = 2,
+    max_analyze: int = 3,
     enable_media_fetch: bool = True,
     enable_gemini: bool = True,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:

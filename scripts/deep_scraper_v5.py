@@ -193,7 +193,15 @@ class GraphQLInterceptor:
                 (node.get("edge_media_to_comment") or {}).get("count")
                 or node.get("comment_count")
             )
-            views = node.get("video_view_count") or node.get("play_count")
+            raw_views = (
+                node.get("video_play_count")
+                or node.get("play_count")
+                or node.get("ig_play_count")
+                or node.get("video_view_count")
+                or node.get("view_count")
+                or ((node.get("clips_metadata") or {}).get("play_count") if isinstance(node.get("clips_metadata"), dict) else None)
+            )
+            views = int(raw_views) if isinstance(raw_views, (int, float)) and int(raw_views) > 0 else None
             ts = node.get("taken_at_timestamp") or node.get("taken_at")
             iso_ts = (
                 datetime.fromtimestamp(int(ts), tz=timezone.utc).isoformat()
@@ -207,7 +215,7 @@ class GraphQLInterceptor:
                 "caption": caption[:600],
                 "likes": int(likes) if isinstance(likes, int) else None,
                 "comments_count": int(comments) if isinstance(comments, int) else None,
-                "views": int(views) if isinstance(views, int) else None,
+                "views": views,
                 "timestamp": iso_ts,
                 "source": "graphql",
             }
@@ -228,6 +236,9 @@ class GraphQLInterceptor:
             fb_feedback = node.get("feedback") or {}
             reactions = ((fb_feedback.get("reaction_count") or {}).get("count")) if isinstance(fb_feedback, dict) else None
             comments = ((fb_feedback.get("comment_count") or {}).get("total_count")) if isinstance(fb_feedback, dict) else None
+            shares = ((fb_feedback.get("share_count") or {}).get("count")) if isinstance(fb_feedback, dict) else None
+            fb_raw_views = node.get("video_view_count") or node.get("play_count")
+            fb_views = int(fb_raw_views) if isinstance(fb_raw_views, (int, float)) and int(fb_raw_views) > 0 else None
             gql_comments: list[str] = []
             if isinstance(fb_feedback, dict):
                 for c_key in ("display_comments", "comments", "top_comments"):
@@ -245,7 +256,8 @@ class GraphQLInterceptor:
                 "caption": (fb_msg or "")[:600],
                 "likes": int(reactions) if isinstance(reactions, int) else None,
                 "comments_count": int(comments) if isinstance(comments, int) else None,
-                "views": node.get("video_view_count"),
+                "shares": int(shares) if isinstance(shares, int) else None,
+                "views": fb_views,
                 "sample_comments": gql_comments,
                 "timestamp": iso_ts,
                 "source": "graphql",
@@ -307,6 +319,22 @@ _ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 
 def _normalize_digits(text: str) -> str:
     return (text or "").translate(_ARABIC_DIGITS)
+
+
+def _parse_compact_count(text: str) -> int | None:
+    """Parse compact reel play counts like '12.4K', '1.2M', '5,320', or '١٢ ألف'."""
+    norm = _normalize_digits(text or "")
+    m = re.search(r"([\d.,]+)\s*([KkMm]|ألف|مليون)?", norm)
+    if not m:
+        return None
+    raw = m.group(1).replace(",", "")
+    unit = (m.group(2) or "").upper()
+    mult = 1_000_000 if unit in ("M", "مليون") else (1_000 if unit in ("K", "ألف") else 1)
+    try:
+        val = int(float(raw) * mult)
+        return val if val > 0 else None
+    except ValueError:
+        return None
 
 
 def _parse_followers_count(text: str) -> int | None:
@@ -1916,6 +1944,41 @@ def _scrape_instagram_v5(page: Any, ig_url: str, max_posts: int = 8) -> dict[str
         out["posts"] = posts
         out["reels"] = ig_interceptor.reels[:8]
 
+        # T18: Lightweight IG /reels/ DOM play-count sweep when reels have missing/0 views
+        if handle and any(not (isinstance(r.get("views"), (int, float)) and r["views"] > 0) for r in out["reels"]):
+            try:
+                reels_url = f"https://www.instagram.com/{handle}/reels/"
+                ig_page.goto(reels_url, wait_until="domcontentloaded", timeout=18000)
+                human_pause(ig_page, 1.5, 2.5)
+                dom_counts = ig_page.evaluate(
+                    """() => {
+                        const map = {};
+                        for (const a of Array.from(document.querySelectorAll('a[href*="/reel/"], a[href*="/p/"]'))) {
+                            const href = a.getAttribute('href') || '';
+                            const m = href.match(/\\/(?:reel|p)\\/([A-Za-z0-9_-]+)/);
+                            if (!m) continue;
+                            const txt = (a.innerText || '').trim();
+                            if (txt) map[m[1]] = txt.slice(0, 60);
+                        }
+                        return map;
+                    }"""
+                ) or {}
+                for r_item in out["reels"]:
+                    if isinstance(r_item.get("views"), (int, float)) and r_item["views"] > 0:
+                        continue
+                    sc_m = re.search(r"/(?:reel|p)/([A-Za-z0-9_-]+)", str(r_item.get("url") or ""))
+                    if sc_m and sc_m.group(1) in dom_counts:
+                        parsed_v = _parse_compact_count(dom_counts[sc_m.group(1)])
+                        if parsed_v and parsed_v > 0:
+                            r_item["views"] = parsed_v
+                # Mirror backfilled views into posts list
+                views_by_url = {r.get("url"): r.get("views") for r in out["reels"] if r.get("url") and r.get("views")}
+                for p_item in out["posts"]:
+                    if not p_item.get("views") and p_item.get("url") in views_by_url:
+                        p_item["views"] = views_by_url[p_item["url"]]
+            except Exception:
+                pass
+
         # Guarded Instaloader fallback when Playwright missed followers or posts without login wall
         if (not out["followers_count"] or not out["posts"]) and handle:
             try:
@@ -1945,7 +2008,11 @@ def _scrape_instagram_v5(page: Any, ig_url: str, max_posts: int = 8) -> dict[str
                             "caption": (post.caption or "")[:600],
                             "likes": getattr(post, "likes", None),
                             "comments_count": getattr(post, "comments", None),
-                            "views": getattr(post, "video_view_count", None),
+                            "views": (
+                                int(getattr(post, "video_view_count"))
+                                if isinstance(getattr(post, "video_view_count", None), (int, float)) and int(getattr(post, "video_view_count")) > 0
+                                else None
+                            ),
                             "timestamp": post.date_utc.isoformat() if getattr(post, "date_utc", None) else None,
                             "source": "instaloader_fallback",
                         }

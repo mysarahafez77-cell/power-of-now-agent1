@@ -50,5 +50,577 @@
     ],
     "verdict": "PARTIAL",
     "error": null
+  },
+  {
+    "timestamp": "2026-12-18T16:21:31.215302+00:00",
+    "command": "RUN AGENT 1",
+    "brand_name": "Lemo's",
+    "governorate": "Ismailia",
+    "category": "Pizza & Italian",
+    "duration": {
+      "total_s": 106.12,
+      "per_platform": {
+        "vision_s": 26.78,
+        "facebook_s": 75.09,
+        "meta_ads_s": 7.4,
+        "maps_s": 7.22,
+        "video_s": 0.0
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "est_cost_usd": 0.0,
+      "calls": 0
+    },
+    "completeness_pct": 57,
+    "filled_fields": 4,
+    "applicable_fields": 7,
+    "empty_field_diagnoses": {
+      "fb_followers": "Scrape Error",
+      "posts_or_reels": "Scrape Error",
+      "comments": "Scrape Error",
+      "instagram": "No Account",
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "meta_ad_library",
+      "google_maps",
+      "supabase_upsert"
+    ],
+    "verdict": "PARTIAL",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-18T16:27:42.743326+00:00",
+    "command": "RUN AGENT 1",
+    "brand_name": "Lemo's",
+    "governorate": "Ismailia",
+    "category": "Pizza & Italian",
+    "duration": {
+      "total_s": 223.91,
+      "per_platform": {
+        "vision_s": 29.64,
+        "facebook_s": 87.19,
+        "instagram_s": 10.48,
+        "meta_ads_s": 15.93,
+        "maps_s": 5.22,
+        "video_s": 88.01
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 3661,
+      "output_tokens": 126,
+      "total_tokens": 4216,
+      "est_cost_usd": 0.001413,
+      "calls": 1
+    },
+    "completeness_pct": 100,
+    "filled_fields": 8,
+    "applicable_fields": 8,
+    "empty_field_diagnoses": {
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "instagram_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-18T17:37:21.764644+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "Sun Men's Wear",
+    "governorate": "Ismailia",
+    "category": "Men's Casual Wear",
+    "duration": {
+      "total_s": 269.95,
+      "per_platform": {
+        "vision_s": 22.25,
+        "facebook_s": 77.33,
+        "instagram_s": 12.96,
+        "meta_ads_s": 17.55,
+        "maps_s": 8.01,
+        "video_s": 130.55
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 5264,
+      "output_tokens": 338,
+      "total_tokens": 7311,
+      "est_cost_usd": 0.002424,
+      "calls": 2
+    },
+    "completeness_pct": 100,
+    "filled_fields": 8,
+    "applicable_fields": 8,
+    "empty_field_diagnoses": {
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "instagram_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-18T17:41:27.297785+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "Brother's Men's Wear",
+    "governorate": "Ismailia",
+    "category": "Men's Casual Wear",
+    "duration": {
+      "total_s": 239.33,
+      "per_platform": {
+        "vision_s": 28.75,
+        "facebook_s": 87.52,
+        "instagram_s": 11.2,
+        "meta_ads_s": 15.91,
+        "maps_s": 6.22,
+        "video_s": 93.11
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "est_cost_usd": 0.0,
+      "calls": 0
+    },
+    "completeness_pct": 100,
+    "filled_fields": 8,
+    "applicable_fields": 8,
+    "empty_field_diagnoses": {
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "instagram_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-18T17:44:41.330409+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "JACK fashion",
+    "governorate": "Ismailia",
+    "category": "Men's Casual Wear",
+    "duration": {
+      "total_s": 182.9,
+      "per_platform": {
+        "vision_s": 28.94,
+        "facebook_s": 77.4,
+        "meta_ads_s": 15.82,
+        "maps_s": 13.56,
+        "video_s": 60.49
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "est_cost_usd": 0.0,
+      "calls": 0
+    },
+    "completeness_pct": 100,
+    "filled_fields": 7,
+    "applicable_fields": 7,
+    "empty_field_diagnoses": {
+      "instagram": "No Account",
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-18T17:47:27.469455+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "Glamoury Code",
+    "governorate": "Ismailia",
+    "category": "Accessories",
+    "duration": {
+      "total_s": 159.05,
+      "per_platform": {
+        "vision_s": 12.99,
+        "facebook_s": 59.19,
+        "instagram_s": 16.11,
+        "meta_ads_s": 15.05,
+        "maps_s": 4.86,
+        "video_s": 49.71
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 1418,
+      "output_tokens": 162,
+      "total_tokens": 2406,
+      "est_cost_usd": 0.00083,
+      "calls": 1
+    },
+    "completeness_pct": 75,
+    "filled_fields": 6,
+    "applicable_fields": 8,
+    "empty_field_diagnoses": {
+      "comments": "Scrape Error",
+      "instagram": "Scrape Error",
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "instagram_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-18T17:50:52.083087+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "Collier Store Ismailia",
+    "governorate": "Ismailia",
+    "category": "Accessories",
+    "duration": {
+      "total_s": 194.05,
+      "per_platform": {
+        "vision_s": 28.93,
+        "facebook_s": 74.48,
+        "meta_ads_s": 15.93,
+        "maps_s": 9.8,
+        "video_s": 74.22
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "est_cost_usd": 0.0,
+      "calls": 0
+    },
+    "completeness_pct": 86,
+    "filled_fields": 6,
+    "applicable_fields": 7,
+    "empty_field_diagnoses": {
+      "comments": "Scrape Error",
+      "instagram": "No Account",
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-18T17:55:14.695156+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "STARFOX Accessories Ismailia",
+    "governorate": "Ismailia",
+    "category": "Accessories",
+    "duration": {
+      "total_s": 252.56,
+      "per_platform": {
+        "vision_s": 12.51,
+        "facebook_s": 51.54,
+        "meta_ads_s": 15.46,
+        "maps_s": 9.65,
+        "video_s": 145.43
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 1420,
+      "output_tokens": 161,
+      "total_tokens": 2670,
+      "est_cost_usd": 0.000829,
+      "calls": 1
+    },
+    "completeness_pct": 75,
+    "filled_fields": 6,
+    "applicable_fields": 8,
+    "empty_field_diagnoses": {
+      "comments": "Scrape Error",
+      "instagram": "Scrape Error",
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-18T17:59:03.329492+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "Gemo Burger",
+    "governorate": "Ismailia",
+    "category": "Burger & Fried Chicken",
+    "duration": {
+      "total_s": 218.91,
+      "per_platform": {
+        "vision_s": 15.74,
+        "facebook_s": 63.48,
+        "instagram_s": 10.47,
+        "meta_ads_s": 17.88,
+        "maps_s": 4.92,
+        "video_s": 99.53
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 1418,
+      "output_tokens": 186,
+      "total_tokens": 3182,
+      "est_cost_usd": 0.00089,
+      "calls": 1
+    },
+    "completeness_pct": 100,
+    "filled_fields": 8,
+    "applicable_fields": 8,
+    "empty_field_diagnoses": {
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "instagram_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-18T18:02:12.368829+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "Town Burger",
+    "governorate": "Ismailia",
+    "category": "Burger & Fried Chicken",
+    "duration": {
+      "total_s": 182.94,
+      "per_platform": {
+        "vision_s": 14.7,
+        "facebook_s": 65.62,
+        "meta_ads_s": 16.04,
+        "maps_s": 4.46,
+        "video_s": 78.18
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 1417,
+      "output_tokens": 159,
+      "total_tokens": 2662,
+      "est_cost_usd": 0.000823,
+      "calls": 1
+    },
+    "completeness_pct": 100,
+    "filled_fields": 7,
+    "applicable_fields": 7,
+    "empty_field_diagnoses": {
+      "instagram": "No Account",
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-18T18:04:59.986300+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "Burger House Ismailia",
+    "governorate": "Ismailia",
+    "category": "Burger & Fried Chicken",
+    "duration": {
+      "total_s": 156.05,
+      "per_platform": {
+        "vision_s": 15.98,
+        "facebook_s": 61.96,
+        "instagram_s": 12.85,
+        "meta_ads_s": 15.48,
+        "maps_s": 14.26,
+        "video_s": 31.01
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 1419,
+      "output_tokens": 174,
+      "total_tokens": 2446,
+      "est_cost_usd": 0.000861,
+      "calls": 1
+    },
+    "completeness_pct": 100,
+    "filled_fields": 8,
+    "applicable_fields": 8,
+    "empty_field_diagnoses": {
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "instagram_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
   }
 ]

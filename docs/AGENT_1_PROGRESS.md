@@ -1,4 +1,4 @@
-# متابعة تقدم Agent 1 (`AGENT_1_PROGRESS.md`)
+﻿# متابعة تقدم Agent 1 (`AGENT_1_PROGRESS.md`)
 
 > المرجع الحي لنسبة الإنجاز. يتم تحديث الحالة الرسمية (`✅ DONE` + رقم Commit SHA) بواسطة المنسق فقط بعد اجتياز بوابة الجودة (`Zero-Drift Audit`).
 
@@ -45,7 +45,7 @@
 | `T21` | Wave 2 | سجل وتتبع العروض والأسعار (`Offer Tracker`): استخراج تفاصيل كل عرض ومكوناته وسعره بالضبط من البوستات والريلز وربطه بـ `ID` مستقل وتاريخ النشر وتتبع التفاعل (لايكات، كومنتات، شير، مشاهدات) | Coding / Marketing | P1 | Wing 3 + Wing 1 | ✅ DONE | `f686de5` |
 | `T19` | Wave 3 | تعريب القيم الإنجليزية الخام في الداشبورد: تحويل أي قيم إنجليزية خام مثل `سلوك الرد: unknown` لنص عربي واضح للمستخدم (مثل: `غير مرصود`) | UI / UX | P2 | Wing 2 | ✅ DONE | `a7325ce` |
 | `T24` | Wave 3 | تطوير ملف البراند في `dashboard/index.html` (`Centered Full Client Brief + Runs Log`): تحويل الـ Side Drawer لنافذة وسطية واسعة (`Centered Modal`) بأنيميشن ناعم، وبناء `Client Brief` كامل جاهز للعميل و`Agent 2` وفق هيكل معتمد + سجل تشغيلات البراند بالتواريخ (`Brand Runs Log`) | UI / UX | P1 | Wing 2 + Wing 3 | ✅ DONE | `3854a60` |
-| `T20` | Wave 4 | سجل ومسار الدفعات والمهام التشغيلية (`Batch Missions Log`) في `pon-hub`: حفظ كل `RUN BATCH` كمهمة مستقلة باسم ومسار وشروط البحث وملخص النتيجة/الوقت/التكلفة وربط البراندات المسحوبة بالداشبورد | pon-hub / Data | P1 | Wing 1 + Wing 2 | ✅ DONE | `PENDING_SHA` |
+| `T20` | Wave 4 | سجل ومسار الدفعات والمهام التشغيلية (`Batch Missions Log`) في `pon-hub`: حفظ كل `RUN BATCH` كمهمة مستقلة باسم ومسار وشروط البحث وملخص النتيجة/الوقت/التكلفة وربط البراندات المسحوبة بالداشبورد | pon-hub / Data | P1 | Wing 1 + Wing 2 | ✅ DONE | `43ff414` |
 | `T22` | Wave 4 | أكاديمية المنظومة التفاعلية (`pon-academy/`): مجلد معزول بالكامل (`HTML/CSS/JS` منفصلة عن `dashboard/` و`pon-hub/`) مربوط بزر تنقل من `pon-hub` ويقرأ ديناميكياً من `hub-data.js` بـ 3 أوضاع تفاعلية (خريطة Workflow حية، لعبة "أنت الـ Orchestrator"، لعبة "اقفش الغلطة" من `ops_telemetry.json`) | pon-academy / UI | P1 | Wing 2 + Wing 1 | ⏳ PENDING | — |
 
 ---

@@ -1383,6 +1383,43 @@
       return /\/(?:reel|reels|videos?|p)\/[A-Za-z0-9_-]{5,}/i.test(s) || /\/video\/\d{5,}/i.test(s);
     }
 
+    function formatArabicValue(raw, kind = "generic") {
+      const s = String(raw ?? "").trim();
+      const low = s.toLowerCase();
+      const isEmpty = !s || ["unknown", "n/a", "none", "null", "undefined", "—", "-"].includes(low);
+      if (kind === "price_transparency") {
+        if (low === "public") return "أسعار معلنة";
+        if (low === "mixed") return "شفافية جزئية";
+        if (low === "hidden") return "أسعار مخفية";
+        return "غير مرصود";
+      }
+      if (kind === "reply_behavior") {
+        if (low.includes("active") || low.includes("responsive") || low.includes("fast")) return "نشط وسريع الرد";
+        if (low.includes("inbox") || low.includes("dm")) return "يرد على الخاص فقط";
+        if (low.includes("slow")) return "بطيء الرد";
+        if (low.includes("ignore") || low.includes("no_reply")) return "لا يرد على التعليقات";
+        return isEmpty ? "غير مرصود" : s;
+      }
+      if (kind === "evidence_source") {
+        if (low === "human_screenshot") return "لقطات المالك (موثّق)";
+        if (low === "mixed") return "سحب تلقائي + توثيق المالك";
+        if (low === "auto_scraped" || isEmpty) return "سحب تلقائي (Agent 1)";
+        return s;
+      }
+      if (kind === "ads_status") {
+        if (low === "active") return "نشط";
+        if (low === "inactive" || low === "none") return "لا توجد إعلانات نشطة";
+        if (low === "not_checked") return "لم يُفحص بعد";
+        return isEmpty ? "غير مرصود" : s;
+      }
+      return isEmpty ? "غير مرصود" : s;
+    }
+
+    function formatReelViews(views) {
+      const n = Number(views);
+      return Number.isFinite(n) && n > 0 ? `${formatCompact(n)} مشاهدة` : "المشاهدات غير متاحة";
+    }
+
     function normalizeBrandRecords(brands, gmaps, socials, ads, dnas) {
       const gMap = new Map(), sMap = new Map(), aMap = new Map(), dMap = new Map();
       (gmaps || []).forEach(r => { if (!gMap.has(r.brand_id)) gMap.set(r.brand_id, []); gMap.get(r.brand_id).push(r); });
@@ -1583,7 +1620,7 @@
         score += Math.min(30, Math.round(r.totalFollowers / 5000));
         const reason = reelsPct === 0
           ? `اعتماد 100% على الصور الثابتة بدون Reels رغم وجود ${formatCompact(r.totalFollowers)} متابع`
-          : (r.topReels.length ? `لديه ${r.topReels.length} Reels (أعلاها ${formatCompact(r.topReels[0]?.views || 0)} مشاهدة)` : "يحتاج تنويع Reels قصيرة وHooks");
+          : (r.topReels.length ? `لديه ${r.topReels.length} Reels (${formatReelViews(r.topReels[0]?.views)})` : "يحتاج تنويع Reels قصيرة وHooks");
         return { score, reason };
       }
       // complaints
@@ -1618,7 +1655,7 @@
           <div class="opp-foot">
             <div class="pill-row">
               <span class="chip">${escapeHtml(sectorLabel(r.category))}</span>
-              ${r.priceTransparency !== "unknown" ? `<span class="chip brass">${escapeHtml(r.priceTransparency)}</span>` : ""}
+              ${r.priceTransparency !== "unknown" ? `<span class="chip brass">${escapeHtml(formatArabicValue(r.priceTransparency, "price_transparency"))}</span>` : ""}
             </div>
             <button class="btn indigo" style="padding:3px 9px;font-size:11.5px" data-bridge-id="${escapeHtml(r.id)}" type="button">⚡ Agent 2</button>
           </div>
@@ -2083,7 +2120,7 @@
             <div class="pill-row" style="margin-bottom:8px">
               <span class="chip teal">${escapeHtml(sectorLabel(r.category))}</span>
               <span class="chip brass mono">${formatCompact(r.totalFollowers)} متابع • ${r.activeAdsCount} إعلان</span>
-              ${r.priceTransparency !== "unknown" ? `<span class="chip rose">${escapeHtml(r.priceTransparency)}</span>` : ""}
+              ${r.priceTransparency !== "unknown" ? `<span class="chip rose">${escapeHtml(formatArabicValue(r.priceTransparency, "price_transparency"))}</span>` : ""}
             </div>
             ${r.coverHero ? `<p class="panel-note" style="margin-bottom:6px"><strong>رسالة الغلاف (Cover Hero):</strong> "${escapeHtml(r.coverHero)}"</p>` : ""}
             <div class="swatch-list">${(r.logoColors || []).map(c => `<span class="swatch"><span class="swatch-dot" style="background:${parseHex(c)}"></span>${escapeHtml(formatColorLabel(c))}</span>`).join("") || `<span class="panel-note">لا توجد ألوان شعار مسجلة</span>`}</div>
@@ -2210,7 +2247,7 @@
                 <div class="pill-row">
                   ${rl.angle_tag ? `<span class="chip">${escapeHtml(rl.angle_tag)}</span>` : ""}
                   ${rl.view_to_follower_pct ? `<span class="chip teal mono">📈 ${escapeHtml(String(rl.view_to_follower_pct))}% من المتابعين</span>` : ""}
-                  <span class="chip brass mono">${formatCompact(rl.views || 0)} مشاهدة</span>
+                  <span class="chip brass mono">${formatReelViews(rl.views)}</span>
                 </div>
               </div>
               ${rl.visual_hook ? `<div class="panel-note"><strong>الهوك البصري:</strong> ${escapeHtml(rl.visual_hook)}</div>` : ""}
@@ -2232,7 +2269,7 @@
         <div class="dna-section">
           <h4>🌱 محرك المحتوى العضوي (Organic Content Engine — 0 إعلانات ممولة)</h4>
           <div class="pill-row" style="margin-bottom:8px">
-            <span class="chip ${evSource === "human_screenshot" ? "teal" : "indigo"}">المصدر: ${escapeHtml(evSource)}</span>
+            <span class="chip ${evSource === "human_screenshot" ? "teal" : "indigo"}">المصدر: ${escapeHtml(formatArabicValue(evSource, "evidence_source"))}</span>
             ${r.me.posting_frequency ? `<span class="chip">${escapeHtml(r.me.posting_frequency)}</span>` : ""}
             ${(mediaMix.reels_pct || mediaMix.static_pct) ? `<span class="chip brass mono">Reels ${mediaMix.reels_pct || 0}% / Static ${mediaMix.static_pct || 0}%</span>` : ""}
             ${engVal > 0 ? `<span class="chip teal mono">تفاعل ${engVal}%</span>` : ""}
@@ -2301,7 +2338,7 @@
           <div class="dna-section">
             <h4>🏷️ التسعير والعروض</h4>
             <div class="pill-row" style="margin-bottom:8px">
-              <span class="chip ${transBadgeClass}">شفافية السعر: ${escapeHtml(r.priceTransparency)}</span>
+              <span class="chip ${transBadgeClass}">شفافية السعر: ${escapeHtml(formatArabicValue(r.priceTransparency, "price_transparency"))}</span>
               ${(r.bp.active_offer_mechanics || []).map(o => `<span class="chip brass">🎁 ${escapeHtml(o)}</span>`).join("")}
             </div>
             ${pricingRows || `<p class="panel-note">لا توجد أسعار مطبوعة على الصور/البوستات.</p>`}
@@ -2339,7 +2376,7 @@
             <div class="pill-row" style="margin:6px 0">
               ${Object.entries(r.ap.followers_breakdown || {}).map(([plat, cnt]) => `<span class="chip teal mono">${escapeHtml(plat)}: ${formatCompact(cnt)}</span>`).join("")}
             </div>
-            <p class="panel-note">سلوك الرد: <strong>${escapeHtml(r.ap.reply_behavior || "—")}</strong></p>
+            <p class="panel-note">سلوك الرد: <strong>${escapeHtml(formatArabicValue(r.ap.reply_behavior, "reply_behavior"))}</strong></p>
             <div class="pill-row" style="margin-top:6px">${(r.dna?.top_praises || []).map(p => `<span class="chip teal">${escapeHtml(p)}</span>`).join("")}</div>
             <div class="pill-row" style="margin-top:6px">${(r.dna?.top_pain_points || []).map(p => `<span class="chip rose">${escapeHtml(p)}</span>`).join("")}</div>
           </div>

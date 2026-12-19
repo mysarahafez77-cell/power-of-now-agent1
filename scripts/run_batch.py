@@ -7,6 +7,7 @@ import json
 import random
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -16,6 +17,81 @@ if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
 
 from ops_validator import append_telemetry, evaluate_scrape_run, format_validation_card  # noqa: E402
+
+MISSIONS_PATH = _SCRIPT_DIR.parent / "data" / "batch_missions.json"
+
+
+def _load_missions_doc(path: Path | None = None) -> dict[str, Any]:
+    target = path or MISSIONS_PATH
+    if target.exists():
+        try:
+            loaded = json.loads(target.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict) and isinstance(loaded.get("missions"), list):
+                return loaded
+        except Exception:
+            pass
+    return {"schema_version": "1.0", "missions": []}
+
+
+def _next_mission_id(existing: list[dict[str, Any]]) -> str:
+    nums: list[int] = []
+    for m in existing:
+        mid = str(m.get("mission_id") or "")
+        if mid.startswith("M") and mid[1:].isdigit():
+            nums.append(int(mid[1:]))
+    nxt = (max(nums) + 1) if nums else 1
+    return f"M{nxt:02d}"
+
+
+def append_batch_mission(
+    mission_name: str,
+    criteria: list[str] | None,
+    reports: list[dict[str, Any]],
+    brand_rows: list[dict[str, Any]],
+    governorate: str,
+    started_at: str,
+    total_duration_s: float,
+    missions_path: Path | None = None,
+) -> dict[str, Any]:
+    """Append a structured batch mission record non-destructively to data/batch_missions.json."""
+    target = missions_path or MISSIONS_PATH
+    doc = _load_missions_doc(target)
+    missions: list[dict[str, Any]] = doc["missions"]
+
+    total_brands = len(brand_rows)
+    pass_cnt = sum(1 for r in brand_rows if r.get("verdict") == "PASS")
+    partial_cnt = sum(1 for r in brand_rows if r.get("verdict") == "PARTIAL")
+    fail_cnt = sum(1 for r in brand_rows if r.get("verdict") == "FAIL")
+    avg_comp = round(sum(float(r.get("completeness_pct") or 0) for r in brand_rows) / total_brands, 1) if total_brands else 0.0
+    total_tokens = sum(int(r.get("tokens") or 0) for r in brand_rows)
+    total_cost = round(sum(float(r.get("cost_usd") or 0.0) for r in brand_rows), 6)
+
+    status = "COMPLETED" if fail_cnt == 0 else ("PARTIAL" if (pass_cnt + partial_cnt) > 0 else "FAILED")
+    mission = {
+        "mission_id": _next_mission_id(missions),
+        "name": (mission_name or "").strip() or f"دفعة تشغيل تلقائية ({total_brands} براندات)",
+        "created_at": started_at,
+        "governorate": governorate,
+        "status": status,
+        "search_criteria": [c.strip() for c in (criteria or []) if c and c.strip()],
+        "summary": {
+            "total_brands": total_brands,
+            "pass_count": pass_cnt,
+            "partial_count": partial_cnt,
+            "fail_count": fail_cnt,
+            "avg_completeness_pct": avg_comp,
+            "total_duration_s": round(total_duration_s, 1),
+            "total_tokens": total_tokens,
+            "total_cost_usd": total_cost,
+        },
+        "brands": brand_rows,
+    }
+    missions.append(mission)
+    doc["schema_version"] = "1.0"
+    doc["missions"] = missions
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
+    return mission
 
 
 def _configure_utf8_stdio() -> None:
@@ -77,6 +153,10 @@ def run_batch(
     pause_max: float = 18.0,
     telemetry_path: Path | None = None,
     scrape_fn: Any = None,
+    mission_name: str = "",
+    criteria: list[str] | None = None,
+    missions_path: Path | None = None,
+    record_mission: bool = True,
 ) -> dict[str, Any]:
     """Execute sequential brand scrapes with human pauses and strict per-brand fault isolation."""
     if scrape_fn is None:
@@ -97,10 +177,12 @@ def run_batch(
         scrape_fn = _default_scrape
 
     reports: list[dict[str, Any]] = []
+    brand_rows: list[dict[str, Any]] = []
     cards: list[str] = []
     verdict_counts = {"PASS": 0, "PARTIAL": 0, "FAIL": 0}
     total_tokens = 0
     total_cost = 0.0
+    started_at = datetime.now(timezone.utc).astimezone().isoformat()
     t_batch = time.perf_counter()
 
     for idx, target in enumerate(targets):
@@ -121,19 +203,51 @@ def run_batch(
         cards.append(format_validation_card(report))
         v = report.get("verdict", "FAIL")
         verdict_counts[v] = verdict_counts.get(v, 0) + 1
-        total_tokens += int((report.get("api_tokens") or {}).get("total_tokens") or 0)
-        total_cost += float((report.get("api_tokens") or {}).get("est_cost_usd") or 0.0)
+        tokens = int((report.get("api_tokens") or {}).get("total_tokens") or 0)
+        cost = float((report.get("api_tokens") or {}).get("est_cost_usd") or 0.0)
+        total_tokens += tokens
+        total_cost += cost
+        brand_id = ""
+        if isinstance(res, dict):
+            brand_id = str(res.get("brand_id") or (res.get("supabase") or {}).get("brand_id") or "")
+        brand_rows.append({
+            "brand_id": brand_id,
+            "brand_name": str(report.get("brand_name") or brand_name),
+            "group": str(target.get("group") or ""),
+            "category": str(target.get("category") or category),
+            "governorate": str(report.get("governorate") or target.get("governorate") or governorate),
+            "verdict": v,
+            "completeness_pct": float(report.get("completeness_pct") or 0),
+            "duration_s": round(float((report.get("duration") or {}).get("total_s") or 0.0), 1),
+            "tokens": tokens,
+            "cost_usd": round(cost, 6),
+        })
 
         if idx < len(targets) - 1 and pause_max > 0:
             time.sleep(random.uniform(max(0.0, pause_min), max(pause_min, pause_max)))
 
+    total_duration_s = round(time.perf_counter() - t_batch, 2)
+    mission: dict[str, Any] | None = None
+    if record_mission and targets:
+        mission = append_batch_mission(
+            mission_name=mission_name,
+            criteria=criteria,
+            reports=reports,
+            brand_rows=brand_rows,
+            governorate=governorate,
+            started_at=started_at,
+            total_duration_s=total_duration_s,
+            missions_path=missions_path,
+        )
+
     return {
         "status": "completed",
+        "mission_id": mission.get("mission_id") if mission else "",
         "total_brands": len(targets),
         "verdict_counts": verdict_counts,
         "total_tokens": total_tokens,
         "est_cost_usd": round(total_cost, 6),
-        "total_duration_s": round(time.perf_counter() - t_batch, 2),
+        "total_duration_s": total_duration_s,
         "reports": reports,
         "validation_cards": cards,
     }
@@ -146,6 +260,8 @@ def main() -> int:
     parser.add_argument("--file", type=str, default="", help="Optional JSON or text file with batch targets")
     parser.add_argument("--governorate", type=str, default="auto")
     parser.add_argument("--category", type=str, default="auto")
+    parser.add_argument("--mission-name", type=str, default="", help="Optional Batch Mission title saved to data/batch_missions.json")
+    parser.add_argument("--criteria", action="append", default=[], help="Repeatable search criterion line for the mission log")
     parser.add_argument("--save-db", action="store_true")
     parser.add_argument("--pause-min", type=float, default=8.0)
     parser.add_argument("--pause-max", type=float, default=18.0)
@@ -163,6 +279,8 @@ def main() -> int:
         save_db=args.save_db,
         pause_min=args.pause_min,
         pause_max=args.pause_max,
+        mission_name=args.mission_name,
+        criteria=args.criteria,
     )
     for card in summary["validation_cards"]:
         print(card)

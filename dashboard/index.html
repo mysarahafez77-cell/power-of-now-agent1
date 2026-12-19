@@ -1680,6 +1680,13 @@
         if (!state.bridgeBrandId && state.records.length) state.bridgeBrandId = state.records[0].id;
         setConnectionStatus("live", `متصل (${state.records.length} براند)`);
         renderAll();
+        if (!window._ponDeepLinkHandled) {
+          window._ponDeepLinkHandled = true;
+          const deepBrandId = new URLSearchParams(window.location.search).get("brand");
+          if (deepBrandId && state.records.some(r => r.id === deepBrandId)) {
+            openDrawer(deepBrandId, "business");
+          }
+        }
       } catch (err) {
         setConnectionStatus("error", "خطأ في الاتصال");
         errBanner.textContent = err.message || String(err);

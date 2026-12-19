@@ -1,0 +1,137 @@
+{
+  "schema_version": "1.0",
+  "missions": [
+    {
+      "mission_id": "M01",
+      "name": "دفعة الإسماعيلية الأولى — 3 قطاعات محلية (9 براندات)",
+      "created_at": "2026-12-19T00:45:00+02:00",
+      "governorate": "Ismailia",
+      "status": "COMPLETED",
+      "search_criteria": [
+        "المجموعة 1 (الإسماعيلية): 3 براندات ملابس خروج رجالي كاجوال بمحلات فعلية (Sun Men's Wear، Brother's Men's Wear، JACK fashion).",
+        "المجموعة 2 (الإسماعيلية): 3 براندات إكسسوارات حريمي من بدائل الإسماعيلية (Glamoury Code، Collier Store Ismailia، STARFOX Accessories Ismailia) — مع ترحيل الـ 3 الأصليين إلى Parking Lot (B06).",
+        "المجموعة 3 (الإسماعيلية): 3 مطاعم برجر وفرايد تشيكن بمحلات فعلية ومنيو محدود 5–8 ساندوتشات (Gemo Burger، Town Burger، Burger House Ismailia)."
+      ],
+      "summary": {
+        "total_brands": 9,
+        "pass_count": 9,
+        "partial_count": 0,
+        "fail_count": 0,
+        "avg_completeness_pct": 92.9,
+        "total_duration_s": 1931.0,
+        "total_tokens": 20677,
+        "total_cost_usd": 0.006657
+      },
+      "brands": [
+        {
+          "brand_id": "ba220b79-0a87-4aa8-ad6c-3163a88f1ba6",
+          "brand_name": "Sun Men's Wear",
+          "group": "المجموعة 1 — ملابس رجالي كاجوال",
+          "category": "Men's Casual Wear",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100,
+          "duration_s": 269.9,
+          "tokens": 7311,
+          "cost_usd": 0.002424
+        },
+        {
+          "brand_id": "b5196eee-09be-4c2d-bc8d-c5c4887552c0",
+          "brand_name": "Brother's Men's Wear",
+          "group": "المجموعة 1 — ملابس رجالي كاجوال",
+          "category": "Men's Casual Wear",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100,
+          "duration_s": 239.3,
+          "tokens": 0,
+          "cost_usd": 0.0
+        },
+        {
+          "brand_id": "b6722e31-4db7-4186-bf13-29df40ce1ea2",
+          "brand_name": "JACK fashion",
+          "group": "المجموعة 1 — ملابس رجالي كاجوال",
+          "category": "Men's Casual Wear",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100,
+          "duration_s": 182.9,
+          "tokens": 0,
+          "cost_usd": 0.0
+        },
+        {
+          "brand_id": "62bbfb8b-c736-449b-a6fe-836205193a9d",
+          "brand_name": "Glamoury Code",
+          "group": "المجموعة 2 — إكسسوارات (بدائل الإسماعيلية)",
+          "category": "Accessories",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 75,
+          "duration_s": 159.1,
+          "tokens": 2406,
+          "cost_usd": 0.00083
+        },
+        {
+          "brand_id": "64e84255-715e-43a3-823a-999ba0ec721a",
+          "brand_name": "Collier Store Ismailia",
+          "group": "المجموعة 2 — إكسسوارات (بدائل الإسماعيلية)",
+          "category": "Accessories",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 86,
+          "duration_s": 194.1,
+          "tokens": 0,
+          "cost_usd": 0.0
+        },
+        {
+          "brand_id": "65055e64-e4ff-47c4-b3c7-1a0751975336",
+          "brand_name": "STARFOX Accessories Ismailia",
+          "group": "المجموعة 2 — إكسسوارات (بدائل الإسماعيلية)",
+          "category": "Accessories",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 75,
+          "duration_s": 252.6,
+          "tokens": 2670,
+          "cost_usd": 0.000829
+        },
+        {
+          "brand_id": "4b67b4b7-1d78-42de-ba92-a781342ae021",
+          "brand_name": "Gemo Burger",
+          "group": "المجموعة 3 — برجر وفرايد تشيكن",
+          "category": "Burger & Fried Chicken",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100,
+          "duration_s": 218.9,
+          "tokens": 3182,
+          "cost_usd": 0.00089
+        },
+        {
+          "brand_id": "0d997b9b-dc9b-45da-8758-f634f9f54428",
+          "brand_name": "Town Burger",
+          "group": "المجموعة 3 — برجر وفرايد تشيكن",
+          "category": "Burger & Fried Chicken",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100,
+          "duration_s": 182.9,
+          "tokens": 2662,
+          "cost_usd": 0.000823
+        },
+        {
+          "brand_id": "b3b738eb-d703-4f1b-8b96-fec6217895b9",
+          "brand_name": "Burger House Ismailia",
+          "group": "المجموعة 3 — برجر وفرايد تشيكن",
+          "category": "Burger & Fried Chicken",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100,
+          "duration_s": 156.1,
+          "tokens": 2446,
+          "cost_usd": 0.000861
+        }
+      ]
+    }
+  ]
+}

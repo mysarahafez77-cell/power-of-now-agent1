@@ -216,6 +216,62 @@
     .badge.lavender { background: var(--lavender); color: var(--lavender-ink); }
     .badge.coral { background: var(--coral); color: var(--coral-ink); }
     .mono { font-family: var(--font-mono); }
+    .inline-code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      font-weight: 600;
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+      padding: 0 5px;
+      border-radius: 5px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      color: #111111;
+      vertical-align: baseline;
+    }
+    .mission-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .mission-criteria {
+      margin: 0;
+      padding-inline-start: 18px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .mission-brands {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 8px;
+    }
+    .brand-link-chip {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: var(--bg-surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+      transition: transform 120ms ease, box-shadow 120ms ease, background-color 140ms ease;
+    }
+    .brand-link-chip:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 2px 2px 0 #111111;
+      background: var(--yellow);
+    }
 
     .btn {
       background: var(--bg-surface);
@@ -433,6 +489,12 @@
         .replace(/'/g, "&#39;");
     }
 
+    function formatInlineText(v) {
+      return esc(v)
+        .replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>')
+        .replace(/`/g, "");
+    }
+
     function showToast(msg) {
       const wrap = document.getElementById("toast-wrap");
       const el = document.createElement("div");
@@ -507,8 +569,8 @@
             </div>
             <div class="card soft">
               <strong>📌 الوضع الحالي الآن</strong>
-              <p class="panel-note"><strong>المرحلة النشطة:</strong> ${esc(prog.active_stage || "—")}</p>
-              <p class="panel-note"><strong>الخطوة القادمة:</strong> ${esc(prog.next_task || "—")}</p>
+              <p class="panel-note"><strong>المرحلة النشطة:</strong> ${formatInlineText(prog.active_stage || "—")}</p>
+              <p class="panel-note"><strong>الخطوة القادمة:</strong> ${formatInlineText(prog.next_task || "—")}</p>
               <div class="pill-row" style="margin-top:4px">
                 <span class="badge yellow">قاعدة الدليل 100% (ممنوع التخمين)</span>
                 <span class="badge mint">حفظ غير مدمّر للبيانات</span>
@@ -676,7 +738,7 @@
             <span class="badge mono">${esc(t.id)} • ${esc(t.stage)}</span>
             <span class="badge ${t.done ? "mint" : "yellow"}">${t.done ? "✅ مكتمل" : "⏳ قيد الانتظار"}</span>
           </div>
-          <strong style="font-size:13.5px">${esc(t.title)}</strong>
+          <strong style="font-size:13.5px">${formatInlineText(t.title)}</strong>
           <div class="pill-row">
             <span class="badge">${esc(t.tag)}</span>
             <span class="badge lavender">${esc(t.priority)}</span>
@@ -698,9 +760,9 @@
           <div class="panel-head">
             <div>
               <h2 class="panel-title">تقدم خطة تقفيل Agent 1 (${prog.completed ?? 0} من ${prog.total ?? 0} — ${prog.pct ?? 0}%)</h2>
-              <p class="panel-note">المهمة القادمة: <strong>${esc(prog.next_task || "—")}</strong></p>
+              <p class="panel-note">المهمة القادمة: <strong>${formatInlineText(prog.next_task || "—")}</strong></p>
             </div>
-            <span class="badge mint">${esc(prog.active_stage || "")}</span>
+            <span class="badge mint">${formatInlineText(prog.active_stage || "")}</span>
           </div>
           <div class="progress-track"><div class="progress-fill" style="width:${prog.pct ?? 0}%"></div></div>
           <div class="filter-row" style="margin-top:12px">
@@ -728,8 +790,8 @@
                   <span class="badge mono">${esc(b.id)}</span>
                   <span class="badge lavender">${esc(b.priority)}</span>
                 </div>
-                <strong>${esc(b.idea)}</strong>
-                <p class="panel-note">${esc(b.value)}</p>
+                <strong>${formatInlineText(b.idea)}</strong>
+                <p class="panel-note">${formatInlineText(b.value)}</p>
               </div>
             `).join("") || `<div class="empty-state">لا توجد أفكار مسجلة حالياً.</div>`}
           </div>
@@ -783,9 +845,9 @@
                   <span class="badge mint">${esc(d.id)}</span>
                   <span class="panel-note mono">${esc(d.date)}</span>
                 </div>
-                <strong>${esc(d.decision)}</strong>
-                <p class="panel-note"><strong>لماذا؟</strong> ${esc(d.reason)}</p>
-                <p class="panel-note" style="color:var(--mint-ink)"><strong>الأثر:</strong> ${esc(d.impact)}</p>
+                <strong>${formatInlineText(d.decision)}</strong>
+                <p class="panel-note"><strong>لماذا؟</strong> ${formatInlineText(d.reason)}</p>
+                <p class="panel-note" style="color:var(--mint-ink)"><strong>الأثر:</strong> ${formatInlineText(d.impact)}</p>
               </div>
             `).join("") || `<div class="empty-state">لا توجد قرارات مطابقة للبحث.</div>`}
           </div>
@@ -802,9 +864,9 @@
                   <span class="badge mono">${esc(g.id)} • ${esc(g.task_id)}</span>
                   <span class="badge ${g.fixed ? "mint" : "yellow"}">${g.fixed ? "✅ تم الحل" : "⏳ مجدول"}</span>
                 </div>
-                <strong>${esc(g.problem)}</strong>
-                <p class="panel-note"><strong>السبب:</strong> ${esc(g.root_cause)}</p>
-                <p class="panel-note" style="color:var(--text-primary)"><strong>الحل:</strong> ${esc(g.solution)}</p>
+                <strong>${formatInlineText(g.problem)}</strong>
+                <p class="panel-note"><strong>السبب:</strong> ${formatInlineText(g.root_cause)}</p>
+                <p class="panel-note" style="color:var(--text-primary)"><strong>الحل:</strong> ${formatInlineText(g.solution)}</p>
               </div>
             `).join("") || `<div class="empty-state">لا توجد نتائج مطابقة.</div>`}
           </div>
@@ -817,7 +879,7 @@
               <div class="card">
                 <strong>${esc(sec.heading)}</strong>
                 <ul style="padding-inline-start:18px;font-size:12.5px;color:var(--text-secondary)">
-                  ${(sec.items || []).map(it => `<li>${esc(it)}</li>`).join("")}
+                  ${(sec.items || []).map(it => `<li>${formatInlineText(it)}</li>`).join("")}
                 </ul>
               </div>
             `).join("")}
@@ -839,6 +901,10 @@
       const ops = D.ops_telemetry || {};
       const opsSum = ops.summary || {};
       const runs = ops.runs || [];
+      const bm = D.batch_missions || {};
+      const bmSum = bm.summary || {};
+      const missions = bm.missions || [];
+      const agent1BaseUrl = String(D.project?.agent1_dashboard_url || "http://127.0.0.1:8080/").replace(/\/+$/, "/");
       const docs = D.docs_bundle || [];
       if (!state.selectedDocPath && docs.length) state.selectedDocPath = docs[0].path;
       const activeDoc = docs.find(d => d.path === state.selectedDocPath) || docs[0];
@@ -859,12 +925,84 @@
                   <strong class="mono">${esc(c.command)}</strong>
                   ${c.alias && c.alias !== "—" ? `<span class="badge yellow">بالعربي: ${esc(c.alias)}</span>` : ""}
                 </div>
-                <p class="panel-note" style="color:var(--text-primary)">${esc(c.action_ar)}</p>
+                <p class="panel-note" style="color:var(--text-primary)">${formatInlineText(c.action_ar)}</p>
                 <div class="cmd-example">${esc(c.example)}</div>
                 <div><button class="btn mint" data-copy-cmd="${idx}" type="button">📋 نسخ الأمر</button></div>
               </div>
             `).join("")}
           </div>
+        </div>
+
+        <div class="panel" id="batch-missions-panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">سجل ومهام الدفعات التشغيلية (Batch Missions Log)</h2>
+              <p class="panel-note">كل دفعة RUN BATCH محفوظة ككيان مستقل بشروط البحث والنتائج وروابط مباشرة لملف كل براند في داشبورد Agent 1</p>
+            </div>
+            <div class="pill-row">
+              <span class="badge mint">${bmSum.total_missions ?? missions.length} مهام</span>
+              <span class="badge yellow">${bmSum.total_brands ?? 0} براند</span>
+              <span class="badge lavender mono">💰 $${Number(bmSum.total_cost_usd || 0).toFixed(5)}</span>
+            </div>
+          </div>
+          ${missions.length ? `
+            <div style="display:flex;flex-direction:column;gap:14px">
+              ${missions.map(m => {
+                const ms = m.summary || {};
+                const durMin = (Number(ms.total_duration_s || 0) / 60).toFixed(1);
+                const statusTone = m.status === "COMPLETED" ? "mint" : (m.status === "PARTIAL" ? "yellow" : "coral");
+                const statusLabel = m.status === "COMPLETED" ? "✅ مكتملة" : (m.status === "PARTIAL" ? "⚠️ جزئية" : "❌ فشلت");
+                return `
+                  <article class="mission-card" data-mission-id="${esc(m.mission_id)}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                      <div class="pill-row">
+                        <span class="badge mono">${esc(m.mission_id)}</span>
+                        <strong style="font-size:14.5px">${formatInlineText(m.name)}</strong>
+                      </div>
+                      <div class="pill-row">
+                        <span class="badge ${statusTone}">${statusLabel}</span>
+                        <span class="panel-note mono" style="font-size:11px">${esc(formatShortDate(m.created_at))}</span>
+                      </div>
+                    </div>
+                    <div class="pill-row">
+                      <span class="badge mint">${ms.pass_count ?? 0}/${ms.total_brands ?? 0} PASS</span>
+                      <span class="badge mono">⏱ ${durMin} دقيقة</span>
+                      <span class="badge lavender mono">📊 متوسط الاكتمال ${ms.avg_completeness_pct ?? 0}%</span>
+                      <span class="badge mono">🔢 ${Number(ms.total_tokens || 0).toLocaleString("en-US")} توكن</span>
+                      <span class="badge yellow mono">💰 $${Number(ms.total_cost_usd || 0).toFixed(5)}</span>
+                    </div>
+                    ${(m.search_criteria || []).length ? `
+                      <div>
+                        <strong style="font-size:12.5px">شروط البحث المعتمدة:</strong>
+                        <ul class="mission-criteria">
+                          ${m.search_criteria.map(c => `<li>${formatInlineText(c)}</li>`).join("")}
+                        </ul>
+                      </div>
+                    ` : ""}
+                    <div>
+                      <strong style="font-size:12.5px;display:block;margin-bottom:6px">البراندات المسحوبة (اضغط لفتح ملف العميل في Agent 1):</strong>
+                      <div class="mission-brands">
+                        ${(m.brands || []).map(b => {
+                          const vTone = b.verdict === "PASS" ? "mint" : (b.verdict === "PARTIAL" ? "yellow" : "coral");
+                          const href = b.brand_id ? `${agent1BaseUrl}?brand=${encodeURIComponent(b.brand_id)}` : agent1BaseUrl;
+                          return `
+                            <a class="brand-link-chip" href="${esc(href)}" target="_blank" rel="noopener">
+                              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                                <strong style="font-size:12.5px">${esc(b.brand_name)}</strong>
+                                <span class="badge ${vTone}" style="font-size:10px;padding:1px 7px">${esc(b.verdict)}</span>
+                              </div>
+                              <span class="panel-note" style="font-size:11px">${esc(b.group || b.category || "—")}</span>
+                              <span class="panel-note mono" style="font-size:10.5px">📊 ${esc(b.completeness_pct ?? 0)}% • ⏱ ${esc(b.duration_s ?? 0)}s • ↗ فتح الملف</span>
+                            </a>
+                          `;
+                        }).join("")}
+                      </div>
+                    </div>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          ` : `<div class="empty-state">لا توجد مهام دفعات مسجلة بعد — ستظهر هنا كل مهمة RUN BATCH تلقائياً.</div>`}
         </div>
 
         <div class="panel">

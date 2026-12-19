@@ -156,9 +156,14 @@ _SCRIPT_BUSINESS_META: dict[str, dict[str, str]] = {
         "purpose_ar": "يسحب قائمة براندات متتالية بفترات راحة طبيعية مع عزل أي خطأ في براند واحد عن البقية.",
         "status": "نشط",
     },
+    "offer_tracker.py": {
+        "title_ar": "سجل وتتبع العروض والأسعار",
+        "purpose_ar": "يستخرج تفاصيل كل عرض وسعره من البوستات والريلز ويربطه بمعرّف مستقل وتاريخ النشر والتفاعل الفعلي.",
+        "status": "نشط",
+    },
     "backup_supabase.py": {
         "title_ar": "نظام النسخ الاحتياطي المحلي",
-        "purpose_ar": "يحفظ نسخة كاملة من جميع جداول قاعدة البيانات الـ 7 على جهازك بضغطة واحدة.",
+        "purpose_ar": "يحفظ نسخة كاملة من جميع جداول قاعدة البيانات الـ 8 على جهازك بضغطة واحدة.",
         "status": "نشط",
     },
     "watchlist_reminders.py": {
@@ -544,6 +549,32 @@ def load_ops_telemetry() -> dict[str, Any]:
     }
 
 
+def load_batch_missions() -> dict[str, Any]:
+    missions_path = _ROOT_DIR / "data" / "batch_missions.json"
+    missions: list[dict[str, Any]] = []
+    if missions_path.exists():
+        try:
+            loaded = json.loads(_read_text(missions_path))
+            if isinstance(loaded, dict) and isinstance(loaded.get("missions"), list):
+                missions = loaded["missions"]
+            elif isinstance(loaded, list):
+                missions = loaded
+        except Exception:
+            missions = []
+
+    total_brands = sum(int((m.get("summary") or {}).get("total_brands") or len(m.get("brands") or [])) for m in missions)
+    total_cost = round(sum(float((m.get("summary") or {}).get("total_cost_usd") or 0.0) for m in missions), 6)
+    return {
+        "schema_version": "1.0",
+        "summary": {
+            "total_missions": len(missions),
+            "total_brands": total_brands,
+            "total_cost_usd": total_cost,
+        },
+        "missions": list(reversed(missions)),
+    }
+
+
 def collect_docs_bundle() -> list[dict[str, str]]:
     doc_paths = [
         (_ROOT_DIR / "AGENTS.md", "غرفة التحكم والأوامر (AGENTS.md)"),
@@ -577,6 +608,7 @@ def build_hub_payload() -> dict[str, Any]:
     git_commits = read_git_log(limit=25)
     tech = collect_technical_inventory()
     ops = load_ops_telemetry()
+    batch_missions = load_batch_missions()
     docs_bundle = collect_docs_bundle()
 
     return {
@@ -584,7 +616,7 @@ def build_hub_payload() -> dict[str, Any]:
         "project": {
             "name": "Power of Now OS",
             "subtitle": "منظومة ذكاء السوق المصري وتحليل المنافسين — لوحة قيادة المؤسس",
-            "target_release": "v1.0.0-agent-1",
+            "target_release": "v1.1.0-agent-1",
             "agent1_dashboard_url": "http://127.0.0.1:8080/",
             "supabase_ref": "rgxpoeslvulyhrpztfwv",
             "agents": [
@@ -615,7 +647,7 @@ def build_hub_payload() -> dict[str, Any]:
             "blueprint_steps": [
                 {"step": "1", "title": "مدخلاتك وروابط المنافسين", "desc": "تكتب أمر بسيط مثل RUN AGENT 1 أو ترفع سكرين شوتس منيو وأسعار."},
                 {"step": "2", "title": "السحب والتحليل بالدليل", "desc": "يسحب السوشيال والإعلانات والريلز والخرائط ويستخرج الألوان والتعليقات بدقة."},
-                {"step": "3", "title": "حفظ آمن في 7 جداول", "desc": "تتخزن البيانات في Supabase مع حماية عدم مسح أي دليل سابق ونسخ احتياطي محلي."},
+                {"step": "3", "title": "حفظ آمن في 8 جداول", "desc": "تتخزن البيانات في Supabase مع حماية عدم مسح أي دليل سابق وملفات Client Briefs ونسخ احتياطي محلي."},
                 {"step": "4", "title": "لوحة Agent 1 للعملاء", "desc": "تعرض الفرص الجاهزة، بنك الـ Hooks، شكاوى السوق، وملف كل منافس بوضوح."},
                 {"step": "5", "title": "التسليم إلى Agent 2", "desc": "نسخ حزمة البيانات كاملة بضغطة زر لبناء الحملات والخطط التسويقية."},
             ],
@@ -634,6 +666,7 @@ def build_hub_payload() -> dict[str, Any]:
         "changelog": changelog,
         "git_log": git_commits,
         "ops_telemetry": ops,
+        "batch_missions": batch_missions,
         "technical_inventory": tech,
         "docs_bundle": docs_bundle,
     }
@@ -656,6 +689,7 @@ def sync_pon_hub(out_js: Path | None = None) -> dict[str, Any]:
         "decisions_count": len(payload["decisions"]),
         "gaps_count": len(payload["gaps_solutions"]),
         "ops_runs": payload["ops_telemetry"]["summary"]["total_runs"],
+        "missions_count": payload["batch_missions"]["summary"]["total_missions"],
         "output_file": str(target),
     }
 

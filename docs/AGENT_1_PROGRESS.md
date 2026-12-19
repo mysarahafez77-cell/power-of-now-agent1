@@ -46,7 +46,7 @@
 | `T19` | Wave 3 | تعريب القيم الإنجليزية الخام في الداشبورد: تحويل أي قيم إنجليزية خام مثل `سلوك الرد: unknown` لنص عربي واضح للمستخدم (مثل: `غير مرصود`) | UI / UX | P2 | Wing 2 | ✅ DONE | `a7325ce` |
 | `T24` | Wave 3 | تطوير ملف البراند في `dashboard/index.html` (`Centered Full Client Brief + Runs Log`): تحويل الـ Side Drawer لنافذة وسطية واسعة (`Centered Modal`) بأنيميشن ناعم، وبناء `Client Brief` كامل جاهز للعميل و`Agent 2` وفق هيكل معتمد + سجل تشغيلات البراند بالتواريخ (`Brand Runs Log`) | UI / UX | P1 | Wing 2 + Wing 3 | ✅ DONE | `3854a60` |
 | `T20` | Wave 4 | سجل ومسار الدفعات والمهام التشغيلية (`Batch Missions Log`) في `pon-hub`: حفظ كل `RUN BATCH` كمهمة مستقلة باسم ومسار وشروط البحث وملخص النتيجة/الوقت/التكلفة وربط البراندات المسحوبة بالداشبورد | pon-hub / Data | P1 | Wing 1 + Wing 2 | ✅ DONE | `43ff414` |
-| `T22` | Wave 4 | أكاديمية المنظومة التفاعلية (`pon-academy/`): مجلد معزول بالكامل (`HTML/CSS/JS` منفصلة عن `dashboard/` و`pon-hub/`) مربوط بزر تنقل من `pon-hub` ويقرأ ديناميكياً من `hub-data.js` بـ 3 أوضاع تفاعلية (خريطة Workflow حية، لعبة "أنت الـ Orchestrator"، لعبة "اقفش الغلطة" من `ops_telemetry.json`) | pon-academy / UI | P1 | Wing 2 + Wing 1 | ✅ DONE | `PENDING_SHA` |
+| `T22` | Wave 4 | أكاديمية المنظومة التفاعلية (`pon-academy/`): مجلد معزول بالكامل (`HTML/CSS/JS` منفصلة عن `dashboard/` و`pon-hub/`) مربوط بزر تنقل من `pon-hub` ويقرأ ديناميكياً من `hub-data.js` بـ 3 أوضاع تفاعلية (خريطة Workflow حية، لعبة "أنت الـ Orchestrator"، لعبة "اقفش الغلطة" من `ops_telemetry.json`) | pon-academy / UI | P1 | Wing 2 + Wing 1 | ✅ DONE | `39ebe0b` |
 
 ---
 

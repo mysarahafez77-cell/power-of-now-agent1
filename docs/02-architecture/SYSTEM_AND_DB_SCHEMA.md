@@ -38,9 +38,9 @@
 
 ---
 
-## 2. قاعدة بيانات Supabase (7 جداول حية)
+## 2. قاعدة بيانات Supabase (8 جداول حية)
 
-جميع الجداول الـ 6 التابعة مرتبطة بجدول `brands(id)` بخاصية **`ON DELETE CASCADE`**.
+جميع الجداول الـ 7 التابعة مرتبطة بجدول `brands(id)` بخاصية **`ON DELETE CASCADE`**.
 
 | الجدول | المفتاح الأساسي | المفتاح الأجنبي | أهم الأعمدة | الدور |
 |---|---|---|---|---|
@@ -51,6 +51,7 @@
 | `public.brand_dna` | `id` (`uuid`) | `brand_id -> brands.id` | `primary_colors`, `visual_style`, `tone_of_voice`, `brand_personality`, `value_proposition`, `core_strategy`, `target_audience`, `signature_products`, `customer_tone`, `strongest_channel`, `customer_behavior_summary`, `top_praises`, `top_pain_points`, `acquisition_channels`, `promotion_summary`, `evidence_source`, `business_profile` (`jsonb`), `marketing_engine` (`jsonb`), `audience_proof` (`jsonb`), `synthesized_at` | الهوية التسويقية والتجارية الكاملة من 3 طبقات JSONB |
 | `public.brand_snapshots` | `id` (`uuid`) | `brand_id -> brands.id` | `snapshot_hash`, `followers_count`, `active_ads_count`, `latest_post_date`, `price_transparency`, `payload`, `captured_at` | لقطات تاريخية لمقارنة التغيرات بين كل سحب وآخر |
 | `public.market_events` | `id` (`uuid`) | `brand_id -> brands.id` | `event_type`, `severity`, `title`, `details`, `detected_at` | تنبيهات الرادار التلقائية (إعلان جديد، توقف إعلانات، عرض جديد، ريل متفجر) |
+| `public.client_briefs` | `id` (`uuid`) | `brand_id -> brands.id` (UNIQUE) | `brief_status`, `brief_data` (`jsonb`), `field_statuses` (`jsonb`), `updated_by`, `created_at`, `updated_at` | تعديلات العميل اليدوية وحالات التأكيد وبيانات الحملة منفصلة عن بيانات السحب التلقائية (`T24`) |
 
 > **ملاحظة أمان RLS:** الـ RLS مفعّل على الجداول الـ 7. السياسات الحالية تسمح بقراءة وكتابة محلية للداشبورد (`127.0.0.1:8080` فقط)، لذلك يُحظر تماماً نشر الداشبورد للعامة قبل تضييق صلاحيات `anon` أو إضافة مصادقة.
 

@@ -519,26 +519,160 @@
     .drawer-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(17, 17, 17, 0.45);
+      background: rgba(17, 17, 17, 0.55);
       display: flex;
-      justify-content: flex-start;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
       z-index: 80;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 150ms ease;
+      transition: opacity 160ms ease;
     }
     .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
     .drawer {
-      width: min(680px, 100%);
-      height: 100%;
+      width: min(1160px, 96vw);
+      max-height: 92vh;
+      height: auto;
       background: var(--bg-canvas);
-      border-inline-end: 2px solid var(--border);
-      padding: 20px 22px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 6px 6px 0 var(--border);
+      padding: 20px 22px 24px;
       overflow-y: auto;
-      transform: translateX(-20px);
-      transition: transform 180ms ease;
+      transform: scale(0.97) translateY(8px);
+      transition: transform 160ms ease;
+      min-width: 0;
     }
-    .drawer-backdrop.open .drawer { transform: translateX(0); }
+    .drawer-backdrop.open .drawer { transform: scale(1) translateY(0); }
+    .brief-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 2px solid var(--border);
+    }
+    .brief-header-right { flex: 1; min-width: 240px; }
+    .brief-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .brief-status-select {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #FDE68A;
+      color: #111111;
+      cursor: pointer;
+    }
+    .brief-status-select[data-status="confirmed_agent2"] { background: #A7F3D0; }
+    .brief-status-select[data-status="client_review"] { background: #DDD6FE; }
+    .brief-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .brief-kpi-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-sm);
+      padding: 9px 12px;
+      min-width: 0;
+    }
+    .brief-kpi-card .k-label { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 3px; }
+    .brief-kpi-card .k-val { font-size: 17px; font-weight: 800; color: var(--text-primary); }
+    .brief-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .brief-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .brief-section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .brief-section-head h4 { margin: 0 !important; }
+    .source-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #111111;
+      white-space: nowrap;
+    }
+    .source-badge.auto { background: #DDD6FE; }
+    .source-badge.draft { background: #FDE68A; }
+    .source-badge.confirmed { background: #A7F3D0; }
+    .source-badge.meeting { background: #FECACA; }
+    .confirm-toggle-btn {
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      background: var(--bg-surface);
+      color: #111111;
+      cursor: pointer;
+    }
+    .confirm-toggle-btn:hover { background: #A7F3D0; }
+    .brief-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; min-width: 0; }
+    .brief-field label { font-size: 11.5px; font-weight: 700; color: var(--text-primary); }
+    .brief-input, .brief-textarea {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      color: var(--text-primary);
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      min-width: 0;
+    }
+    .brief-textarea { min-height: 68px; resize: vertical; line-height: 1.55; }
+    .brief-input:focus, .brief-textarea:focus { outline: none; box-shadow: 2px 2px 0 var(--border); background: #FFFEF9; }
+    .brief-table-wrap { overflow-x: auto; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: #FFFFFF; }
+    .brief-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .brief-table th, .brief-table td { padding: 7px 9px; border-bottom: 1px solid #E5DFD3; text-align: right; vertical-align: top; }
+    .brief-table th { background: var(--bg-surface-2); font-weight: 800; font-size: 11px; white-space: nowrap; }
+    .brief-table tr:last-child td { border-bottom: none; }
+    .brief-table tr.peer-self td { background: #FDE68A55; font-weight: 700; }
+    .run-item {
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+    @media (max-width: 900px) {
+      .brief-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .brief-grid-2, .brief-grid-3 { grid-template-columns: 1fr; }
+      .drawer { padding: 14px; width: 98vw; max-height: 94vh; }
+    }
     .drawer-tabs {
       display: flex;
       flex-wrap: wrap;
@@ -995,24 +1129,42 @@
     </footer>
   </div>
 
-  <!-- Brand Detail Drawer -->
-  <div id="drawer-backdrop" class="drawer-backdrop" role="dialog" aria-modal="true">
+  <!-- Centered Full Client Brief Modal (T24) -->
+  <div id="drawer-backdrop" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
     <div class="drawer">
-      <div class="modal-head">
-        <div>
-          <h2 id="drawer-title" class="panel-title" style="font-size:18px">—</h2>
-          <p id="drawer-subtitle" class="panel-note"></p>
+      <div class="brief-header">
+        <div class="brief-header-right">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+            <h2 id="drawer-title" class="panel-title" style="font-size:20px;margin:0">—</h2>
+            <span id="brief-market-badge" class="chip">—</span>
+            <select id="brief-status-select" class="brief-status-select" data-status="draft_agent1" title="حالة الـ Brief">
+              <option value="draft_agent1">🟡 مسودة Agent 1</option>
+              <option value="client_review">🟣 قيد المراجعة مع العميل</option>
+              <option value="confirmed_agent2">✅ مؤكد وجاهز لـ Agent 2</option>
+            </select>
+          </div>
+          <p id="drawer-subtitle" class="panel-note" style="margin-bottom:6px"></p>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <div id="brief-header-colors" class="swatch-list"></div>
+            <span id="brief-issued-meta" class="panel-note mono" style="font-size:11px"></span>
+          </div>
         </div>
-        <div style="display:flex;gap:6px">
-          <button id="drawer-bridge-btn" class="btn indigo" type="button">⚡ Agent 2</button>
-          <button id="drawer-edit-btn" class="btn admin-only" type="button">✏️ تعديل</button>
+        <div class="brief-header-actions">
+          <button id="brief-save-btn" class="btn primary" type="button">💾 حفظ التعديلات</button>
+          <button id="brief-copy-json-btn" class="btn indigo" type="button">📋 نسخ JSON لـ Agent 2</button>
+          <button id="brief-export-md-btn" class="btn" type="button">📝 تصدير Markdown</button>
+          <button id="brief-print-btn" class="btn" type="button">🖨️ طباعة التقرير</button>
+          <button id="drawer-edit-btn" class="btn admin-only" type="button">✏️ إدارة</button>
           <button id="drawer-close" class="btn" type="button">إغلاق</button>
         </div>
       </div>
+      <div id="brief-kpi-strip" class="brief-kpi-strip"></div>
       <div id="drawer-tabs" class="drawer-tabs">
-        <button class="drawer-tab active" data-dtab="business" type="button">🏢 البيزنس والعرض التجاري</button>
-        <button class="drawer-tab" data-dtab="marketing" type="button">📣 ماكينة التسويق والإعلانات</button>
-        <button class="drawer-tab" data-dtab="audience" type="button">🗣️ الجمهور والكومنتات الخام</button>
+        <button class="drawer-tab active" data-dtab="business" type="button">🏢 الملخص التجاري والهوية</button>
+        <button class="drawer-tab" data-dtab="marketing" type="button">📣 التسويق، العروض والريلز</button>
+        <button class="drawer-tab" data-dtab="audience" type="button">🗣️ الجمهور، المنافسة والفرص</button>
+        <button class="drawer-tab" data-dtab="campaign" type="button">🎯 خطة الحملة و Agent 2</button>
+        <button class="drawer-tab" data-dtab="runs" type="button">🕒 سجل التشغيلات</button>
       </div>
       <div id="drawer-body"></div>
     </div>
@@ -1204,6 +1356,9 @@
     const state = {
       records: [],
       events: [],
+      snapshotsByBrand: new Map(),
+      briefsByBrand: new Map(),
+      activeBriefBrandId: null,
       view: "hunter",
       activeAngle: "ads_gap",
       hooksGov: "all",
@@ -1491,16 +1646,37 @@
       errBanner.classList.remove("visible");
       setConnectionStatus("", "جارٍ المزامنة...");
       try {
-        const [brands, gmaps, socials, ads, dnas, events] = await Promise.all([
+        const [brands, gmaps, socials, ads, dnas, events, snapshots, briefs] = await Promise.all([
           supaFetch("brands?select=*"),
           supaFetch("google_maps_data?select=*"),
           supaFetch("social_metrics?select=*"),
           supaFetch("meta_ads?select=*"),
           supaFetch("brand_dna?select=*"),
-          supaFetch("market_events?select=*&order=detected_at.desc&limit=30").catch(() => [])
+          supaFetch("market_events?select=*&order=detected_at.desc&limit=50").catch(() => []),
+          supaFetch("brand_snapshots?select=*&order=captured_at.desc&limit=250").catch(() => []),
+          supaFetch("client_briefs?select=*").catch(() => [])
         ]);
         state.records = normalizeBrandRecords(brands, gmaps, socials, ads, dnas);
         state.events = Array.isArray(events) ? events : [];
+        state.snapshotsByBrand = new Map();
+        (Array.isArray(snapshots) ? snapshots : []).forEach(sn => {
+          if (!sn || !sn.brand_id) return;
+          if (!state.snapshotsByBrand.has(sn.brand_id)) state.snapshotsByBrand.set(sn.brand_id, []);
+          state.snapshotsByBrand.get(sn.brand_id).push(sn);
+        });
+        state.briefsByBrand = new Map();
+        (Array.isArray(briefs) ? briefs : []).forEach(bf => {
+          if (bf && bf.brand_id) state.briefsByBrand.set(bf.brand_id, { ...bf, _storage: "supabase" });
+        });
+        // Merge newer localStorage fallback briefs when offline or unsynced
+        state.records.forEach(r => {
+          const localBf = readLocalBrief(r.id);
+          if (!localBf) return;
+          const remoteBf = state.briefsByBrand.get(r.id);
+          if (!remoteBf || new Date(localBf.updated_at || 0).getTime() > new Date(remoteBf.updated_at || 0).getTime()) {
+            state.briefsByBrand.set(r.id, { ...localBf, _storage: localBf._storage || "localStorage" });
+          }
+        });
         if (!state.bridgeBrandId && state.records.length) state.bridgeBrandId = state.records[0].id;
         setConnectionStatus("live", `متصل (${state.records.length} براند)`);
         renderAll();
@@ -2108,7 +2284,8 @@
           active_ads_count: c.activeAdsCount,
           price_tier: c.price_tier
         })),
-        inspiration_lab_hooks: labHooks
+        inspiration_lab_hooks: labHooks,
+        confirmed_client_brief: getBrandBriefRecord(r)
       };
 
       lastCopiedPackage = `بصفتك Agent 2 (Power of Now Strategist)، هذه حزمة البيانات الكاملة (3 Layers + Brand DNA + Raw Comments + Competitors + Hunter Signals) للبراند التالي. جهّز خطة بيع وتنفيذ 30 يوم + 3 سكريبتات Reels/Ads + زاوية Stage 02 Quick-Win:\n\n${JSON.stringify(pkg, null, 2)}`;
@@ -2214,28 +2391,416 @@
       document.querySelectorAll("#drawer-body .drawer-pane").forEach(p => p.classList.toggle("active", p.dataset.dpane === tabName));
     }
 
+    /* Centered Full Client Brief Helpers (T24) */
+    const BRIEF_STATUS_LABELS = {
+      draft_agent1: "مسودة Agent 1",
+      client_review: "قيد المراجعة مع العميل",
+      confirmed_agent2: "مؤكد وجاهز لـ Agent 2"
+    };
+
+    function briefLocalKey(brandId) { return `pon_client_brief_${brandId}`; }
+
+    function readLocalBrief(brandId) {
+      try {
+        const raw = localStorage.getItem(briefLocalKey(brandId));
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function writeLocalBrief(brandId, record) {
+      try {
+        localStorage.setItem(briefLocalKey(brandId), JSON.stringify(record));
+      } catch { /* ignore quota errors */ }
+    }
+
+    function buildDefaultBriefData(r) {
+      const bp = r.bp || {};
+      const me = r.me || {};
+      const dna = r.dna || {};
+      const baseInsights = [
+        dna.customer_behavior_summary || "",
+        (dna.top_praises || []).length ? `نقاط الإعجاب: ${(dna.top_praises || []).slice(0, 3).join(" • ")}` : "",
+        (dna.top_pain_points || []).length ? `نقاط الألم: ${(dna.top_pain_points || []).slice(0, 3).join(" • ")}` : ""
+      ].filter(Boolean).join("\n");
+      const toneOnly = (dna.tone_of_voice && dna.tone_of_voice !== dna.customer_behavior_summary)
+        ? dna.tone_of_voice
+        : (me.tone || "عامية مصرية مباشرة — بانتظار تأكيد العميل");
+      return {
+        backgrounder_story: r.short_description || r.bioAudit || "",
+        key_message: r.coverHero || me.positioning_usp || dna.value_proposition || "",
+        tone_of_voice: toneOnly,
+        persona_1: {
+          title: "العميل الأساسي (Persona 1)",
+          demographics: typeof dna.target_audience === "string" ? dna.target_audience : "",
+          psychographics: "",
+          buying_behaviour: "",
+          day_in_life: ""
+        },
+        persona_2: {
+          title: "الشريحة الثانوية (Persona 2)",
+          demographics: "",
+          psychographics: "",
+          buying_behaviour: "",
+          day_in_life: ""
+        },
+        consumer_insights: baseInsights,
+        campaign: {
+          campaign_name: "",
+          owner: r.brand_name,
+          markets_regions: govLabel(r.governorate),
+          start_date: "",
+          end_date: "",
+          agency_lead: "Power of Now",
+          sign_off: "",
+          business_objectives: "",
+          ranked_marketing_objectives: "",
+          mandatories_tc: "",
+          mandatories_specs: "",
+          mandatories_legal: "",
+          mandatories_other: "",
+          deliverables_creative: "",
+          deliverables_media: "",
+          milestone_1st_revert: "",
+          milestone_2nd_revert: "",
+          milestone_signoff: "",
+          budget_creative: "",
+          budget_media: "",
+          budget_notes: "",
+          kpi_measure_how: "",
+          kpi_target: "",
+          kpi_north_star: "",
+          kpi_tiering: ""
+        }
+      };
+    }
+
+    function getBrandBriefRecord(r) {
+      const defaults = buildDefaultBriefData(r);
+      const saved = state.briefsByBrand.get(r.id) || readLocalBrief(r.id) || null;
+      const bd = (saved && typeof saved.brief_data === "object" && saved.brief_data) ? saved.brief_data : {};
+      const merged = {
+        ...defaults,
+        ...bd,
+        persona_1: { ...defaults.persona_1, ...(bd.persona_1 || {}) },
+        persona_2: { ...defaults.persona_2, ...(bd.persona_2 || {}) },
+        campaign: { ...defaults.campaign, ...(bd.campaign || {}) }
+      };
+      return {
+        brand_id: r.id,
+        brief_status: (saved && saved.brief_status) || "draft_agent1",
+        brief_data: merged,
+        field_statuses: (saved && typeof saved.field_statuses === "object" && saved.field_statuses) ? { ...saved.field_statuses } : {},
+        updated_at: (saved && saved.updated_at) || null,
+        updated_by: (saved && saved.updated_by) || "Power of Now",
+        _storage: (saved && saved._storage) || "default"
+      };
+    }
+
+    function renderSourceBadge(kind, labelOverride) {
+      const map = {
+        auto: "🤖 تلقائي من Agent 1",
+        draft: "🟡 مبدئي للتأكيد",
+        confirmed: "✅ مؤكد مع العميل",
+        meeting: "⚡ الاجتماع و Agent 2"
+      };
+      const cls = map[kind] ? kind : "draft";
+      return `<span class="source-badge ${cls}">${escapeHtml(labelOverride || map[cls])}</span>`;
+    }
+
+    function confirmControlHtml(fieldKey, fieldStatuses) {
+      const isConf = fieldStatuses[fieldKey] === "confirmed";
+      return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap" data-status-wrap="${escapeHtml(fieldKey)}">
+        ${renderSourceBadge(isConf ? "confirmed" : "draft")}
+        <button class="confirm-toggle-btn" type="button" data-confirm-toggle="${escapeHtml(fieldKey)}">${isConf ? "إرجاع لمبدئي" : "✓ تأكيد مع العميل"}</button>
+      </div>`;
+    }
+
+    function collectBriefFormState(r) {
+      const current = getBrandBriefRecord(r);
+      const modal = document.getElementById("drawer-backdrop");
+      const getVal = sel => {
+        const el = modal.querySelector(sel);
+        return el ? el.value : undefined;
+      };
+      const statusSel = document.getElementById("brief-status-select");
+      const brief_status = statusSel ? statusSel.value : current.brief_status;
+      const bd = current.brief_data;
+      const topFields = ["backgrounder_story", "key_message", "tone_of_voice", "consumer_insights"];
+      topFields.forEach(k => {
+        const v = getVal(`[data-brief-field="${k}"]`);
+        if (v !== undefined) bd[k] = v;
+      });
+      ["persona_1", "persona_2"].forEach(pk => {
+        ["demographics", "psychographics", "buying_behaviour", "day_in_life"].forEach(fk => {
+          const v = getVal(`[data-brief-field="${pk}.${fk}"]`);
+          if (v !== undefined) bd[pk][fk] = v;
+        });
+      });
+      Object.keys(bd.campaign).forEach(ck => {
+        const v = getVal(`[data-brief-field="campaign.${ck}"]`);
+        if (v !== undefined) bd.campaign[ck] = v;
+      });
+      return {
+        brand_id: r.id,
+        brief_status,
+        brief_data: bd,
+        field_statuses: current.field_statuses,
+        updated_by: "Power of Now",
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    async function saveClientBrief(r, overrides = null) {
+      const payload = overrides || collectBriefFormState(r);
+      const localRecord = { ...payload, _storage: "localStorage" };
+      writeLocalBrief(r.id, localRecord);
+      state.briefsByBrand.set(r.id, localRecord);
+      try {
+        const res = await supaFetch("client_briefs?on_conflict=brand_id", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+          body: JSON.stringify({
+            brand_id: r.id,
+            brief_status: payload.brief_status,
+            brief_data: payload.brief_data,
+            field_statuses: payload.field_statuses,
+            updated_by: payload.updated_by || "Power of Now",
+            updated_at: payload.updated_at
+          })
+        });
+        const savedRow = Array.isArray(res) && res[0] ? { ...res[0], _storage: "supabase" } : { ...payload, _storage: "supabase" };
+        state.briefsByBrand.set(r.id, savedRow);
+        writeLocalBrief(r.id, savedRow);
+        showToast("تم حفظ الـ Brief في Supabase بنجاح", "success");
+        return savedRow;
+      } catch (err) {
+        showToast("تم الحفظ محلياً (localStorage fallback) — تحقق من اتصال Supabase", "info", 4000);
+        return localRecord;
+      }
+    }
+
+    function buildAgent2BriefPayload(r) {
+      const brief = collectBriefFormState(r);
+      const peers = state.records
+        .filter(x => x.id !== r.id && x.category === r.category)
+        .sort((a, b) => b.powerScore - a.powerScore)
+        .slice(0, 5)
+        .map(c => ({
+          name: c.brand_name,
+          governorate: c.governorate,
+          market_role: c.market_role,
+          followers: c.totalFollowers,
+          active_ads_count: c.activeAdsCount,
+          rating: c.rating,
+          price_transparency: formatArabicValue(c.priceTransparency, "price_transparency")
+        }));
+      return {
+        brief_meta: {
+          brand_id: r.id,
+          brand_name: r.brand_name,
+          agency: "Power of Now",
+          status: brief.brief_status,
+          status_label: BRIEF_STATUS_LABELS[brief.brief_status] || brief.brief_status,
+          updated_at: brief.updated_at,
+          date_issued: new Date().toISOString().slice(0, 10)
+        },
+        agent1_auto_baseline: {
+          category: r.category,
+          governorate: r.governorate,
+          market_role: r.market_role,
+          total_followers: r.totalFollowers,
+          followers_breakdown: r.ap.followers_breakdown || {},
+          active_ads_count: r.activeAdsCount,
+          google_rating: r.rating,
+          google_reviews: r.reviews_count,
+          price_transparency: formatArabicValue(r.priceTransparency, "price_transparency"),
+          reply_behavior: formatArabicValue(r.ap.reply_behavior, "reply_behavior"),
+          logo_colors: r.logoColors,
+          offers_log: r.me.offers_log || [],
+          top_reels: r.topReels,
+          raw_comments_sample: r.rawComments
+        },
+        layer_1_business_profile: r.bp,
+        layer_2_marketing_engine: r.me,
+        layer_3_audience_proof: r.ap,
+        competitive_environment: peers,
+        client_brief_editable: brief.brief_data,
+        field_statuses: brief.field_statuses
+      };
+    }
+
+    function buildBriefMarkdown(r) {
+      const p = buildAgent2BriefPayload(r);
+      const bd = p.client_brief_editable;
+      const c = bd.campaign;
+      const offers = (p.agent1_auto_baseline.offers_log || []).map(o =>
+        `- **${o.offer_id}** | ${o.title} | السعر: ${o.price_egp ? o.price_egp + " ج" : "—"} | نوع: ${o.offer_type || "—"} | تفاعل: ${o.engagement?.likes ?? "—"} إعجاب / ${o.engagement?.views ?? "—"} مشاهدة`
+      ).join("\n") || "- لا توجد عروض مرصودة بعد.";
+      return [
+        `# Client Brief — ${r.brand_name}`,
+        `- **الوكالة:** Power of Now`,
+        `- **تاريخ الإصدار:** ${p.brief_meta.date_issued}`,
+        `- **الحالة:** ${p.brief_meta.status_label}`,
+        `- **السوق:** ${r.market_role === "local_battlefield" ? "ساحة الإسماعيلية" : "مختبر الإلهام"} (${govLabel(r.governorate)})`,
+        ``,
+        `## 1. الملخص التجاري والهوية`,
+        `- **التصنيف:** ${sectorLabel(r.category)}`,
+        `- **العنوان:** ${r.address || "—"}`,
+        `- **ساعات العمل:** ${r.bp.operating_hours || "—"}`,
+        `- **شفافية السعر:** ${p.agent1_auto_baseline.price_transparency}`,
+        `- **القصة والخلفية:** ${bd.backgrounder_story || "—"}`,
+        `- **الرسالة الرئيسية / التموضع:** ${bd.key_message || "—"}`,
+        `- **نبرة المحتوى (Tone of Voice):** ${bd.tone_of_voice || "—"}`,
+        ``,
+        `## 2. الأرقام الأساسية (Agent 1 Baseline)`,
+        `- **إجمالي المتابعين:** ${formatNumber(r.totalFollowers)}`,
+        `- **الإعلانات النشطة:** ${r.activeAdsCount}`,
+        `- **تقييم خرائط جوجل:** ${r.rating !== null ? r.rating.toFixed(1) + "★" : "—"}`,
+        `- **سلوك الرد:** ${p.agent1_auto_baseline.reply_behavior}`,
+        ``,
+        `## 3. سجل العروض والأسعار (Offer Tracker)`,
+        offers,
+        ``,
+        `## 4. الجمهور ورؤى المستهلك`,
+        `- **Persona 1:** ${bd.persona_1.demographics || "—"} | ${bd.persona_1.buying_behaviour || "—"}`,
+        `- **Persona 2:** ${bd.persona_2.demographics || "—"} | ${bd.persona_2.buying_behaviour || "—"}`,
+        `- **Consumer Insights:** ${bd.consumer_insights || "—"}`,
+        ``,
+        `## 5. خطة الحملة و Agent 2`,
+        `- **اسم الحملة:** ${c.campaign_name || "—"} | **المالك:** ${c.owner || "—"} | **الأسواق:** ${c.markets_regions || "—"}`,
+        `- **المدة:** ${c.start_date || "—"} → ${c.end_date || "—"} | **قائد الوكالة:** ${c.agency_lead || "—"}`,
+        `- **الأهداف التجارية:** ${c.business_objectives || "—"}`,
+        `- **الأهداف التسويقية المرتبة:** ${c.ranked_marketing_objectives || "—"}`,
+        `- **المخرجات الإبداعية:** ${c.deliverables_creative || "—"}`,
+        `- **المخرجات الإعلامية:** ${c.deliverables_media || "—"}`,
+        `- **الميزانية:** إبداعي: ${c.budget_creative || "—"} | ميديا: ${c.budget_media || "—"}`,
+        `- **KPIs:** الهدف: ${c.kpi_target || "—"} | North Star: ${c.kpi_north_star || "—"}`
+      ].join("\n");
+    }
+
     function openDrawer(brandId, initialTab = "business") {
       const r = state.records.find(x => x.id === brandId);
       if (!r) return;
+      state.activeBriefBrandId = r.id;
+      const brief = getBrandBriefRecord(r);
+      const bd = brief.brief_data;
+      const fs = brief.field_statuses;
+      const dateIssued = new Date().toISOString().slice(0, 10);
+      const isLocal = r.market_role === "local_battlefield";
+      const healthScore = r.data_health_score !== null && r.data_health_score !== undefined ? `${Number(r.data_health_score)}%` : "غير مرصود";
+
+      // Executive Header (RTL F-Pattern)
       document.getElementById("drawer-title").textContent = r.brand_name;
+      const marketBadge = document.getElementById("brief-market-badge");
+      marketBadge.className = `chip ${isLocal ? "brass" : "indigo"}`;
+      marketBadge.textContent = isLocal ? "⚔️ ساحة الإسماعيلية" : "💡 مختبر الإلهام";
       document.getElementById("drawer-subtitle").textContent = `${sectorLabel(r.category)} • ${govLabel(r.governorate)}`;
-      document.getElementById("drawer-bridge-btn").onclick = () => { closeDrawer(); openBridgeForBrand(r.id); };
+      document.getElementById("brief-header-colors").innerHTML = r.logoColors.length
+        ? r.logoColors.map(c => `<span class="swatch"><span class="swatch-dot" style="background:${parseHex(c)}"></span>${escapeHtml(formatColorLabel(c))}</span>`).join("")
+        : `<span class="panel-note">لا توجد ألوان شعار مسجلة</span>`;
+      document.getElementById("brief-issued-meta").textContent = `إصدار: ${dateIssued} | آخر تحديث للـ Brief: ${brief.updated_at ? formatShortDate(brief.updated_at) : "جديد"}`;
+
+      const statusSel = document.getElementById("brief-status-select");
+      statusSel.value = brief.brief_status;
+      statusSel.dataset.status = brief.brief_status;
+      statusSel.onchange = () => { statusSel.dataset.status = statusSel.value; };
+
+      document.getElementById("brief-kpi-strip").innerHTML = `
+        <div class="brief-kpi-card"><div class="k-label">👥 إجمالي المتابعين</div><div class="k-val mono">${formatCompact(r.totalFollowers)}</div></div>
+        <div class="brief-kpi-card"><div class="k-label">📢 الإعلانات النشطة</div><div class="k-val mono">${r.activeAdsCount}</div></div>
+        <div class="brief-kpi-card"><div class="k-label">⭐ تقييم الخرائط</div><div class="k-val mono">${r.rating !== null ? r.rating.toFixed(1) + "★" : "غير متاح"}</div></div>
+        <div class="brief-kpi-card"><div class="k-label">📊 اكتمال البيانات</div><div class="k-val mono">${healthScore}</div></div>
+      `;
+
+      // Header Actions
       document.getElementById("drawer-edit-btn").onclick = () => { closeDrawer(); openAdminModal(r.id); };
+      document.getElementById("brief-save-btn").onclick = async () => {
+        const saved = await saveClientBrief(r);
+        document.getElementById("brief-issued-meta").textContent = `إصدار: ${dateIssued} | آخر تحديث للـ Brief: ${formatShortDate(saved.updated_at)} (${saved._storage === "supabase" ? "Supabase" : "محلي"})`;
+      };
+      document.getElementById("brief-copy-json-btn").onclick = async () => {
+        const pkg = buildAgent2BriefPayload(r);
+        const text = `بصفتك Agent 2 (Power of Now Strategist)، هذه حزمة الـ Client Brief الكاملة (تدمج بيانات Agent 1 التلقائية مع التعديلات المؤكدة):\n\n${JSON.stringify(pkg, null, 2)}`;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast("تم نسخ حزمة Agent 2 (JSON) بنجاح", "success");
+        } catch {
+          showToast("تعذر النسخ التلقائي — تحقق من صلاحية الحافظة", "error");
+        }
+      };
+      document.getElementById("brief-export-md-btn").onclick = () => {
+        const md = buildBriefMarkdown(r);
+        const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `client-brief-${r.brand_name.replace(/[^a-zA-Z0-9\u0600-\u06FF]+/g, "-")}.md`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        navigator.clipboard?.writeText(md).catch(() => {});
+        showToast("تم تصدير ونسخ ملف Markdown للـ Brief", "success");
+      };
+      document.getElementById("brief-print-btn").onclick = () => {
+        const p = buildAgent2BriefPayload(r);
+        const c = p.client_brief_editable.campaign;
+        document.getElementById("print-report-area").innerHTML = `
+          <h1>Client Brief — ${escapeHtml(r.brand_name)}</h1>
+          <p><strong>Power of Now</strong> | تاريخ الإصدار: ${dateIssued} | الحالة: ${escapeHtml(p.brief_meta.status_label)}</p>
+          <h2>1. الأرقام الأساسية (Agent 1)</h2>
+          <table><tr><th>المتابعون</th><th>الإعلانات النشطة</th><th>تقييم الخرائط</th><th>شفافية السعر</th><th>سلوك الرد</th></tr>
+          <tr><td>${formatNumber(r.totalFollowers)}</td><td>${r.activeAdsCount}</td><td>${r.rating !== null ? r.rating.toFixed(1) : "—"}</td><td>${escapeHtml(p.agent1_auto_baseline.price_transparency)}</td><td>${escapeHtml(p.agent1_auto_baseline.reply_behavior)}</td></tr></table>
+          <h2>2. الملخص التجاري والتموضع</h2>
+          <p><strong>القصة والخلفية:</strong> ${escapeHtml(p.client_brief_editable.backgrounder_story || "—")}</p>
+          <p><strong>الرسالة الرئيسية:</strong> ${escapeHtml(p.client_brief_editable.key_message || "—")}</p>
+          <p><strong>نبرة المحتوى:</strong> ${escapeHtml(p.client_brief_editable.tone_of_voice || "—")}</p>
+          <h2>3. خطة الحملة و Agent 2</h2>
+          <p><strong>الحملة:</strong> ${escapeHtml(c.campaign_name || "—")} | <strong>الأهداف التجارية:</strong> ${escapeHtml(c.business_objectives || "—")}</p>
+          <p><strong>الأهداف التسويقية:</strong> ${escapeHtml(c.ranked_marketing_objectives || "—")}</p>
+          <p><strong>KPIs & Target:</strong> ${escapeHtml(c.kpi_target || "—")} | North Star: ${escapeHtml(c.kpi_north_star || "—")}</p>
+        `;
+        window.print();
+      };
 
-      const colorsHtml = r.logoColors.length
-        ? `<div class="swatch-list">${r.logoColors.map(c => `<span class="swatch"><span class="swatch-dot" style="background:${parseHex(c)}"></span>${escapeHtml(formatColorLabel(c))}</span>`).join("")}</div>`
-        : `<p class="panel-note">لا توجد ألوان شعار مسجلة</p>`;
-
+      // Shared computed blocks
       const channels = r.bp.sales_channels || {};
       const handlesObj = channels.social_handles || {};
       const handleLinks = Object.entries(handlesObj).flatMap(([plat, urls]) => (Array.isArray(urls) ? urls : [urls]).map(u => `<a class="chip indigo" href="${escapeHtml(u)}" target="_blank">${escapeHtml(plat)}</a>`));
+      const allPhones = Array.from(new Set([...(channels.phones || []), ...(r.whatsapp_number ? [r.whatsapp_number] : []), ...((r.gmapsList || []).map(g => g.phone).filter(Boolean))]));
+      const allWebsites = Array.from(new Set([...(channels.websites || []), ...(r.website_url ? [r.website_url] : [])]));
+      const gmapsUrl = (r.gmapsList || []).map(g => g.google_maps_url).find(Boolean);
+      const transBadgeClass = r.priceTransparency === "public" ? "teal" : (r.priceTransparency === "mixed" ? "brass" : "rose");
       const pricingRows = (r.bp.core_products_pricing || []).map(item => `
         <div class="reel-link-card">
           <span>${escapeHtml(item.item || "منتج")}</span>
           <span class="mono" style="color:var(--accent-teal)">${escapeHtml(item.price || "—")} ${item.original_price ? `<s style="color:var(--text-muted)">${escapeHtml(item.original_price)}</s>` : ""}</span>
         </div>
       `).join("");
+      const officialCheck = r.bp.official_page_check || null;
+      const officialCheckHtml = officialCheck
+        ? `<div class="pill-row" style="margin-top:6px"><span class="chip ${officialCheck.status === "switched" ? "teal" : "indigo"}">تحقق الصفحة الرسمية: ${escapeHtml(officialCheck.status === "switched" ? "تم التبديل للأكبر" : (officialCheck.status === "verified" ? "موثّقة" : "صفحة قوية"))}</span>${officialCheck.reason ? `<span class="panel-note">${escapeHtml(officialCheck.reason)}</span>` : ""}</div>`
+        : "";
+      const gapsObserved = [
+        scoreByAngle(r, "ads_gap").reason,
+        scoreByAngle(r, "sales_leak").reason,
+        scoreByAngle(r, "content_gap").reason
+      ].filter(Boolean);
 
+      // Offers Tracker (T21)
+      const offersLog = Array.isArray(r.me.offers_log) ? r.me.offers_log : [];
+      const offersHtml = offersLog.length
+        ? `<div class="brief-table-wrap"><table class="brief-table"><thead><tr><th>ID</th><th>تفاصيل العرض والمكونات</th><th>السعر / الخصم</th><th>النوع</th><th>النشر</th><th>التفاعل</th></tr></thead><tbody>${offersLog.map(o => `
+            <tr>
+              <td class="mono" style="font-size:11px;white-space:nowrap">${escapeHtml(o.offer_id || "—")}</td>
+              <td style="min-width:190px"><strong>${escapeHtml(o.title || "عرض")}</strong>${o.details_components && o.details_components !== o.title ? `<div class="panel-note" style="font-size:11px">${escapeHtml(o.details_components.slice(0, 140))}</div>` : ""}</td>
+              <td class="mono" style="white-space:nowrap">${o.price_egp ? `${formatNumber(o.price_egp)} ج` : ""}${o.discount_pct ? ` <span class="chip rose">${o.discount_pct}%</span>` : ""}${!o.price_egp && !o.discount_pct ? "غير محدد" : ""}</td>
+              <td><span class="chip brass">${escapeHtml(o.offer_type || "عرض")}</span></td>
+              <td style="white-space:nowrap;font-size:11px">${escapeHtml(o.published_at ? formatShortDate(o.published_at) : "غير محدد")}</td>
+              <td class="mono" style="white-space:nowrap;font-size:11px">👍 ${o.engagement?.likes ?? "—"} · 💬 ${o.engagement?.comments ?? "—"} · ↗ ${o.engagement?.shares ?? "—"} · 👁 ${o.engagement?.views ? formatCompact(o.engagement.views) : "—"}</td>
+            </tr>`).join("")}</tbody></table></div>`
+        : `<div class="empty-state">لا توجد عروض مسجلة في Offer Tracker بعد — تظهر تلقائياً مع التشغيل الجديد عبر <code>T21</code>.</div>`;
+
+      // Reels (T18)
       const reelsHtml = r.topReels.length
         ? r.topReels.map(rl => `
             <div class="reel-link-card" style="flex-direction:column;align-items:stretch;gap:6px">
@@ -2252,7 +2817,7 @@
               </div>
               ${rl.visual_hook ? `<div class="panel-note"><strong>الهوك البصري:</strong> ${escapeHtml(rl.visual_hook)}</div>` : ""}
               ${rl.spoken_hook ? `<div class="panel-note"><strong>الهوك المنطوق:</strong> "${escapeHtml(rl.spoken_hook)}"</div>` : ""}
-              ${rl.why_it_worked ? `<div class="panel-note" style="color:var(--text-primary)"><strong>لماذا نجح (بالدليل):</strong> ${escapeHtml(rl.why_it_worked)}</div>` : ""}
+              ${rl.why_it_worked ? `<div class="panel-note" style="color:var(--text-primary)"><strong>لماذا نجح (بالدليل):</strong> ${escapeHtml(rl.why_it_worked)}</div>` : `<div class="panel-note">لا يتوفر محتوى كافٍ لتحليل سبب النجاح.</div>`}
             </div>
           `).join("")
         : `<p class="panel-note">لا توجد Reels/Videos مسجلة بعد.</p>`;
@@ -2267,7 +2832,7 @@
       const evSource = r.dna?.evidence_source || (r.human_verified ? "human_screenshot" : "auto_scraped");
       const organicEngineHtml = r.activeAdsCount === 0 ? `
         <div class="dna-section">
-          <h4>🌱 محرك المحتوى العضوي (Organic Content Engine — 0 إعلانات ممولة)</h4>
+          <div class="brief-section-head"><h4>🌱 محرك المحتوى العضوي (Organic Content Engine — 0 إعلانات ممولة)</h4>${renderSourceBadge("auto")}</div>
           <div class="pill-row" style="margin-bottom:8px">
             <span class="chip ${evSource === "human_screenshot" ? "teal" : "indigo"}">المصدر: ${escapeHtml(formatArabicValue(evSource, "evidence_source"))}</span>
             ${r.me.posting_frequency ? `<span class="chip">${escapeHtml(r.me.posting_frequency)}</span>` : ""}
@@ -2280,17 +2845,8 @@
         </div>
       ` : "";
 
-      const commentsHtml = r.rawComments.length
-        ? `<div class="comments-scroll">${r.rawComments.map((c, idx) => `<div class="comment-item ${idx >= 5 ? "extra-comment-item" : ""}" style="${idx >= 5 ? "display:none" : ""}">${escapeHtml(c)}</div>`).join("")}</div>${r.rawComments.length > 5 ? `<button class="expand-toggle" id="toggle-comments-btn" type="button">عرض المزيد (${r.rawComments.length - 5})</button>` : ""}`
-        : `<div class="empty-state">لا توجد تعليقات خام مسجلة لهذا البراند.</div>`;
-
       const adsSum = r.me.paid_ads_summary || {};
-      const transBadgeClass = r.priceTransparency === "public" ? "teal" : (r.priceTransparency === "mixed" ? "brass" : "rose");
       const spendBadge = getSpendBadge(r.activeAdsCount);
-      const allPhones = Array.from(new Set([...(channels.phones || []), ...(r.whatsapp_number ? [r.whatsapp_number] : []), ...((r.gmapsList || []).map(g => g.phone).filter(Boolean))]));
-      const allWebsites = Array.from(new Set([...(channels.websites || []), ...(r.website_url ? [r.website_url] : [])]));
-      const gmapsUrl = (r.gmapsList || []).map(g => g.google_maps_url).find(Boolean);
-
       const adCardsHtml = (r.ads || []).map((a, idx) => {
         const intel = extractAdIntelligence(a, r.brand_name);
         const isLongAd = intel.cleaned.length > 240;
@@ -2318,48 +2874,124 @@
         `;
       }).join("");
 
+      const commentsHtml = r.rawComments.length
+        ? `<div class="comments-scroll">${r.rawComments.map((c, idx) => `<div class="comment-item ${idx >= 5 ? "extra-comment-item" : ""}" style="${idx >= 5 ? "display:none" : ""}">${escapeHtml(c)}</div>`).join("")}</div>${r.rawComments.length > 5 ? `<button class="expand-toggle" id="toggle-comments-btn" type="button">عرض المزيد (${r.rawComments.length - 5})</button>` : ""}`
+        : `<div class="empty-state">لا توجد تعليقات خام مسجلة لهذا البراند.</div>`;
+
+      // Competitive Environment (same category peers)
+      const peers = state.records
+        .filter(x => x.id !== r.id && x.category === r.category)
+        .sort((a, b) => (b.market_role === r.market_role ? 1 : 0) - (a.market_role === r.market_role ? 1 : 0) || b.powerScore - a.powerScore)
+        .slice(0, 5);
+      const compRows = [r, ...peers].map((p, idx) => `
+        <tr class="${idx === 0 ? "peer-self" : ""}">
+          <td>${escapeHtml(p.brand_name.split("|")[0].trim())}${idx === 0 ? " (البراند)" : ""}</td>
+          <td>${p.market_role === "local_battlefield" ? "⚔️ الإسماعيلية" : "💡 إلهام"}</td>
+          <td class="mono">${formatCompact(p.totalFollowers)}</td>
+          <td class="mono">${p.activeAdsCount}</td>
+          <td class="mono">${p.rating !== null ? p.rating.toFixed(1) + "★" : "—"}</td>
+          <td>${escapeHtml(formatArabicValue(p.priceTransparency, "price_transparency"))}</td>
+          <td class="mono">${p.powerScore}</td>
+        </tr>`).join("");
+
+      // Brand Runs Log (Tab 5: snapshots + market events)
+      const snaps = (state.snapshotsByBrand.get(r.id) || []).slice().sort((a, b) => new Date(b.captured_at || 0) - new Date(a.captured_at || 0));
+      const brandEvents = state.events.filter(e => e.brand_id === r.id);
+      const runsHtml = snaps.length
+        ? snaps.map((sn, idx) => {
+            const prev = snaps[idx + 1] || null;
+            const follDelta = prev && typeof sn.followers_count === "number" && typeof prev.followers_count === "number" ? sn.followers_count - prev.followers_count : null;
+            const adsDelta = prev && typeof sn.active_ads_count === "number" && typeof prev.active_ads_count === "number" ? sn.active_ads_count - prev.active_ads_count : null;
+            const offersCnt = ((sn.payload || {}).offers_log || (sn.payload || {}).active_offer_mechanics || []).length;
+            return `<div class="run-item">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                <strong>🗓️ جولة سحب: ${escapeHtml(formatShortDate(sn.captured_at))}</strong>
+                <span class="chip mono">${escapeHtml((sn.snapshot_hash || "").slice(0, 8) || "snapshot")}</span>
+              </div>
+              <div class="pill-row">
+                <span class="chip teal mono">المتابعون: ${formatNumber(sn.followers_count)}${follDelta ? ` (${follDelta > 0 ? "+" : ""}${follDelta})` : ""}</span>
+                <span class="chip brass mono">الإعلانات: ${sn.active_ads_count ?? 0}${adsDelta ? ` (${adsDelta > 0 ? "+" : ""}${adsDelta})` : ""}</span>
+                <span class="chip">شفافية السعر: ${escapeHtml(formatArabicValue(sn.price_transparency, "price_transparency"))}</span>
+                ${offersCnt ? `<span class="chip indigo mono">العروض: ${offersCnt}</span>` : ""}
+              </div>
+            </div>`;
+          }).join("")
+        : `<div class="empty-state">لا توجد لقطات تاريخية محفوظة في <code>brand_snapshots</code> لهذا البراند بعد.</div>`;
+
+      const eventsHtml = brandEvents.length
+        ? brandEvents.map(ev => `<div class="comment-item"><strong>${escapeHtml(ev.title || ev.event_type)}</strong> — <span class="panel-note">${escapeHtml(formatShortDate(ev.detected_at))}</span></div>`).join("")
+        : `<p class="panel-note">لا توجد أحداث رادار مرتبطة بهذا البراند.</p>`;
+
+      const camp = bd.campaign;
       document.getElementById("drawer-body").innerHTML = `
+        <!-- TAB 1: الملخص التجاري والهوية -->
         <div class="drawer-pane" data-dpane="business">
-          <div class="dna-section">
-            <h4>🏢 الهوية التجارية والتأسيس</h4>
-            <p class="panel-note">تاريخ التأسيس: <strong>${escapeHtml(r.foundedDate || "—")}</strong> ${r.pageAgeMonths ? `(${r.pageAgeMonths} شهر)` : ""}</p>
-            <p class="panel-note">العنوان: <strong>${escapeHtml(r.address || "—")}</strong></p>
-            ${r.bp.operating_hours ? `<p class="panel-note">ساعات العمل: <strong>${escapeHtml(r.bp.operating_hours)}</strong></p>` : ""}
-            <p class="panel-note">تقييم فيسبوك: <strong>${r.fbReviews ? `${r.fbReviews.recommend_pct ?? "—"}% توصية (${formatNumber(r.fbReviews.reviews_count)} مراجعة)` : "—"}</strong> | تقييم جوجل: <strong>${r.rating !== null ? `${r.rating.toFixed(1)} ★ (${formatNumber(r.reviews_count)})` : "—"}</strong></p>
+          <div class="brief-grid-2">
+            <div class="dna-section">
+              <div class="brief-section-head"><h4>📞 بيانات التواصل والمرجع (Contact Details)</h4>${renderSourceBadge("auto")}</div>
+              <p class="panel-note">الوكالة: <strong>Power of Now</strong> | تاريخ الإصدار: <strong class="mono">${dateIssued}</strong></p>
+              ${allPhones.length ? `<div class="pill-row" style="margin:6px 0">${allPhones.map(ph => `<span class="chip teal mono">${escapeHtml(ph)}</span>`).join("")}</div>` : `<p class="panel-note">لا توجد أرقام هاتف مسجلة.</p>`}
+              ${allWebsites.map(w => `<p class="panel-note">الموقع: <a href="${escapeHtml(w)}" target="_blank" style="color:var(--accent-teal)">${escapeHtml(w)}</a></p>`).join("")}
+              ${gmapsUrl ? `<p class="panel-note" style="margin-top:4px"><a href="${escapeHtml(gmapsUrl)}" target="_blank" style="color:var(--accent-brass)">فتح موقع الفرع على خرائط جوجل ↗</a></p>` : ""}
+              <div class="pill-row" style="margin-top:6px">${handleLinks.join("")}</div>
+              ${officialCheckHtml}
+            </div>
+            <div class="dna-section">
+              <div class="brief-section-head"><h4>📍 الموقع والمواعيد والتأسيس (Location & Timing)</h4>${renderSourceBadge("auto")}</div>
+              <p class="panel-note">المحافظة: <strong>${escapeHtml(govLabel(r.governorate))}</strong></p>
+              <p class="panel-note">العنوان: <strong>${escapeHtml(r.address || "غير مرصود")}</strong></p>
+              <p class="panel-note">ساعات العمل: <strong>${escapeHtml(r.bp.operating_hours || "غير مرصود")}</strong></p>
+              <p class="panel-note">تاريخ التأسيس: <strong>${escapeHtml(r.foundedDate || "غير مرصود")}</strong> ${r.pageAgeMonths ? `(${r.pageAgeMonths} شهر)` : ""}</p>
+              <p class="panel-note">تقييم فيسبوك: <strong>${r.fbReviews ? `${r.fbReviews.recommend_pct ?? "—"}% توصية (${formatNumber(r.fbReviews.reviews_count)} مراجعة)` : "غير مرصود"}</strong></p>
+            </div>
           </div>
-          ${r.bioAudit ? `<div class="dna-section"><h4>📝 تحليل البايو والـ CTA (Bio Audit)</h4><p class="panel-note" id="drawer-bio-text" style="color:var(--text-primary)">${escapeHtml(r.bioAudit.length > 220 ? r.bioAudit.slice(0, 220) + "..." : r.bioAudit)}</p>${r.bioAudit.length > 220 ? `<button class="expand-toggle" id="toggle-bio-btn" type="button">عرض المزيد</button>` : ""}</div>` : ""}
+
           <div class="dna-section">
-            <h4>📞 قنوات البيع والتواصل</h4>
-            ${allPhones.length ? `<div class="pill-row" style="margin-bottom:6px">${allPhones.map(ph => `<span class="chip teal mono">${escapeHtml(ph)}</span>`).join("")}</div>` : `<p class="panel-note">لا توجد أرقام مسجلة</p>`}
-            ${allWebsites.map(w => `<p class="panel-note">الموقع: <a href="${escapeHtml(w)}" target="_blank" style="color:var(--accent-teal)">${escapeHtml(w)}</a></p>`).join("")}
-            ${gmapsUrl ? `<p class="panel-note" style="margin-top:4px"><a href="${escapeHtml(gmapsUrl)}" target="_blank" style="color:var(--accent-brass)">فتح موقع الفرع على خرائط جوجل ↗</a></p>` : ""}
-            <div class="pill-row" style="margin-top:6px">${handleLinks.join("")}</div>
+            <div class="brief-section-head"><h4>📖 القصة والخلفية والفجوات المرصودة (Backgrounder & Gaps)</h4>${confirmControlHtml("backgrounder_story", fs)}</div>
+            <div class="brief-field"><textarea class="brief-textarea" data-brief-field="backgrounder_story" placeholder="قصة البراند وخلفيته التجارية...">${escapeHtml(bd.backgrounder_story)}</textarea></div>
+            ${r.bioAudit ? `<p class="panel-note" id="drawer-bio-text" style="margin-bottom:6px"><strong>البايو النظيف:</strong> ${escapeHtml(r.bioAudit.length > 220 ? r.bioAudit.slice(0, 220) + "..." : r.bioAudit)}</p>${r.bioAudit.length > 220 ? `<button class="expand-toggle" id="toggle-bio-btn" type="button">عرض المزيد</button>` : ""}` : ""}
+            <div class="pill-row" style="margin-top:6px">${gapsObserved.map(g => `<span class="chip rose">⚠️ ${escapeHtml(g)}</span>`).join("")}</div>
           </div>
+
+          <div class="brief-grid-2">
+            <div class="dna-section">
+              <div class="brief-section-head"><h4>💡 الرسالة الرئيسية / التموضع (Key Message / Positioning)</h4>${confirmControlHtml("key_message", fs)}</div>
+              <div class="brief-field"><textarea class="brief-textarea" data-brief-field="key_message" placeholder="الوعد الرئيسي والميزة التنافسية للبراند...">${escapeHtml(bd.key_message)}</textarea></div>
+            </div>
+            <div class="dna-section">
+              <div class="brief-section-head"><h4>🗣️ نبرة المحتوى (Tone of Voice)</h4>${confirmControlHtml("tone_of_voice", fs)}</div>
+              <div class="brief-field"><textarea class="brief-textarea" data-brief-field="tone_of_voice" placeholder="أسلوب الحديث واللغة الفعلية للمحتوى (مستقل عن رؤى المستهلك)...">${escapeHtml(bd.tone_of_voice)}</textarea></div>
+            </div>
+          </div>
+
           <div class="dna-section">
-            <h4>🏷️ التسعير والعروض</h4>
+            <div class="brief-section-head"><h4>🏷️ المنتجات والتسعير والعروض</h4>${renderSourceBadge("auto")}</div>
             <div class="pill-row" style="margin-bottom:8px">
               <span class="chip ${transBadgeClass}">شفافية السعر: ${escapeHtml(formatArabicValue(r.priceTransparency, "price_transparency"))}</span>
-              ${(r.bp.active_offer_mechanics || []).map(o => `<span class="chip brass">🎁 ${escapeHtml(o)}</span>`).join("")}
+              ${(r.bp.active_offer_mechanics || []).slice(0, 6).map(o => `<span class="chip brass">🎁 ${escapeHtml(o)}</span>`).join("")}
             </div>
-            ${pricingRows || `<p class="panel-note">لا توجد أسعار مطبوعة على الصور/البوستات.</p>`}
+            ${pricingRows || `<p class="panel-note">لا توجد أسعار مطبوعة على الصور أو البوستات حالياً.</p>`}
           </div>
         </div>
 
+        <!-- TAB 2: التسويق، العروض والريلز -->
         <div class="drawer-pane" data-dpane="marketing">
           <div class="dna-section">
-            <h4>🎨 ألوان الشعار والهوية البصرية</h4>
-            ${colorsHtml}
-            ${r.coverHero ? `<div class="pain-item" style="border-right-color:var(--accent-brass);margin-top:10px"><strong>رسالة الغلاف (Cover Hero):</strong> "${escapeHtml(r.coverHero)}"</div>` : ""}
-            <p class="panel-note" style="margin-top:6px"><strong>النمط البصري:</strong> ${escapeHtml(r.me.visual_dna?.style || r.dna?.visual_style || "—")}</p>
-            <p class="panel-note"><strong>النبرة:</strong> ${escapeHtml(r.dna?.tone_of_voice || r.me.tone || "—")}</p>
+            <div class="brief-section-head"><h4>🎨 الهوية البصرية ومزيج المحتوى</h4>${renderSourceBadge("auto")}</div>
+            ${r.coverHero ? `<div class="pain-item" style="border-right-color:var(--accent-brass);margin-bottom:8px"><strong>رسالة الغلاف:</strong> "${escapeHtml(r.coverHero)}"</div>` : ""}
+            <p class="panel-note"><strong>النمط البصري:</strong> ${escapeHtml(formatArabicValue(r.me.visual_dna?.style || r.dna?.visual_style, "generic"))} | <strong>معدل النشر:</strong> ${escapeHtml(formatArabicValue(r.me.posting_frequency, "generic"))}</p>
           </div>
           <div class="dna-section">
-            <h4>🎬 أعلى فيديوهات Reels ومشاهداتها</h4>
+            <div class="brief-section-head"><h4>🎁 سجل وتتبع العروض والأسعار (Offer Tracker — T21)</h4>${renderSourceBadge("auto")}</div>
+            ${offersHtml}
+          </div>
+          <div class="dna-section">
+            <div class="brief-section-head"><h4>🎬 أعلى فيديوهات Reels وتحليلها (T18)</h4>${renderSourceBadge("auto")}</div>
             <div class="reels-scroll">${reelsHtml}</div>
           </div>
           ${organicEngineHtml}
           <div class="dna-section">
-            <h4>📢 مكتبة إعلانات ميتا وتفكيك الإعلانات</h4>
+            <div class="brief-section-head"><h4>📢 مكتبة إعلانات ميتا وتفكيك الإعلانات</h4>${renderSourceBadge("auto")}</div>
             <div class="pill-row" style="margin-bottom:6px">
               <span class="chip ${spendBadge.cls}">${escapeHtml(spendBadge.label)}</span>
               ${adsSum.longest_running_ad_days ? `<span class="chip rose">🔥 إعلان كسبان: شغال بقاله ${adsSum.longest_running_ad_days} يوم</span>` : ""}
@@ -2369,23 +3001,152 @@
           </div>
         </div>
 
+        <!-- TAB 3: الجمهور، المنافسة والفرص -->
         <div class="drawer-pane" data-dpane="audience">
           <div class="dna-section">
-            <h4>👥 الجمهور والتفاعل متعدد المنصات</h4>
-            <p class="panel-note">إجمالي المتابعين: <strong class="mono">${formatNumber(r.totalFollowers)}</strong> (${formatCompact(r.totalFollowers)})</p>
+            <div class="brief-section-head"><h4>👥 الجمهور وسلوك التفاعل والتعليقات الخام</h4>${renderSourceBadge("auto")}</div>
             <div class="pill-row" style="margin:6px 0">
               ${Object.entries(r.ap.followers_breakdown || {}).map(([plat, cnt]) => `<span class="chip teal mono">${escapeHtml(plat)}: ${formatCompact(cnt)}</span>`).join("")}
             </div>
             <p class="panel-note">سلوك الرد: <strong>${escapeHtml(formatArabicValue(r.ap.reply_behavior, "reply_behavior"))}</strong></p>
             <div class="pill-row" style="margin-top:6px">${(r.dna?.top_praises || []).map(p => `<span class="chip teal">${escapeHtml(p)}</span>`).join("")}</div>
             <div class="pill-row" style="margin-top:6px">${(r.dna?.top_pain_points || []).map(p => `<span class="chip rose">${escapeHtml(p)}</span>`).join("")}</div>
+            <div style="margin-top:10px">${commentsHtml}</div>
+          </div>
+
+          <div class="dna-section">
+            <div class="brief-section-head"><h4>⚔️ البيئة التنافسية (Competitive Environment)</h4>${renderSourceBadge("auto")}</div>
+            <div class="brief-table-wrap"><table class="brief-table"><thead><tr><th>البراند</th><th>السوق</th><th>المتابعون</th><th>الإعلانات</th><th>التقييم</th><th>شفافية السعر</th><th>Power</th></tr></thead><tbody>${compRows}</tbody></table></div>
+          </div>
+
+          <div class="brief-grid-2">
+            <div class="dna-section">
+              <div class="brief-section-head"><h4>🧑 Target Persona 1</h4>${confirmControlHtml("persona_1", fs)}</div>
+              <div class="brief-field"><label>البيانات الديموغرافية (Demographics)</label><input class="brief-input" data-brief-field="persona_1.demographics" value="${escapeHtml(bd.persona_1.demographics)}" placeholder="السن، النوع، المنطقة، الدخل..."></div>
+              <div class="brief-field"><label>النفسية والاهتمامات (Psychographics)</label><input class="brief-input" data-brief-field="persona_1.psychographics" value="${escapeHtml(bd.persona_1.psychographics)}" placeholder="القيم، الدوافع، المخاوف..."></div>
+              <div class="brief-field"><label>سلوك الشراء (Buying behaviour)</label><input class="brief-input" data-brief-field="persona_1.buying_behaviour" value="${escapeHtml(bd.persona_1.buying_behaviour)}" placeholder="متى وكيف يشتري؟ أونلاين أم محل؟"></div>
+              <div class="brief-field"><label>يوم في حياته (Day in life)</label><textarea class="brief-textarea" data-brief-field="persona_1.day_in_life" placeholder="روتين يومي يوضح لحظات الاحتياج للبراند...">${escapeHtml(bd.persona_1.day_in_life)}</textarea></div>
+            </div>
+            <div class="dna-section">
+              <div class="brief-section-head"><h4>🧑 Target Persona 2</h4>${confirmControlHtml("persona_2", fs)}</div>
+              <div class="brief-field"><label>البيانات الديموغرافية (Demographics)</label><input class="brief-input" data-brief-field="persona_2.demographics" value="${escapeHtml(bd.persona_2.demographics)}" placeholder="السن، النوع، المنطقة، الدخل..."></div>
+              <div class="brief-field"><label>النفسية والاهتمامات (Psychographics)</label><input class="brief-input" data-brief-field="persona_2.psychographics" value="${escapeHtml(bd.persona_2.psychographics)}" placeholder="القيم، الدوافع، المخاوف..."></div>
+              <div class="brief-field"><label>سلوك الشراء (Buying behaviour)</label><input class="brief-input" data-brief-field="persona_2.buying_behaviour" value="${escapeHtml(bd.persona_2.buying_behaviour)}" placeholder="متى وكيف يشتري؟"></div>
+              <div class="brief-field"><label>يوم في حياته (Day in life)</label><textarea class="brief-textarea" data-brief-field="persona_2.day_in_life" placeholder="روتين يومي مختصر...">${escapeHtml(bd.persona_2.day_in_life)}</textarea></div>
+            </div>
+          </div>
+
+          <div class="dna-section">
+            <div class="brief-section-head"><h4>🔍 رؤى المستهلك (Consumer Insights)</h4>${confirmControlHtml("consumer_insights", fs)}</div>
+            <div class="brief-field"><textarea class="brief-textarea" data-brief-field="consumer_insights" placeholder="ما الذي يحرك العميل فعلاً ولماذا يتردد أو يشتري؟">${escapeHtml(bd.consumer_insights)}</textarea></div>
+          </div>
+        </div>
+
+        <!-- TAB 4: خطة الحملة و Agent 2 (Live Editable) -->
+        <div class="drawer-pane" data-dpane="campaign">
+          <div class="dna-section">
+            <div class="brief-section-head"><h4>📌 بيانات المشروع والحملة (Project / Campaign Details)</h4>${renderSourceBadge("meeting")}</div>
+            <div class="brief-grid-3">
+              <div class="brief-field"><label>اسم الحملة (Campaign Name)</label><input class="brief-input" data-brief-field="campaign.campaign_name" value="${escapeHtml(camp.campaign_name)}"></div>
+              <div class="brief-field"><label>صاحب الحملة (Owner)</label><input class="brief-input" data-brief-field="campaign.owner" value="${escapeHtml(camp.owner)}"></div>
+              <div class="brief-field"><label>الأسواق / المناطق (Markets/Regions)</label><input class="brief-input" data-brief-field="campaign.markets_regions" value="${escapeHtml(camp.markets_regions)}"></div>
+              <div class="brief-field"><label>تاريخ البداية (Start Date)</label><input class="brief-input" type="date" data-brief-field="campaign.start_date" value="${escapeHtml(camp.start_date)}"></div>
+              <div class="brief-field"><label>تاريخ النهاية (End Date)</label><input class="brief-input" type="date" data-brief-field="campaign.end_date" value="${escapeHtml(camp.end_date)}"></div>
+              <div class="brief-field"><label>قائد الوكالة (Agency Lead)</label><input class="brief-input" data-brief-field="campaign.agency_lead" value="${escapeHtml(camp.agency_lead)}"></div>
+              <div class="brief-field"><label>اعتماد العميل (Sign-off)</label><input class="brief-input" data-brief-field="campaign.sign_off" value="${escapeHtml(camp.sign_off)}"></div>
+            </div>
+          </div>
+
+          <div class="brief-grid-2">
+            <div class="dna-section">
+              <div class="brief-section-head"><h4>🎯 الأهداف (Objectives)</h4>${renderSourceBadge("meeting")}</div>
+              <div class="brief-field"><label>الأهداف التجارية (Business Objectives)</label><textarea class="brief-textarea" data-brief-field="campaign.business_objectives">${escapeHtml(camp.business_objectives)}</textarea></div>
+              <div class="brief-field"><label>الأهداف التسويقية والتواصلية المرتبة (Ranked Marketing Objectives)</label><textarea class="brief-textarea" data-brief-field="campaign.ranked_marketing_objectives">${escapeHtml(camp.ranked_marketing_objectives)}</textarea></div>
+            </div>
+            <div class="dna-section">
+              <div class="brief-section-head"><h4>⚖️ الاشتراطات الإلزامية (Mandatories)</h4>${renderSourceBadge("meeting")}</div>
+              <div class="brief-field"><label>الشروط والأحكام (T's & C's)</label><input class="brief-input" data-brief-field="campaign.mandatories_tc" value="${escapeHtml(camp.mandatories_tc)}"></div>
+              <div class="brief-field"><label>مواصفات المنتج (Product Specs)</label><input class="brief-input" data-brief-field="campaign.mandatories_specs" value="${escapeHtml(camp.mandatories_specs)}"></div>
+              <div class="brief-field"><label>تنبيهات قانونية (Legal Notices)</label><input class="brief-input" data-brief-field="campaign.mandatories_legal" value="${escapeHtml(camp.mandatories_legal)}"></div>
+              <div class="brief-field"><label>أخرى (Other)</label><input class="brief-input" data-brief-field="campaign.mandatories_other" value="${escapeHtml(camp.mandatories_other)}"></div>
+            </div>
+          </div>
+
+          <div class="brief-grid-2">
+            <div class="dna-section">
+              <div class="brief-section-head"><h4>🧩 المخرجات الرئيسية (Key Project Deliverables)</h4>${renderSourceBadge("meeting")}</div>
+              <div class="brief-field"><label>الاستراتيجية الإبداعية والمدخل (Creative Strategy & Approach)</label><textarea class="brief-textarea" data-brief-field="campaign.deliverables_creative">${escapeHtml(camp.deliverables_creative)}</textarea></div>
+              <div class="brief-field"><label>استراتيجية الميديا وخطة النشر (Media Strategy & Flow-plan)</label><textarea class="brief-textarea" data-brief-field="campaign.deliverables_media">${escapeHtml(camp.deliverables_media)}</textarea></div>
+            </div>
+            <div class="dna-section">
+              <div class="brief-section-head"><h4>📅 الجدول الزمني والميزانية (Milestones & Budget)</h4>${renderSourceBadge("meeting")}</div>
+              <div class="brief-grid-3">
+                <div class="brief-field"><label>1st Revert</label><input class="brief-input" type="date" data-brief-field="campaign.milestone_1st_revert" value="${escapeHtml(camp.milestone_1st_revert)}"></div>
+                <div class="brief-field"><label>2nd Revert</label><input class="brief-input" type="date" data-brief-field="campaign.milestone_2nd_revert" value="${escapeHtml(camp.milestone_2nd_revert)}"></div>
+                <div class="brief-field"><label>Sign-off</label><input class="brief-input" type="date" data-brief-field="campaign.milestone_signoff" value="${escapeHtml(camp.milestone_signoff)}"></div>
+              </div>
+              <div class="brief-grid-3">
+                <div class="brief-field"><label>ميزانية الإبداع (Creative)</label><input class="brief-input" data-brief-field="campaign.budget_creative" value="${escapeHtml(camp.budget_creative)}"></div>
+                <div class="brief-field"><label>ميزانية الإعلانات (Media)</label><input class="brief-input" data-brief-field="campaign.budget_media" value="${escapeHtml(camp.budget_media)}"></div>
+                <div class="brief-field"><label>ملاحظات إضافية</label><input class="brief-input" data-brief-field="campaign.budget_notes" value="${escapeHtml(camp.budget_notes)}"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dna-section">
+            <div class="brief-section-head"><h4>📈 مؤشرات الأداء (Project / Campaign KPIs)</h4><div class="pill-row">${renderSourceBadge("auto", "🤖 Baseline من Agent 1")}${renderSourceBadge("meeting")}</div></div>
+            <div class="pill-row" style="margin-bottom:10px">
+              <span class="chip teal mono">Baseline المتابعون: ${formatNumber(r.totalFollowers)}</span>
+              <span class="chip brass mono">Baseline الإعلانات: ${r.activeAdsCount}</span>
+              <span class="chip indigo mono">Baseline التقييم: ${r.rating !== null ? r.rating.toFixed(1) + "★" : "غير متاح"}</span>
+              <span class="chip mono">Baseline التفاعل: ${engVal > 0 ? engVal + "%" : "غير مرصود"}</span>
+            </div>
+            <div class="brief-grid-2">
+              <div class="brief-field"><label>كيف نقيس النجاح؟ (How we measure success)</label><input class="brief-input" data-brief-field="campaign.kpi_measure_how" value="${escapeHtml(camp.kpi_measure_how)}"></div>
+              <div class="brief-field"><label>الهدف الرقمي (Target)</label><input class="brief-input" data-brief-field="campaign.kpi_target" value="${escapeHtml(camp.kpi_target)}"></div>
+              <div class="brief-field"><label>المؤشر النجمي (North Star Metric)</label><input class="brief-input" data-brief-field="campaign.kpi_north_star" value="${escapeHtml(camp.kpi_north_star)}"></div>
+              <div class="brief-field"><label>نظام الشرائح (Tiering system)</label><input class="brief-input" data-brief-field="campaign.kpi_tiering" value="${escapeHtml(camp.kpi_tiering)}"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: سجل تشغيلات البراند -->
+        <div class="drawer-pane" data-dpane="runs">
+          <div class="dna-section">
+            <div class="brief-section-head"><h4>📝 حالة التعديل اليدوي على الـ Brief</h4>${renderSourceBadge(brief.brief_status === "confirmed_agent2" ? "confirmed" : "draft", BRIEF_STATUS_LABELS[brief.brief_status])}</div>
+            <p class="panel-note">آخر تعديل يدوي على الـ Brief: <strong>${brief.updated_at ? escapeHtml(formatShortDate(brief.updated_at)) : "لم يُعدَّل بعد (مسودة تلقائية)"}</strong> | مكان الحفظ: <strong>${brief._storage === "supabase" ? "Supabase (client_briefs)" : (brief._storage === "localStorage" ? "محلي (localStorage fallback)" : "غير محفوظ بعد")}</strong></p>
+            <p class="panel-note" style="margin-top:4px">أي تشغيل جديد من Agent 1 يحدّث الأرقام والـ Baseline وسجل التشغيلات أدناه فقط دون المساس بكلام الاجتماع المؤكد.</p>
           </div>
           <div class="dna-section">
-            <h4>💬 الكومنتات الحرفية الخام (Raw Customer Comments)</h4>
-            ${commentsHtml}
+            <div class="brief-section-head"><h4>🕒 سجل جولات السحب بالتواريخ (Brand Snapshots Log)</h4>${renderSourceBadge("auto")}</div>
+            ${runsHtml}
+          </div>
+          <div class="dna-section">
+            <div class="brief-section-head"><h4>⚡ أحداث الرادار المرتبطة (Market Events)</h4>${renderSourceBadge("auto")}</div>
+            ${eventsHtml}
           </div>
         </div>
       `;
+
+      // Bind confirm/draft toggle buttons
+      document.querySelectorAll("#drawer-body [data-confirm-toggle]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const fk = btn.dataset.confirmToggle;
+          const wrap = btn.closest("[data-status-wrap]");
+          const rec = state.briefsByBrand.get(r.id) || getBrandBriefRecord(r);
+          const nextStatuses = { ...(rec.field_statuses || {}) };
+          const nowConfirmed = nextStatuses[fk] !== "confirmed";
+          nextStatuses[fk] = nowConfirmed ? "confirmed" : "draft";
+          rec.field_statuses = nextStatuses;
+          state.briefsByBrand.set(r.id, rec);
+          if (wrap) wrap.outerHTML = confirmControlHtml(fk, nextStatuses);
+          // Re-bind the newly inserted button
+          const newBtn = document.querySelector(`#drawer-body [data-confirm-toggle="${fk}"]`);
+          if (newBtn) newBtn.addEventListener("click", () => openDrawer(r.id, state.drawerTab));
+          showToast(nowConfirmed ? "تم وسم البند كمؤكد — اضغط حفظ التعديلات للتثبيت" : "تم إرجاع البند لمبدئي", "info", 2200);
+        });
+      });
+
       const commentsToggle = document.getElementById("toggle-comments-btn");
       if (commentsToggle) {
         let expanded = false;
@@ -2431,6 +3192,7 @@
           }
         });
       });
+
       setDrawerTab(initialTab);
       document.getElementById("drawer-backdrop").classList.add("open");
     }

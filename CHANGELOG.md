@@ -2,7 +2,7 @@
 
 All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documented here.
 
-## [Unreleased] — v1.1.0-agent-1
+## [v1.1.0-agent-1] - 2026-12-19
 
 ### Added
 - **Mandatory GitHub Auto-Sync & Push Governance (`T23`):** Added a permanent rule + safety valve in `AGENTS.md` requiring verified `sync_pon_hub.py` -> `git commit` -> `git push origin main` after every completed task/update while blocking `.env`, `.chrome_profile/`, and local runtime artifacts.
@@ -14,6 +14,7 @@ All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documente
 - **Dashboard Arabic Value Normalization (`T19`):** Added `formatArabicValue()` and `formatReelViews()` in `dashboard/index.html` to replace raw English tokens (`unknown` -> `غير مرصود`, `public`/`mixed`/`hidden`, `human_screenshot`/`auto_scraped`, `reply_behavior`) and replace standalone `0 مشاهدة` with `المشاهدات غير متاحة`.
 - **Centered 5-Tab Full Client Brief & `client_briefs` Table (`T24`):** Added additive Supabase table `public.client_briefs` (unique `brand_id`, RLS enabled, added to `scripts/backup_supabase.py`), converted `dashboard/index.html` Side Drawer into a spacious `1160px` Centered Modal (`Soft Agency Neo-Brutalism`, RTL F-Pattern) with 4-KPI strip, status selector, Save / Export JSON / Export Markdown / Print actions, 4 source badges, 5 tabs (Business Brief, Marketing + Offer Tracker + Reels, Audience + Competition + Personas/Insights with confirm toggles, live-editable Campaign Brief for `Agent 2`, and Brand Runs Log from `brand_snapshots` + `market_events`), plus `localStorage` fallback.
 - **Batch Missions Log & Backticks Cleanup (`T20`):** Created `data/batch_missions.json` (seeded with real 9-brand Ismailia Mission `M01`), upgraded `scripts/run_batch.py` (`--mission-name`, `--criteria`, `append_batch_mission()`) and `scripts/sync_pon_hub.py` (`load_batch_missions()`, `target_release` `v1.1.0-agent-1`, `8 جداول`), added `?brand=<id>` deep-link auto-open in `dashboard/index.html`, rendered linked Batch Missions cards in `pon-hub/index.html` Tab 5, and added `formatInlineText()` converting inline backticks into styled `.inline-code` chips (zero raw backticks in rendered cards).
+- **Isolated Interactive Core Academy (`pon-academy/` — `T22`):** Built standalone folder `pon-academy/` (`index.html`, `academy.css`, `academy.js` — 100% isolated from `dashboard/` and `pon-hub/index.html`, reading dynamically from `../pon-hub/hub-data.js`) with 3 interactive Arabic modes (Live Workflow Map, "أنت الـ Orchestrator" quiz, "اقفش الغلطة" telemetry/gap debugger), added `🎓 الأكاديمية التفاعلية` navigation link in `pon-hub/index.html`, and updated `scripts/serve_pon_hub.py` to serve repo root with `/` -> `/pon-hub/index.html` redirect so both `/pon-hub/` and `/pon-academy/` work seamlessly over HTTP and `file://`.
 
 ## [v1.0.0-agent-1] - 2026-12-18
 

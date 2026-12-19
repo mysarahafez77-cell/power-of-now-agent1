@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Power of Now OS — أكاديمية المنظومة التفاعلية (pon-academy)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./academy.css" />
+  <script src="../pon-hub/hub-data.js"></script>
+</head>
+<body>
+  <div class="shell" id="academy-shell">
+    <header class="topbar">
+      <div class="topbar-row">
+        <div>
+          <div class="eyebrow">POWER OF NOW OS — INTERACTIVE CORE ACADEMY</div>
+          <h1 class="academy-title">🎓 أكاديمية المنظومة التفاعلية — pon-academy</h1>
+          <p class="academy-sub">تدرّب وتفهم قلب Power of Now OS عملياً — البيانات متحدثة تلقائياً من <span class="inline-code">hub-data.js</span> بدون أي كلام ثابت.</p>
+        </div>
+        <div class="pill-row">
+          <span class="badge mint" id="academy-sync-badge">متزامنة تلقائياً</span>
+          <a class="btn yellow" id="back-to-hub-link" href="../pon-hub/index.html">⬅️ العودة إلى pon-hub</a>
+          <a class="btn" id="open-agent1-link" href="http://127.0.0.1:8080/" target="_blank" rel="noopener">📊 لوحة Agent 1</a>
+        </div>
+      </div>
+
+      <div class="kpi-strip" id="academy-kpis"></div>
+    </header>
+
+    <nav class="tabs-bar" aria-label="أوضاع الأكاديمية التفاعلية">
+      <button class="tab-pill active" data-mode="map" type="button">1. 🗺️ خريطة حية للـ Workflow</button>
+      <button class="tab-pill" data-mode="orchestrator" type="button">2. 🧠 لعبة "أنت الـ Orchestrator"</button>
+      <button class="tab-pill" data-mode="debugger" type="button">3. 🕵️ لعبة "اقفش الغلطة"</button>
+    </nav>
+
+    <section class="mode-view active" id="mode-map"></section>
+    <section class="mode-view" id="mode-orchestrator"></section>
+    <section class="mode-view" id="mode-debugger"></section>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap"></div>
+  <script src="./academy.js"></script>
+</body>
+</html>

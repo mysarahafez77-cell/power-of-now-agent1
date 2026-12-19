@@ -1,4 +1,4 @@
-"""Local-only HTTP server & auto-sync launcher for pon-hub Founder Dashboard (127.0.0.1:8090)."""
+"""Local-only HTTP server & auto-sync launcher for pon-hub & pon-academy (127.0.0.1:8090)."""
 
 import sys
 import webbrowser
@@ -14,15 +14,29 @@ from sync_pon_hub import sync_pon_hub  # noqa: E402
 
 HOST = "127.0.0.1"
 PORT = 8090
-PON_HUB_DIR = _SCRIPT_DIR.parent / "pon-hub"
+REPO_ROOT = _SCRIPT_DIR.parent
+
+
+class PonHubHandler(SimpleHTTPRequestHandler):
+    """Serve repo root so /pon-hub/ and /pon-academy/ share relative links seamlessly."""
+
+    def do_GET(self) -> None:  # noqa: N802
+        clean = self.path.split("?", 1)[0]
+        if clean in ("/", "/index.html"):
+            self.send_response(302)
+            self.send_header("Location", "/pon-hub/index.html")
+            self.end_headers()
+            return
+        super().do_GET()
 
 
 def main() -> None:
     sync_pon_hub()
-    handler = partial(SimpleHTTPRequestHandler, directory=str(PON_HUB_DIR))
+    handler = partial(PonHubHandler, directory=str(REPO_ROOT))
     server = ThreadingHTTPServer((HOST, PORT), handler)
-    url = f"http://{HOST}:{PORT}/"
+    url = f"http://{HOST}:{PORT}/pon-hub/index.html"
     print(f"Power of Now OS — pon-hub running at {url} (Ctrl+C to stop)")
+    print(f"Power of Now OS — pon-academy running at http://{HOST}:{PORT}/pon-academy/index.html")
     webbrowser.open(url)
     try:
         server.serve_forever()

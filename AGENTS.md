@@ -45,7 +45,7 @@ When the owner speaks casually without a command, **do NOT guess or output heavy
 | Commands / Skills / Routing | `AGENTS.md` + `README.md` |
 | Architectural decisions, bugs/gaps & fixes | `docs/DECISIONS_AND_SOLUTIONS.md` |
 | Any shipped feature or fix | `CHANGELOG.md` |
-| **Every completed task / commit** | Run `.\.venv\Scripts\python.exe scripts\sync_pon_hub.py` to update `pon-hub/hub-data.js` |
+| **Every completed task / commit** | Run `.\.venv\Scripts\python.exe scripts\sync_pon_hub.py`, verify `git status --short`, `git commit`, and `git push origin main` automatically |
 
 ## Closed-Loop QA Gate (`Zero-Drift Audit`)
 1. **Development Loop:**
@@ -66,4 +66,5 @@ When the owner speaks casually without a command, **do NOT guess or output heavy
 - **Non-Destructive Upsert:** Never overwrite non-empty comments, colors, reels, or `human_screenshot` data with `[]` or nulls.
 - **100% Evidence Rule:** Every insight must trace to scraped data or owner input — zero fabricated assumptions.
 - **Auto-Documentation & `pon-hub` Sync:** No task is complete until its `Doc-Sync Map` files are updated and `scripts/sync_pon_hub.py` runs.
+- **Mandatory GitHub Auto-Push (Safety Valve):** After completing and verifying any task, code fix, or doc update, automatically run `scripts/sync_pon_hub.py`, `git commit` with a clear message, and `git push origin main` without waiting to be asked. **Safety Valve:** Never push unverified/broken changes, and always verify `git status --short` excludes secrets and local runtime state (`.env`, `.chrome_profile/`, `backups/`, cookies).
 - **Secret Safety:** Never print, log, or commit `.env` secret values, API keys, or browser cookies; keep heavy reference details in `docs/`.

@@ -2,6 +2,11 @@
 
 All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documented here.
 
+## [Unreleased] — v1.1.0-agent-1
+
+### Added
+- **Mandatory GitHub Auto-Sync & Push Governance (`T23`):** Added a permanent rule + safety valve in `AGENTS.md` requiring verified `sync_pon_hub.py` -> `git commit` -> `git push origin main` after every completed task/update while blocking `.env`, `.chrome_profile/`, and local runtime artifacts.
+
 ## [v1.0.0-agent-1] - 2026-12-18
 
 ### Added

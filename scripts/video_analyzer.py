@@ -113,8 +113,102 @@ def _extract_frames_from_video_file(video_path: Path, max_frames: int = 3) -> li
     return frames_out
 
 
-def _transcribe_audio_from_media(media_path: Path, model_size: str = "tiny") -> tuple[str, str | None]:
-    """Decode audio stream via PyAV AudioResampler and transcribe locally via faster-whisper."""
+_FOREIGN_SCRIPT_RE = re.compile(r"[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af\u0400-\u04ff\u0900-\u097f\u0e00-\u0e7f]")
+_AR_LATIN_LETTER_RE = re.compile(r"[A-Za-z\u0600-\u06FF]")
+_EGYPTIAN_ARABIC_WHISPER_PROMPT = "عرض خصم سعر جنيه ساندوتش برجر فرايد تشيكن ملابس كاجوال الإسماعيلية"
+_WHISPER_HALLUCINATION_PHRASES = (
+    "شكراً للمشاهدة",
+    "شكرا للمشاهدة",
+    "اشتركوا في القناة",
+    "اشترك في القناة",
+    "ترجمة نانسي",
+    "لا تنسوا الاشتراك",
+    "لا تنس الاشتراك",
+    "thanks for watching",
+    "thank you for watching",
+    "subscribe to my channel",
+    "please subscribe",
+    "amara.org",
+    "subtitles by",
+)
+
+
+def _collapse_repeated_phrases(text: str) -> str:
+    """Drop obvious Whisper hallucination loops where a short phrase repeats 3+ times."""
+    tokens = (text or "").split()
+    if len(tokens) < 6:
+        return (text or "").strip()
+    for n in range(1, 5):
+        out: list[str] = []
+        i = 0
+        while i < len(tokens):
+            gram = tokens[i:i + n]
+            reps = 1
+            while i + reps * n <= len(tokens) and tokens[i + reps * n:i + (reps + 1) * n] == gram:
+                reps += 1
+            if reps >= 3:
+                # Drop repeated hallucination loop completely
+                i += reps * n
+                continue
+            out.append(tokens[i])
+            i += 1
+        tokens = out
+    return " ".join(tokens).strip()
+
+
+def sanitize_transcript(
+    text: str,
+    detected_language: str | None = None,
+    segments_meta: list[dict[str, Any]] | None = None,
+) -> tuple[str, str]:
+    """Filter Whisper foreign-script hallucinations, music-only noise, and repetition loops."""
+    lang = (detected_language or "").strip().lower()
+    if lang and lang not in ("ar", "en", "ar-eg", "en-us", "en-gb"):
+        return "", "filtered_foreign_hallucination"
+
+    if segments_meta:
+        kept_parts: list[str] = []
+        for seg in segments_meta:
+            seg_txt = str(seg.get("text") or "").strip()
+            if not seg_txt:
+                continue
+            no_speech = float(seg.get("no_speech_prob") or 0.0)
+            avg_logprob = float(seg.get("avg_logprob") or 0.0)
+            comp_ratio = float(seg.get("compression_ratio") or 1.0)
+            if no_speech >= 0.65 or avg_logprob < -1.05 or comp_ratio > 2.4:
+                continue
+            kept_parts.append(seg_txt)
+        working = " ".join(kept_parts).strip()
+        if not working:
+            return "", "music_or_non_speech"
+    else:
+        working = (text or "").strip()
+
+    if not working:
+        return "", "music_or_non_speech"
+
+    foreign_hits = len(_FOREIGN_SCRIPT_RE.findall(working))
+    non_space_len = max(1, len(re.sub(r"\s+", "", working)))
+    if (foreign_hits / non_space_len) > 0.15:
+        return "", "filtered_foreign_hallucination"
+
+    working = _FOREIGN_SCRIPT_RE.sub("", working)
+    working = _collapse_repeated_phrases(working)
+    low = working.lower().strip(" .،!؟:-")
+    for phrase in _WHISPER_HALLUCINATION_PHRASES:
+        if low == phrase.lower():
+            return "", "music_or_non_speech"
+        if len(low) <= len(phrase) + 18 and phrase.lower() in low:
+            return "", "music_or_non_speech"
+
+    if len(_AR_LATIN_LETTER_RE.findall(working)) < 6:
+        return "", "music_or_non_speech"
+
+    return working[:2500], "ok"
+
+
+def _transcribe_audio_from_media(media_path: Path, model_size: str | None = None) -> tuple[str, str | None]:
+    """Decode audio via PyAV and transcribe via faster-whisper with VAD and anti-hallucination filtering."""
     import av
     import numpy as np
     from faster_whisper import WhisperModel
@@ -122,7 +216,7 @@ def _transcribe_audio_from_media(media_path: Path, model_size: str = "tiny") -> 
     container = av.open(str(media_path))
     try:
         if not any(s.type == "audio" for s in container.streams):
-            return "", None
+            return "", "music_only"
         resampler = av.audio.resampler.AudioResampler(format="flt", layout="mono", rate=16000)
         chunks: list[np.ndarray] = []
         for frame in container.decode(audio=0):
@@ -132,15 +226,56 @@ def _transcribe_audio_from_media(media_path: Path, model_size: str = "tiny") -> 
         container.close()
 
     if not chunks:
-        return "", None
+        return "", "music_only"
     audio_array = np.concatenate(chunks).astype(np.float32)
-    model = WhisperModel(model_size, device="cpu", compute_type="int8")
-    segments, seg_info = model.transcribe(audio_array, beam_size=3)
-    transcript = " ".join(seg.text.strip() for seg in segments if seg.text.strip()).strip()
-    return transcript[:2500], getattr(seg_info, "language", None)
+
+    preferred_size = (model_size or os.environ.get("WHISPER_MODEL_SIZE") or "small").strip()
+    model = None
+    for candidate_size in dict.fromkeys((preferred_size, "base", "tiny")):
+        try:
+            model = WhisperModel(candidate_size, device="cpu", compute_type="int8")
+            break
+        except Exception:
+            continue
+    if model is None:
+        return "", "music_only"
+
+    def _run_once(lang_hint: str | None = None) -> tuple[list[dict[str, Any]], str | None]:
+        segs, seg_info = model.transcribe(
+            audio_array,
+            language=lang_hint,
+            beam_size=5,
+            vad_filter=True,
+            vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 200},
+            condition_on_previous_text=False,
+            no_speech_threshold=0.6,
+            initial_prompt=_EGYPTIAN_ARABIC_WHISPER_PROMPT,
+        )
+        meta: list[dict[str, Any]] = []
+        for seg in segs:
+            t = (seg.text or "").strip()
+            if not t:
+                continue
+            meta.append({
+                "text": t,
+                "no_speech_prob": getattr(seg, "no_speech_prob", 0.0),
+                "avg_logprob": getattr(seg, "avg_logprob", 0.0),
+                "compression_ratio": getattr(seg, "compression_ratio", 1.0),
+            })
+        return meta, getattr(seg_info, "language", None)
+
+    meta, detected_lang = _run_once(lang_hint=None)
+    if (detected_lang or "").lower() not in ("ar", "en", "ar-eg", "en-us", "en-gb"):
+        meta, detected_lang = _run_once(lang_hint="ar")
+
+    raw_text = " ".join(m["text"] for m in meta).strip()
+    cleaned, reason = sanitize_transcript(raw_text, detected_language=detected_lang, segments_meta=meta)
+    if not cleaned:
+        return "", "music_only" if reason in ("music_or_non_speech", "filtered_foreign_hallucination") else reason
+    return cleaned, detected_lang
 
 
-def extract_video_evidence(video_url: str, max_frames: int = 3, whisper_model: str = "tiny") -> dict[str, Any]:
+def extract_video_evidence(video_url: str, max_frames: int = 3, whisper_model: str | None = None) -> dict[str, Any]:
     """Fetch video metadata, subtitles/transcript, and up to 3 visual key frames using yt-dlp + PyAV."""
     out: dict[str, Any] = {
         "url": video_url,
@@ -212,10 +347,14 @@ def extract_video_evidence(video_url: str, max_frames: int = 3, whisper_model: s
                     out["frames_jpeg"] = []
                 if not out["transcript"]:
                     try:
-                        tr_text, _ = _transcribe_audio_from_media(media_path, model_size=whisper_model)
+                        tr_text, tr_lang = _transcribe_audio_from_media(media_path, model_size=whisper_model)
                         if tr_text:
                             out["transcript"] = tr_text
-                            out["transcript_source"] = f"faster_whisper_{whisper_model}"
+                            used_sz = whisper_model or os.environ.get("WHISPER_MODEL_SIZE") or "small"
+                            out["transcript_source"] = f"faster_whisper_{used_sz}"
+                        elif tr_lang == "music_only":
+                            out["transcript"] = ""
+                            out["transcript_source"] = "music_only_filtered"
                     except Exception:
                         pass
 

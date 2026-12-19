@@ -916,12 +916,36 @@ def scrape_video_intel(video_url: str, model_size: str = "small") -> dict[str, A
                 return result
             audio_array = np.concatenate(chunks).astype(np.float32)
 
+            from video_analyzer import _EGYPTIAN_ARABIC_WHISPER_PROMPT, sanitize_transcript
+
             model = WhisperModel(model_size, device="cpu", compute_type="int8")
-            segments, seg_info = model.transcribe(audio_array, beam_size=5)
-            transcript_text = " ".join(seg.text.strip() for seg in segments if seg.text.strip()).strip()
-            result["transcript_source"] = f"faster_whisper_{model_size}"
-            result["detected_language"] = getattr(seg_info, "language", None)
-            result["transcript"] = transcript_text[:4000]
+            segments, seg_info = model.transcribe(
+                audio_array,
+                beam_size=5,
+                vad_filter=True,
+                vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 200},
+                condition_on_previous_text=False,
+                no_speech_threshold=0.6,
+                initial_prompt=_EGYPTIAN_ARABIC_WHISPER_PROMPT,
+            )
+            seg_meta = [
+                {
+                    "text": (seg.text or "").strip(),
+                    "no_speech_prob": getattr(seg, "no_speech_prob", 0.0),
+                    "avg_logprob": getattr(seg, "avg_logprob", 0.0),
+                    "compression_ratio": getattr(seg, "compression_ratio", 1.0),
+                }
+                for seg in segments
+                if (seg.text or "").strip()
+            ]
+            det_lang = getattr(seg_info, "language", None)
+            raw_txt = " ".join(m["text"] for m in seg_meta).strip()
+            cleaned_txt, clean_reason = sanitize_transcript(raw_txt, detected_language=det_lang, segments_meta=seg_meta)
+            result["transcript_source"] = f"faster_whisper_{model_size}" if cleaned_txt else "music_only_filtered"
+            result["detected_language"] = det_lang
+            result["transcript"] = cleaned_txt[:4000]
+            if not cleaned_txt:
+                result["transcript_filter_reason"] = clean_reason
             return result
     except Exception as exc:
         result["error"] = str(exc)

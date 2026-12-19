@@ -1,6 +1,6 @@
 # دليل التشغيل والداشبورد والأوامر (`DASHBOARD_AND_COMMANDS.md`)
 
-> دليل المالك اليومي لتشغيل **Agent 1** ولوحة المتابعة محلياً (مصممة بهوية **Soft Agency Neo-Brutalism** لوضوح الجداول العربية بدون إجهاد للعين).
+> دليل المالك اليومي لتشغيل **Agent 1** ولوحة المتابعة محلياً (مصممة وفق مرجع [`power-of-now-ui-rules.md`](../../.agent/skills/power-of-now-ui-rules.md): القواعد السبع لتصميم الداشبوردات العربية RTL وهوية **Soft Agency Neo-Brutalism** بقاعدة الألوان `60-30-10`، وتحكم `dashboard/` و`pon-hub/` و`pon-academy/` المعزولة).
 
 ---
 

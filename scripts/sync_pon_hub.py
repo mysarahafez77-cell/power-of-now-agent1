@@ -71,9 +71,9 @@ _SKILL_ARABIC_META: dict[str, dict[str, str]] = {
     },
     "power-of-now-ui-rules": {
         "wing": "الجناح 2 — التصميم والواجهات",
-        "title_ar": "هوية Soft Agency Neo-Brutalism للوكالة",
-        "summary_ar": "تفرض استخدام اللوحة الكريمي والكروت البيضاء والحدود الواضحة ودعم RTL الكامل في ملف واحد بدون تعقيد.",
-        "when_ar": "تشتغل تلقائياً مع كل تعديل أو بناء لواجهات Power of Now OS.",
+        "title_ar": "قواعد تصميم الداشبوردات وهوية Soft Agency Neo-Brutalism",
+        "summary_ar": "تفرض قواعد تصميم الداشبوردات العربية (RTL F-Pattern، Modular Grid، تشريح الـ Widget، اختيار الرسوم البيانية، وتوزيع الألوان 60-30-10 بهوية Soft Neo-Brutalism) مع فصل تام بين dashboard وpon-hub وpon-academy.",
+        "when_ar": "تشتغل تلقائياً مع كل تعديل أو بناء لواجهات dashboard وpon-hub وpon-academy.",
     },
     "product-marketing": {
         "wing": "الجناح 3 — التسويق بالدليل",

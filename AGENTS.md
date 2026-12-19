@@ -4,7 +4,7 @@
 | Wing | Source & Core Skills (`.agent/skills/`) | Mandate |
 |---|---|---|
 | **Wing 1 — Orchestration & QA** | `obra/superpowers` (`using-superpowers`, `brainstorming`, `writing-plans`, `executing-plans`, `systematic-debugging`, `verification-before-completion`, `requesting-code-review`) | Planning, root-cause debugging, Zero-Drift QA, verification proof |
-| **Wing 2 — UI / UX & RTL** | `frontend-design`, `web-design-guidelines`, `power-of-now-ui-rules.md` | Single-file Arabic RTL UI, Soft Agency Neo-Brutalism, data resilience |
+| **Wing 2 — UI / UX & RTL** | `frontend-design`, `web-design-guidelines`, `power-of-now-ui-rules.md` | Isolated Arabic RTL UIs (`dashboard/`, `pon-hub/`, `pon-academy/`), Dashboard 7 rules (`F-Pattern`, `Modular Grid`, Widgets, Charts), Soft Neo-Brutalism (`60-30-10`), data resilience |
 | **Wing 3 — Evidence Marketing** | `coreyhaines31/marketingskills` (`product-marketing`, `copywriting`, `ad-creative`, `content-strategy`, `competitor-profiling`, `reverse-engineer-marketing`, `video`) + `power-of-now-marketing-rules.md` | 100% evidence-backed positioning, hooks, ad/organic analysis (zero fabrication) |
 
 ## Human Commands

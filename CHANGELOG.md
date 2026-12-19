@@ -6,6 +6,7 @@ All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documente
 
 ### Added
 - **Mandatory GitHub Auto-Sync & Push Governance (`T23`):** Added a permanent rule + safety valve in `AGENTS.md` requiring verified `sync_pon_hub.py` -> `git commit` -> `git push origin main` after every completed task/update while blocking `.env`, `.chrome_profile/`, and local runtime artifacts.
+- **Unified Dashboard UI/UX & RTL Skill Upgrade (`T25`):** Upgraded `.agent/skills/power-of-now-ui-rules.md` (no duplicate skill) with the 7 core dashboard engineering principles (KPI-first goal, Common Structure, Modular Grid, 4-part Widget anatomy, RTL-mirrored F-Pattern, purpose-driven chart selection, and `60-30-10` color discipline with `Soft Agency Neo-Brutalism` adopted + 3 reference palettes) governing isolated `dashboard/`, `pon-hub/`, and `pon-academy/`.
 
 ## [v1.0.0-agent-1] - 2026-12-18
 

@@ -56,12 +56,12 @@
 
 ---
 
-## 3. هيكل الـ 3 طبقات داخل `brand_dna` (33 مفتاح JSONB نشط)
+## 3. هيكل الـ 3 طبقات داخل `brand_dna` (35 مفتاح JSONB نشط)
 
-1. **`business_profile` (13 مفتاح):**
-   `page_id`, `business_model`, `branches`, `founded_date`, `page_age_months`, `operating_hours`, `address`, `price_tier`, `price_transparency`, `core_products_pricing`, `active_offer_mechanics`, `sales_channels`, `bio_cta_audit`.
-2. **`marketing_engine` (11 مفتاح):**
-   `visual_dna`, `cover_hero_message`, `positioning_usp`, `tone`, `posting_frequency`, `ghosting_gap_days`, `media_mix_ratio`, `content_pillars_mix`, `top_video_hooks`, `top_reels`, `paid_ads_summary`.
+1. **`business_profile` (14 مفتاح):**
+   `page_id`, `business_model`, `branches`, `founded_date`, `page_age_months`, `operating_hours`, `address`, `price_tier`, `price_transparency`, `core_products_pricing`, `active_offer_mechanics`, `sales_channels`, `bio_cta_audit`, `official_page_check`.
+2. **`marketing_engine` (12 مفتاح):**
+   `visual_dna`, `cover_hero_message`, `positioning_usp`, `tone`, `posting_frequency`, `ghosting_gap_days`, `media_mix_ratio`, `content_pillars_mix`, `top_video_hooks`, `top_reels`, `offers_log`, `paid_ads_summary`.
 3. **`audience_proof` (10 مفاتيح):**
    `followers_breakdown`, `fb_reviews`, `google_maps_proof`, `engagement_rate`, `reply_behavior`, `operational_pain_points`, `marketing_ux_leaks`, `buying_objections`, `love_triggers`, `raw_comments_sample`.
 
@@ -74,4 +74,5 @@
 - **منع التكرار (`✅ مفعّل T03`):** يبحث `find_existing_brand_id()` بالاسم المطابق، ثم `page_id`، ثم رابط/handle المنصة في `social_metrics`، ثم الاسم المطبّع + المحافظة، كما يمنع إدخال صفوف `social_metrics` بمتابعين `<= 0`.
 - **جودة وتنظيف النصوص والتعليقات (`✅ مفعّل T04`):** يتم تنظيف `bio_cta_audit` عبر `clean_bio_cta_text()` (والواجهة `cleanBioAuditText()`)، ودمج تعليقات DOM + GraphQL + IG في `raw_comments_sample` بدون فقدان، وحجب روابط `/reel/` الفارغة بدون معرف فيديو عبر `_is_valid_reel_url()`.
 - **استخراج الألوان ولقطات البوستات (`✅ مفعّل T05`):** تصفية بطاقات التعليقات الصغيرة واللقطات الأقل من 12 كيلوبايت في `capture_post_screenshots()`، واستخراج مضمون لألوان الشعار والغلاف محلياً عبر `extract_brand_colors_local()` (`Pillow`) مع حظر الأبيض والرمادي وأزرق فيسبوك `#1877F2`، وتعبئة `brand_dna.primary_colors` و`visual_dna.logo_colors`.
-- **تحليل الفيديو العميق (`✅ مفعّل T07`):** يضيف `scripts/video_analyzer.py` إلى عناصر `marketing_engine.top_reels` حقول `view_to_follower_pct`، و`visual_hook`، و`spoken_hook`، و`angle_tag`، و`why_it_worked` بالعربية المعتمدة على الإطارات والصوت والأرقام (مع fallback آمن عند غياب الوسائط).
+- **تحليل الفيديو العميق (`✅ مفعّل T07` + محدث `T17`–`T18`):** يضيف `scripts/video_analyzer.py` إلى عناصر `marketing_engine.top_reels` حقول `view_to_follower_pct`، و`visual_hook`، و`spoken_hook`، و`angle_tag`، و`why_it_worked` مبنية على المحتوى الفعلي (بدون قالب مكرر وبدون هلوسة موسيقى/لغات غريبة)، مع تطبيع مشاهدات `0` إلى `None`.
+- **التحقق من الصفحة الرسمية وتتبع العروض (`✅ مفعّل T16` + `T21`):** يضيف `business_profile.official_page_check` (توثيق التبديل الآمن للصفحة الرسمية الأكبر بنفس المحافظة فقط)، ويحفظ `scripts/offer_tracker.py` سجل `marketing_engine.offers_log` بمعرف مستقل `OFF-XXXXXXXX` وتفاصيل/أسعار العرض وتاريخ النشر وتتبع التفاعل (`likes`, `comments`, `shares`, `views`) بدمج غير مدمّر.

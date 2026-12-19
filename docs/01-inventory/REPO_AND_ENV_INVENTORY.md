@@ -17,7 +17,8 @@
 | `scripts/scrapers.py` | واجهة CLI الموحدة لأدوات السحب، الخرائط، الفيديو، الألوان، والـ `--url` | ✅ نشط |
 | `scripts/deep_scraper_v5.py` | محرك السحب متعدد المنصات v5.0 (FB + IG + TikTok + Vision + Ads + Maps + Supabase) | ✅ نشط |
 | `scripts/ingest_screenshots.py` | محرك استقبال وتحليل سكرين شوتس المالك (`ADD SCREENSHOTS`) ودمجها بدون حذف البيانات الحالية | ✅ نشط |
-| `scripts/video_analyzer.py` | محرك تحليل محتوى الفيديو والريلز (إطارات بصرية + تفريغ صوتي + `view_to_follower_pct` + `why_it_worked`) | ✅ نشط |
+| `scripts/video_analyzer.py` | محرك تحليل محتوى الفيديو والريلز (إطارات بصرية + تفريغ صوتي VAD مضاد للهلوسة + `view_to_follower_pct` + `why_it_worked` حقيقي) | ✅ نشط |
+| `scripts/offer_tracker.py` | محرك استخراج وتتبع العروض والأسعار (`OFF-XXXXXXXX`) وتحديث التفاعل غير المدمّر (`T21`) | ✅ نشط |
 | `scripts/ops_validator.py` | مدقق التشغيل المغلق (حساب المدة، التوكنز والتكلفة، نسبة الاكتمال، `Skills Used`، وحفظ `data/ops_telemetry.json`) | ✅ نشط |
 | `scripts/run_batch.py` | مشغّل السحب المتسلسل المعزول للأخطاء (`RUN BATCH`) بفترات راحة بشرية | ✅ نشط |
 | `scripts/sync_pon_hub.py` | محرك المزامنة التلقائي الذي يمسح المستودع ويبني `pon-hub/hub-data.js` بدون تكرار يدوي | ✅ نشط |

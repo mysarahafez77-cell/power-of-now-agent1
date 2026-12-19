@@ -1215,6 +1215,15 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
     ads = scrape_result.get("meta_ads") or {}
     smart_transparency = compute_smart_price_transparency(vision, posts)
 
+    from offer_tracker import extract_offers_from_scrape
+
+    offers_log = extract_offers_from_scrape(scrape_result, brand_name=str(scrape_result.get("brand_name") or ""))
+    merged_mechanics = list(vision.get("active_offer_mechanics") or [])
+    for off in offers_log[:6]:
+        t = off.get("title")
+        if t and t not in merged_mechanics:
+            merged_mechanics.append(t)
+
     business_profile = {
         "page_id": scrape_result.get("page_id"),
         "business_model": scrape_result.get("business_model") or "B2C",
@@ -1226,7 +1235,7 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
         "price_tier": scrape_result.get("price_tier"),
         "price_transparency": smart_transparency,
         "core_products_pricing": vision.get("core_products_pricing") or [],
-        "active_offer_mechanics": vision.get("active_offer_mechanics") or [],
+        "active_offer_mechanics": merged_mechanics,
         "sales_channels": {
             "phones": scrape_result.get("phones") or [],
             "websites": about.get("websites") or [],
@@ -1271,6 +1280,7 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
         "content_pillars_mix": scrape_result.get("content_pillars_mix") or [],
         "top_video_hooks": [p.get("caption", "")[:100] for p in posts if p.get("caption")][:5],
         "top_reels": reels[:5],
+        "offers_log": offers_log,
         "paid_ads_summary": {
             "status": ads.get("status", "not_checked"),
             "active_ads_count": ads.get("active_ads_count", 0),
@@ -1591,6 +1601,9 @@ def merge_non_destructive(existing: Any, incoming: Any, key_name: str = "") -> A
         return merged
 
     if isinstance(existing, list) and isinstance(incoming, list):
+        if key_name == "offers_log":
+            from offer_tracker import merge_offers_log
+            return merge_offers_log(existing, incoming)
         return _merge_lists_non_destructive(existing, incoming, key_name=key_name)
 
     return incoming
@@ -2648,6 +2661,8 @@ def scrape_single_url_v5(
     result["modules_executed"] = modules_executed
 
     result["three_layers"] = build_3layer_payload(result)
+    if ((result["three_layers"].get("marketing_engine") or {}).get("offers_log")):
+        modules_executed.append("offer_tracker")
 
     if save_db and not result.get("rate_limit_triggered"):
         result["supabase_sync"] = persist_v5_to_supabase(

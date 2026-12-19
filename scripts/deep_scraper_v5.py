@@ -116,6 +116,12 @@ class GraphQLInterceptor:
         except Exception:
             pass
 
+    def clear(self) -> None:
+        self.raw_payloads.clear()
+        self.followers_candidates.clear()
+        self.posts.clear()
+        self.reels.clear()
+
     def _on_response(self, response: Any) -> None:
         try:
             url = (response.url or "").lower()
@@ -1200,6 +1206,7 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
             "social_handles": about.get("social_handles") or scrape_result.get("social_handles") or {},
         },
         "bio_cta_audit": clean_bio_cta_text(scrape_result.get("bio")),
+        "official_page_check": scrape_result.get("official_page_check") or None,
     }
 
     total_posts = len(posts)
@@ -2063,6 +2070,215 @@ def _auto_detect_gov_and_cat(result: dict[str, Any], governorate: str, category:
     return gov, cat
 
 
+_GOV_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "ismailia": ("ismailia", "ismaillia", "ismailieh", "الإسماعيلية", "الاسماعيلية", "اسماعيلية", "الاسماعيليه"),
+    "cairo": ("cairo", "القاهرة", "القاهره", "nasr city", "مدينة نصر", "maadi", "المعادي", "heliopolis", "مصر الجديدة"),
+    "alexandria": ("alexandria", "الإسكندرية", "الاسكندرية", "اسكندرية", "سموحة"),
+    "giza": ("giza", "الجيزة", "الجيزه", "dokki", "الدقي", "mohandessin", "المهندسين", "6th of october"),
+    "suez": ("suez", "السويس"),
+    "port said": ("port said", "بورسعيد"),
+    "gharbia": ("gharbia", "الغربية", "الغربيه", "tanta", "طنطا", "qutur", "قطور"),
+    "sharqia": ("sharqia", "الشرقية", "الشرقيه", "zagazig", "الزقازيق"),
+    "dakahlia": ("dakahlia", "الدقهلية", "الدقهليه", "mansoura", "المنصورة"),
+    "beheira": ("beheira", "البحيرة", "البحيره", "damanhour", "دمنهور"),
+    "qalyubia": ("qalyubia", "القليوبية", "القليوبيه", "banha", "بنها"),
+    "menofia": ("menofia", "المنوفية", "المنوفيه", "shebeen el kom", "شبين الكوم"),
+}
+
+_BRAND_STOP_TOKENS = {
+    "eg", "egypt", "official", "page", "store", "shop", "restaurant",
+    "cafe", "café", "ismailia", "cairo", "alexandria", "the", "and",
+    "مطعم", "كافيه", "متجر", "محل", "صفحة", "الاسماعيلية", "الإسماعيلية", "مصر",
+}
+
+
+def _tokenize_brand_name(text: str) -> set[str]:
+    norm = re.sub(r"[^\w\u0600-\u06FF]+", " ", (text or "").lower()).strip()
+    return {tok for tok in norm.split() if len(tok) >= 2 and tok not in _BRAND_STOP_TOKENS}
+
+
+def _detect_conflicting_governorates(text: str, target_gov: str) -> tuple[bool, bool]:
+    """Return (matches_target_gov, mentions_different_gov)."""
+    low = (text or "").lower()
+    t_norm = (target_gov or "").strip().lower()
+    if not t_norm or t_norm in ("auto", "egypt"):
+        return False, False
+    target_keys = _GOV_SYNONYMS.get(t_norm, (t_norm,))
+    matches_target = any(k in low for k in target_keys)
+    mentions_other = False
+    for gov_name, keys in _GOV_SYNONYMS.items():
+        if gov_name == t_norm:
+            continue
+        if any(k in low for k in keys):
+            mentions_other = True
+            break
+    return matches_target, mentions_other
+
+
+def score_official_page_candidate(
+    candidate: dict[str, Any],
+    brand_name: str,
+    governorate: str = "",
+) -> float:
+    """Score a Facebook Page search candidate for official-brand match (0.0 if rejected)."""
+    cand_text = str(candidate.get("text") or "")
+    cand_url = str(candidate.get("url") or "").lower()
+    if not cand_url or any(bad in cand_url for bad in ("/search/", "/groups/", "/hashtag/", "/events/")):
+        return 0.0
+    if "not available" in cand_text.lower():
+        return 0.0
+
+    brand_tokens = _tokenize_brand_name(brand_name)
+    cand_tokens = _tokenize_brand_name(cand_text)
+    if brand_tokens:
+        overlap = len(brand_tokens & cand_tokens)
+        if overlap == 0 or (len(brand_tokens) >= 2 and overlap / len(brand_tokens) < 0.5):
+            return 0.0
+    else:
+        overlap = 1
+
+    matches_gov, other_gov = _detect_conflicting_governorates(cand_text, governorate)
+    if other_gov and not matches_gov:
+        return 0.0
+
+    followers = int(candidate.get("followers_count") or 0)
+    score = (overlap / max(1, len(brand_tokens))) * 50.0
+    if matches_gov:
+        score += 35.0
+    if followers > 0:
+        import math
+        score += min(45.0, math.log10(max(10, followers)) * 10.0)
+    return round(score, 2)
+
+
+def select_stronger_official_page(
+    current_url: str,
+    current_followers: int | None,
+    candidates: list[dict[str, Any]],
+    brand_name: str,
+    governorate: str = "",
+    page_unavailable: bool = False,
+) -> dict[str, Any] | None:
+    """Pick a verified larger/more active official Facebook page if strictly better than current."""
+    cur_slug = _extract_social_slug(current_url)
+    cur_f = int(current_followers or 0)
+    best_cand: dict[str, Any] | None = None
+    best_score = 0.0
+
+    for cand in candidates or []:
+        c_url = str(cand.get("url") or "").strip()
+        if not c_url:
+            continue
+        if cur_slug and _extract_social_slug(c_url) == cur_slug:
+            continue
+        c_f = int(cand.get("followers_count") or 0)
+        if page_unavailable:
+            if c_f < 300:
+                continue
+        else:
+            min_required = max(cur_f * 3, cur_f + 2000)
+            if c_f < min_required:
+                continue
+        sc = score_official_page_candidate(cand, brand_name=brand_name, governorate=governorate)
+        if sc > best_score:
+            best_score = sc
+            best_cand = dict(cand, match_score=sc)
+
+    return best_cand if best_score >= 40.0 else None
+
+
+def verify_official_facebook_page(
+    page: Any,
+    fb_url: str,
+    brand_name: str,
+    governorate: str,
+    current_followers: int | None,
+    body_text: str,
+) -> dict[str, Any]:
+    """Check FB Page search when the target page looks small/inactive/unavailable and switch only if verified."""
+    low = (body_text or "").lower()
+    page_unavailable = (
+        "this content isn't available" in low
+        or "no posts available" in low
+        or "page isn't available" in low
+    )
+    check: dict[str, Any] = {
+        "status": "skipped",
+        "original_url": fb_url,
+        "resolved_url": fb_url,
+        "original_followers": current_followers,
+        "resolved_followers": current_followers,
+        "reason": "Current page already has strong audience signal (>= 3000 followers)",
+    }
+    if not page_unavailable and isinstance(current_followers, (int, float)) and current_followers >= 3000:
+        return check
+
+    search_page = None
+    try:
+        from urllib.parse import quote
+
+        gov_hint = "" if (not governorate or governorate.lower() in ("auto", "egypt")) else governorate
+        query = f"{brand_name} {gov_hint}".strip()
+        search_url = f"https://www.facebook.com/search/pages/?q={quote(query)}"
+        search_page = page.context.new_page()
+        search_page.goto(search_url, wait_until="domcontentloaded", timeout=18000)
+        human_pause(search_page, 1.8, 2.8)
+        raw_items = search_page.evaluate(
+            """() => Array.from(document.querySelectorAll('[role="article"]')).slice(0, 8).map(art => {
+                const a = art.querySelector('a[href*="facebook.com/"]');
+                if (!a) return null;
+                let href = a.href || '';
+                if (href.includes('profile.php?id=')) {
+                    const m = href.match(/https:\\/\\/[^/]+\\/profile\\.php\\?id=\\d+/);
+                    href = m ? m[0] : href;
+                } else {
+                    href = href.split('?')[0];
+                }
+                return { url: href, text: (art.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 320) };
+            }).filter(Boolean)"""
+        )
+        candidates: list[dict[str, Any]] = []
+        for it in raw_items or []:
+            c = dict(it)
+            c["followers_count"] = _parse_followers_count(c.get("text") or "")
+            candidates.append(c)
+
+        better = select_stronger_official_page(
+            current_url=fb_url,
+            current_followers=current_followers,
+            candidates=candidates,
+            brand_name=brand_name,
+            governorate=governorate,
+            page_unavailable=page_unavailable,
+        )
+        if better:
+            check.update({
+                "status": "switched",
+                "resolved_url": better["url"],
+                "resolved_followers": better.get("followers_count"),
+                "match_score": better.get("match_score"),
+                "reason": (
+                    f"Switched from unavailable/small page ({current_followers or 0} followers) "
+                    f"to verified larger official page ({better.get('followers_count') or 0} followers)"
+                ),
+            })
+        else:
+            check.update({
+                "status": "verified",
+                "candidates_checked": len(candidates),
+                "reason": "No strictly larger same-governorate official page found",
+            })
+    except Exception as exc:
+        check.update({"status": "error", "reason": f"Official page verification skipped: {exc}"})
+    finally:
+        if search_page is not None:
+            try:
+                search_page.close()
+            except Exception:
+                pass
+    return check
+
+
 def scrape_single_url_v5(
     target_url: str,
     brand_name: str,
@@ -2127,6 +2343,39 @@ def scrape_single_url_v5(
                 timings["facebook_s"] = round(time.perf_counter() - t_fb, 2)
                 timings["total_s"] = round(time.perf_counter() - t_run_start, 2)
                 return result
+
+            # 0. T16 Official Facebook Page Check (switch if supplied page is unavailable or much smaller than official)
+            if platform == "Facebook":
+                pre_body = ""
+                try:
+                    pre_body = page.inner_text("body") or ""
+                except Exception:
+                    pre_body = ""
+                pre_followers = (
+                    max(interceptor.followers_candidates)
+                    if interceptor.followers_candidates
+                    else _parse_followers_count(pre_body)
+                )
+                page_check = verify_official_facebook_page(
+                    page=page,
+                    fb_url=primary_url,
+                    brand_name=brand_name,
+                    governorate=governorate,
+                    current_followers=pre_followers,
+                    body_text=pre_body,
+                )
+                result["official_page_check"] = page_check
+                if page_check.get("status") == "switched" and page_check.get("resolved_url") != primary_url:
+                    primary_url = page_check["resolved_url"]
+                    result["url"] = primary_url
+                    interceptor.clear()
+                    page.goto(primary_url, wait_until="domcontentloaded", timeout=35000)
+                    try:
+                        page.wait_for_selector("h1", timeout=12000)
+                    except Exception:
+                        pass
+                    human_pause(page, 2.0, 3.2)
+                    modules_executed.append("official_page_verifier")
 
             # 1. Capture clean header/cover/logo screenshot BEFORE any scrolling
             header_shot = capture_header_screenshot(page, brand_name)

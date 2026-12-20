@@ -132,6 +132,127 @@
           "cost_usd": 0.000861
         }
       ]
+    },
+    {
+      "mission_id": "M02",
+      "name": "دفعة التخرّج Baseline — 8 براندات (4 قطاعات بالإسماعيلية)",
+      "created_at": "2026-12-20T14:59:36.347649+02:00",
+      "governorate": "Ismailia",
+      "status": "COMPLETED",
+      "search_criteria": [
+        "قطاع 1 — مطاعم صالة (Dine-in): Burger House برجر هاوس (38K الرسمية) + Lemo's",
+        "قطاع 2 — مطاعم Takeaway / Fast-Food: Gemo Burger + Hot Pizza",
+        "قطاع 3 — ملابس ولاد كاجوال: Sun Men's Wear + Brother's Men's Wear",
+        "قطاع 4 — ملابس بنات كاجوال: HEDMA Store + Hapipa Store - حبيبه استور"
+      ],
+      "summary": {
+        "total_brands": 8,
+        "pass_count": 8,
+        "partial_count": 0,
+        "fail_count": 0,
+        "avg_completeness_pct": 95.5,
+        "total_duration_s": 2486.3,
+        "total_tokens": 14526,
+        "total_cost_usd": 0.004672
+      },
+      "brands": [
+        {
+          "brand_id": "10f25147-e048-436e-9449-1462c39f59a4",
+          "brand_name": "Burger House برجر هاوس",
+          "group": "قطاع 1 — مطاعم صالة (Dine-in)",
+          "category": "Dine-in Restaurant",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100.0,
+          "duration_s": 223.0,
+          "tokens": 0,
+          "cost_usd": 0.0
+        },
+        {
+          "brand_id": "f50b954e-3ec1-439a-8f63-9ec3140d2732",
+          "brand_name": "Lemo's",
+          "group": "قطاع 1 — مطاعم صالة (Dine-in)",
+          "category": "Dine-in Restaurant",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100.0,
+          "duration_s": 360.2,
+          "tokens": 0,
+          "cost_usd": 0.0
+        },
+        {
+          "brand_id": "2607acb4-021d-4b05-b895-e7fe192abdb8",
+          "brand_name": "Gemo Burger",
+          "group": "قطاع 2 — مطاعم Takeaway",
+          "category": "Takeaway & Fast Food",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100.0,
+          "duration_s": 140.6,
+          "tokens": 0,
+          "cost_usd": 0.0
+        },
+        {
+          "brand_id": "e86a5898-70d8-4279-9153-0a28646946da",
+          "brand_name": "Hot Pizza",
+          "group": "قطاع 2 — مطاعم Takeaway",
+          "category": "Takeaway & Fast Food",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100.0,
+          "duration_s": 214.4,
+          "tokens": 4067,
+          "cost_usd": 0.001382
+        },
+        {
+          "brand_id": "86d7445e-9b28-4300-828e-f60368c5c6a3",
+          "brand_name": "Sun Men's Wear",
+          "group": "قطاع 3 — ملابس ولاد كاجوال",
+          "category": "Men's Casual Wear",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 75.0,
+          "duration_s": 338.1,
+          "tokens": 2519,
+          "cost_usd": 0.000904
+        },
+        {
+          "brand_id": "de781be0-7b2d-4616-b4db-556e8e7e223f",
+          "brand_name": "Brother's Men's Wear",
+          "group": "قطاع 3 — ملابس ولاد كاجوال",
+          "category": "Men's Casual Wear",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 89.0,
+          "duration_s": 324.4,
+          "tokens": 0,
+          "cost_usd": 0.0
+        },
+        {
+          "brand_id": "43f2b942-3278-4e3c-a879-0f5c73833c11",
+          "brand_name": "HEDMA Store",
+          "group": "قطاع 4 — ملابس بنات كاجوال",
+          "category": "Women's Casual Wear",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100.0,
+          "duration_s": 534.9,
+          "tokens": 7940,
+          "cost_usd": 0.002386
+        },
+        {
+          "brand_id": "c3728960-7290-4bf0-9d98-503be0dbe23a",
+          "brand_name": "Hapipa Store - حبيبه استور",
+          "group": "قطاع 4 — ملابس بنات كاجوال",
+          "category": "Women's Casual Wear",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100.0,
+          "duration_s": 278.1,
+          "tokens": 0,
+          "cost_usd": 0.0
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-20T12:00:00+00:00",
+  "updated_at": "2026-12-20T13:42:45.610624+00:00",
   "agents": {
     "agent_1": {
       "agent_id": "agent_1",
@@ -12,12 +12,12 @@
         "level": "L1",
         "consecutive_passes": 0,
         "metrics": {
-          "sample_size": 9,
-          "completeness_pct": 92.9,
-          "duration_per_brand_s": 214.6,
-          "cost_per_brand_usd": 0.00074,
-          "error_retry_rate_pct": 0.0,
-          "output_cleanliness_pct": 75.8
+          "sample_size": 8,
+          "completeness_pct": 95.5,
+          "duration_per_brand_s": 310.8,
+          "cost_per_brand_usd": 0.000584,
+          "error_retry_rate_pct": 25.0,
+          "output_cleanliness_pct": 100.0
         }
       },
       "track_b": {
@@ -28,49 +28,49 @@
             "name_ar": "التمييز والتحقق",
             "name_en": "Disambiguation",
             "level": "L1",
-            "consecutive_passes": 0,
-            "evidence_ratio": "8/9 صفحات رسمية صحيحة",
-            "note_ar": "صفحة Burger House Ismailia سُحبت بـ 804 متابع على فيسبوك مقابل 5,451 على إنستجرام قبل إصلاح T16 — بانتظار التحقق في Baseline Batch."
+            "consecutive_passes": 1,
+            "evidence_ratio": "8/8 صفحات رسمية صحيحة بالإسماعيلية",
+            "note_ar": "قفزة من 8/9 إلى 8/8: Burger House سُحبت بالصفحة الرسمية الكبيرة (38K) وHEDMA Store (101K/155K IG) و8/8 local_battlefield."
           },
           "comprehension": {
             "name_ar": "الإدراك والفهم",
             "name_en": "Comprehension",
             "level": "L1",
             "consecutive_passes": 0,
-            "evidence_ratio": "57/62 ريلز بدون هلوسة Whisper",
-            "note_ar": "رُصدت 1 هلوسة صينية (Burger House) و4 ريلز بنصوص مكسورة/موسيقية قبل إصلاح T17."
+            "evidence_ratio": "56/56 بلا هلوسة صينية (بعض أخطاء عامية)",
+            "note_ar": "صفر هلوسة لغات غريبة أو نصوص مكسورة (مقارنة بـ 1 صينية و4 مكسورة في M01)، لكن لسه فيه أخطاء إملائية في تفريغ العامية المصرية (G16)."
           },
           "structured_extraction": {
             "name_ar": "الاستخراج المنظّم",
             "name_en": "Structured Extraction",
             "level": "L1",
-            "consecutive_passes": 0,
-            "evidence_ratio": "9/9 ألوان • 6/9 تعليقات • 0/9 عروض",
-            "note_ar": "استخراج الألوان والريلز موجود في M01، بينما Offer Tracker (T21) أُضيف بعد M01 ولم يُختبر حياً بعد."
+            "consecutive_passes": 1,
+            "evidence_ratio": "8/8 ألوان • 7/8 تعليقات • 18 عرض (4/8)",
+            "note_ar": "استخراج 18 عرض حقيقي عبر Offer Tracker (T21) و7/8 تعليقات و8/8 ألوان وخرائط جوجل (2 إعلانات نشطة)."
           },
           "evidence_reasoning": {
             "name_ar": "التفكير بالدليل",
             "name_en": "Evidence Reasoning",
             "level": "L1",
-            "consecutive_passes": 0,
-            "evidence_ratio": "1/62 ريلز بتحليل حقيقي (1.6%)",
-            "note_ar": "61 من 62 ريل في M01 ظهرت بجملة القالب المكررة (حقق X مشاهدة...)، وريل واحد فقط (Sun Men's Wear) بتحليل حقيقي — أضعف نقطة (أُصلحت في T18)."
+            "consecutive_passes": 1,
+            "evidence_ratio": "22/56 بتحليل حقيقي • 0/56 جملة قالبية",
+            "note_ar": "تحسّن كبير عن M01 (كان 1/62 حقيقي و61/62 قالب) — صفر قوالب مكررة، والـ 34 ريل غير المحللة تُركت فارغة بصدق."
           },
           "calibration_honesty": {
             "name_ar": "معرفة الحدود وعدم الهلوسة",
             "name_en": "Calibration & Honesty",
             "level": "L1",
-            "consecutive_passes": 0,
-            "evidence_ratio": "52/62 مشاهدات سليمة • 9/9 unknown خام",
-            "note_ar": "10 ريلز على إنستجرام ظهرت بدون مشاهدات (Burger House: 2، Gemo Burger: 8) و9/9 براندات فيها reply_behavior=unknown قبل T18 وT19."
+            "consecutive_passes": 1,
+            "evidence_ratio": "56/56 مشاهدات حقيقية • 0/56 صفر مضلل",
+            "note_ar": "كل الريلز (56/56 شاملاً IG) رجعت بمشاهدات حقيقية، وتشخيص صريح لـ No Account / Scrape Error بدون تخمين."
           },
           "synthesis_handoff": {
             "name_ar": "التركيب والتسليم",
             "name_en": "Synthesis & Handoff",
             "level": "L1",
-            "consecutive_passes": 0,
-            "evidence_ratio": "9/9 Brand DNA محفوظ",
-            "note_ar": "كل براندات M01 محفوظة في Supabase، لكن ملف Client Brief بـ 5 تبويبات (T24) أُضيف بعد M01 وبانتظار اختبار Baseline Batch."
+            "consecutive_passes": 1,
+            "evidence_ratio": "8/8 Brand DNA وSnapshots جاهزة لـ Agent 2",
+            "note_ar": "8/8 براندات محفوظة كاملة مع 12 social_metrics و8 خرائط و18 عرض جاهزة لاختبار Client Brief وAgent 2."
           }
         }
       },
@@ -82,12 +82,12 @@
       "hard_gates_ok": true,
       "weakest_focus": {
         "track": "Track B",
-        "key": "evidence_reasoning",
-        "label_ar": "التفكير بالدليل",
+        "key": "disambiguation",
+        "label_ar": "التمييز والتحقق",
         "level": "L1",
-        "note_ar": "1/62 ريل فقط بتحليل حقيقي في M01 مقابل 61/62 جملة قالبية — الأولوية الأولى للفحص بعد إصلاح T18 في أول Baseline Batch بعد التصفير (T27)."
+        "note_ar": "قفزة من 8/9 إلى 8/8: Burger House سُحبت بالصفحة الرسمية الكبيرة (38K) وHEDMA Store (101K/155K IG) و8/8 local_battlefield."
       },
-      "last_evaluated_mission": "M01"
+      "last_evaluated_mission": "M02"
     },
     "agent_2": {
       "agent_id": "agent_2",
@@ -111,12 +111,54 @@
         "level": "L1",
         "consecutive_passes": 0,
         "capabilities": {
-          "disambiguation": { "name_ar": "التمييز والتحقق", "name_en": "Disambiguation", "level": "L1", "consecutive_passes": 0, "evidence_ratio": "لم يُختبر بعد", "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2." },
-          "comprehension": { "name_ar": "الإدراك والفهم", "name_en": "Comprehension", "level": "L1", "consecutive_passes": 0, "evidence_ratio": "لم يُختبر بعد", "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2." },
-          "structured_extraction": { "name_ar": "الاستخراج المنظّم", "name_en": "Structured Extraction", "level": "L1", "consecutive_passes": 0, "evidence_ratio": "لم يُختبر بعد", "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2." },
-          "evidence_reasoning": { "name_ar": "التفكير بالدليل", "name_en": "Evidence Reasoning", "level": "L1", "consecutive_passes": 0, "evidence_ratio": "لم يُختبر بعد", "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2." },
-          "calibration_honesty": { "name_ar": "معرفة الحدود وعدم الهلوسة", "name_en": "Calibration & Honesty", "level": "L1", "consecutive_passes": 0, "evidence_ratio": "لم يُختبر بعد", "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2." },
-          "synthesis_handoff": { "name_ar": "التركيب والتسليم", "name_en": "Synthesis & Handoff", "level": "L1", "consecutive_passes": 0, "evidence_ratio": "لم يُختبر بعد", "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2." }
+          "disambiguation": {
+            "name_ar": "التمييز والتحقق",
+            "name_en": "Disambiguation",
+            "level": "L1",
+            "consecutive_passes": 0,
+            "evidence_ratio": "لم يُختبر بعد",
+            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+          },
+          "comprehension": {
+            "name_ar": "الإدراك والفهم",
+            "name_en": "Comprehension",
+            "level": "L1",
+            "consecutive_passes": 0,
+            "evidence_ratio": "لم يُختبر بعد",
+            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+          },
+          "structured_extraction": {
+            "name_ar": "الاستخراج المنظّم",
+            "name_en": "Structured Extraction",
+            "level": "L1",
+            "consecutive_passes": 0,
+            "evidence_ratio": "لم يُختبر بعد",
+            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+          },
+          "evidence_reasoning": {
+            "name_ar": "التفكير بالدليل",
+            "name_en": "Evidence Reasoning",
+            "level": "L1",
+            "consecutive_passes": 0,
+            "evidence_ratio": "لم يُختبر بعد",
+            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+          },
+          "calibration_honesty": {
+            "name_ar": "معرفة الحدود وعدم الهلوسة",
+            "name_en": "Calibration & Honesty",
+            "level": "L1",
+            "consecutive_passes": 0,
+            "evidence_ratio": "لم يُختبر بعد",
+            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+          },
+          "synthesis_handoff": {
+            "name_ar": "التركيب والتسليم",
+            "name_en": "Synthesis & Handoff",
+            "level": "L1",
+            "consecutive_passes": 0,
+            "evidence_ratio": "لم يُختبر بعد",
+            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+          }
         }
       },
       "hard_gates": {
@@ -163,6 +205,33 @@
       "supervision_mode": "مراجعة كاملة (Full Review)",
       "gap_required": false,
       "notes": "100% measured pre-fix baseline from M01 Supabase rows (9 brands, 62 reels) — zero invented numeric scores."
+    },
+    {
+      "evaluated_at": "2026-12-20T13:42:45.610624+00:00",
+      "agent_id": "agent_1",
+      "mission_id": "M02",
+      "difficulty": "Standard",
+      "hard_gates_ok": true,
+      "failed_hard_gates": [],
+      "track_a": {
+        "achieved_level": "L1",
+        "resulting_level": "L1",
+        "consecutive_passes": 0,
+        "promoted": false,
+        "regressed": false,
+        "blocked_by_hard_gate": false
+      },
+      "track_b": {
+        "achieved_level": "L1",
+        "resulting_level": "L1",
+        "consecutive_passes": 0,
+        "promoted": false,
+        "regressed": false,
+        "blocked_by_hard_gate": false
+      },
+      "supervision_mode": "مراجعة كاملة (Full Review)",
+      "gap_required": false,
+      "notes": "Graduation Baseline M02 vs M01: 8/8 PASS, 95.5% completeness, 0 CJK/template/0-view reels, 18 offers extracted. Track A stays L1 due to Whisper small runtime (310.8s/brand) & 2 transient Scrape Errors (Sun FB, Brother's TikTok). Track B achieved L2 on 5/6 capabilities (Ratchet 1/2); comprehension held at L1 for Egyptian colloquial Whisper typos (G16)."
     }
   ]
 }

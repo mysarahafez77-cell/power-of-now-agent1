@@ -477,6 +477,67 @@ def _extract_social_handles(text: str, hrefs: list[str] | None = None) -> dict[s
     return handles
 
 
+def _merge_social_handles(*dicts: dict[str, list[str]] | None) -> dict[str, list[str]]:
+    """Merge non-empty social handle lists without letting empty dicts wipe earlier hits."""
+    merged: dict[str, list[str]] = {}
+    for d in dicts:
+        if not isinstance(d, dict):
+            continue
+        for plat, vals in d.items():
+            if not vals:
+                continue
+            bucket = merged.setdefault(plat, [])
+            for v in vals:
+                if not v:
+                    continue
+                norm_v = str(v).strip()
+                if norm_v and norm_v not in bucket:
+                    bucket.append(norm_v)
+            merged[plat] = bucket[:3]
+    return merged
+
+
+_BIO_HUB_RE = re.compile(
+    r"https?://(?:www\.)?(?:linktr\.ee|bio\.link|beacons\.ai|campsite\.bio)/[A-Za-z0-9_.\-]+",
+    re.IGNORECASE,
+)
+
+
+def _extract_bio_hub_urls(text: str, hrefs: list[str] | None = None) -> list[str]:
+    """Find bio-link hub URLs (e.g. linktr.ee/<slug>) in text or unwrapped FB links."""
+    blob = (text or "") + "\n" + "\n".join(_unwrap_facebook_redirect(h) for h in (hrefs or []) if h)
+    urls: list[str] = []
+    for m in _BIO_HUB_RE.finditer(blob):
+        u = m.group(0).rstrip(".,;:\"'/)\\")
+        if u not in urls:
+            urls.append(u)
+    for m in re.finditer(r"(?<![A-Za-z0-9/])((?:linktr\.ee|bio\.link|beacons\.ai|campsite\.bio)/[A-Za-z0-9_.\-]+)", blob, re.IGNORECASE):
+        u = "https://" + m.group(1).rstrip(".,;:\"'/)\\")
+        if u not in urls:
+            urls.append(u)
+    return urls[:3]
+
+
+def _resolve_linktree_handles(urls: list[str], timeout: int = 8) -> dict[str, list[str]]:
+    """Fetch bio-link hub pages (e.g. Linktree) lightweight via requests and extract social handles."""
+    import requests as _req
+    collected: list[dict[str, list[str]]] = []
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+    for u in urls or []:
+        try:
+            resp = _req.get(u, headers=headers, timeout=timeout, allow_redirects=True)
+            if resp.status_code == 200 and resp.text:
+                low_t = resp.text.lower()
+                if "cf-turnstile" in low_t or "just a moment..." in low_t:
+                    continue
+                found = _extract_social_handles(resp.text)
+                if found:
+                    collected.append(found)
+        except Exception:
+            continue
+    return _merge_social_handles(*collected)
+
+
 def _extract_facebook_page_id(page: Any, target_url: str, interceptor: GraphQLInterceptor) -> str | None:
     """Extract numeric Facebook Page ID from URL, HTML, or intercepted GraphQL payloads."""
     m_url = re.search(r"profile\.php\?id=(\d+)", target_url or "")
@@ -2484,11 +2545,15 @@ def scrape_single_url_v5(
             result["expanded_clicks"] = expanded_clicks
 
             body_text = page.inner_text("body") or ""
+            try:
+                intro_hrefs = page.eval_on_selector_all("a[href]", "els => els.slice(0, 140).map(e => e.href)")
+            except Exception:
+                intro_hrefs = []
             result["phones"] = phone_extractor(body_text)
             result["bio"] = clean_bio_cta_text(" | ".join([ln.strip() for ln in body_text.splitlines()[:15] if len(ln.strip()) > 10]), max_len=400)
             result["fb_reviews"] = _extract_fb_reviews(body_text)
             result["address"] = _extract_address(body_text)
-            result["social_handles"] = _extract_social_handles(body_text)
+            result["social_handles"] = _extract_social_handles(body_text, intro_hrefs)
             bio_founded, bio_age = _parse_creation_age_and_founded(body_text)
             if bio_founded:
                 result["founded_date"] = bio_founded
@@ -2499,6 +2564,22 @@ def scrape_single_url_v5(
                 result["followers_count"] = max(interceptor.followers_candidates)
             else:
                 result["followers_count"] = _parse_followers_count(body_text)
+
+            # 1-time safe retry if FB main page loaded transiently without followers count
+            if platform == "Facebook" and not result.get("followers_count"):
+                try:
+                    page.wait_for_timeout(2000)
+                    page.reload(wait_until="domcontentloaded", timeout=25000)
+                    page.wait_for_timeout(2500)
+                    retry_body = page.inner_text("body") or ""
+                    if len(retry_body) > len(body_text):
+                        body_text = retry_body
+                    if interceptor.followers_candidates:
+                        result["followers_count"] = max(interceptor.followers_candidates)
+                    else:
+                        result["followers_count"] = _parse_followers_count(body_text)
+                except Exception:
+                    pass
 
             # 2. Capture DOM posts while still on the main feed page
             articles = page.locator("div[role='article'], article")
@@ -2537,8 +2618,18 @@ def scrape_single_url_v5(
                 result["phones"] = list(dict.fromkeys(result["phones"] + (result["about"].get("phones") or [])))
                 if not result.get("fb_reviews") and result["about"].get("fb_reviews"):
                     result["fb_reviews"] = result["about"]["fb_reviews"]
-                # Auto-discover IG / TikTok handles if not explicitly passed
-                all_handles = result["about"].get("social_handles") or result.get("social_handles") or {}
+                # Auto-discover IG / TikTok handles by merging Main Intro + About + Linktree bio hubs
+                bio_hub_urls = _extract_bio_hub_urls(
+                    body_text + "\n" + "\n".join(result["about"].get("websites") or []),
+                    intro_hrefs,
+                )
+                linktree_handles = _resolve_linktree_handles(bio_hub_urls) if bio_hub_urls else {}
+                all_handles = _merge_social_handles(
+                    result.get("social_handles"),
+                    result["about"].get("social_handles"),
+                    linktree_handles,
+                )
+                result["social_handles"] = all_handles
                 if not ig_url and all_handles.get("instagram"):
                     ig_url = all_handles["instagram"][0]
                 if not tt_url and all_handles.get("tiktok"):

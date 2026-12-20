@@ -403,7 +403,8 @@ def _call_gemini_video_analysis(
                 "1. visual_hook: short Arabic description of what visually happens in the opening frame(s) (null if no frames).\n"
                 "2. spoken_hook: exact opening hook spoken or printed in transcript/caption (null if none).\n"
                 "3. angle_tag: short Arabic marketing angle tag (e.g. 'عرض وسعر', 'تجربة منتج', 'مراجعة عملاء', 'كواليس وتصنيع', 'مقارنة وتعليمي', 'محتوى عضوي').\n"
-                "4. why_it_worked: 1-2 crisp Arabic sentences explaining specifically why this Reel works based ONLY on the actual product, offer/price, storytelling, or visual/audio hook visible in the frames/transcript/caption. NEVER use generic boilerplate like 'حقق X مشاهدة بناءً على بيانات المشاهدات بدون نص متاح'. If there is truly no content evidence at all, return null."
+                "4. why_it_worked: 1-2 crisp Arabic sentences explaining specifically why this Reel works based ONLY on the actual product, offer/price, storytelling, or visual/audio hook visible in the frames/transcript/caption (use the corrected Egyptian Arabic meaning if the raw transcript has speech-to-text typos). NEVER use generic boilerplate like 'حقق X مشاهدة بناءً على بيانات المشاهدات بدون نص متاح'. If there is truly no content evidence at all, return null.\n"
+                "5. cleaned_transcript: if Spoken transcript is provided and has Egyptian Arabic speech-to-text phonetic typos (e.g. 'تلك كتاب في المحالة' -> 'تلات قطع في المحل', 'منطون' -> 'بنطلون', 'أفراد' -> 'أوفر', 'تفل' -> 'طفل'), return the corrected natural Egyptian Arabic transcript strictly faithful to what was spoken (never invent new claims); return null if Spoken transcript is 'None'."
             )
         }
     ]
@@ -546,6 +547,10 @@ def analyze_reel_content(
             mode = "frames+gemini"
         else:
             mode = "transcript+gemini"
+        cleaned_tr = (gemini_out.get("cleaned_transcript") or "").strip()
+        if cleaned_tr and cleaned_tr.lower() != "null":
+            evidence["transcript"] = cleaned_tr
+            enriched["transcript"] = cleaned_tr
         enriched["visual_hook"] = gemini_out.get("visual_hook")
         enriched["spoken_hook"] = gemini_out.get("spoken_hook") or (evidence.get("transcript") or "")[:140] or None
         enriched["angle_tag"] = gemini_out.get("angle_tag") or classify_angle_from_evidence(combined_text)

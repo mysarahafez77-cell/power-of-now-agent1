@@ -42,9 +42,14 @@ _OFFER_KEYWORDS = (
 )
 
 _PRICE_RE = re.compile(
-    r"(?:بـ?\s*(\d{2,5})(?=\s*(?:جنيه|جنية|ج\.?م|egp|le\b|بس\b|فقط\b)))"
-    r"|(?:(\d{2,5})\s*(?:جنيه|جنية|ج\.?م|egp|le\b))"
+    r"(?:بـ?\s*(\d{2,5})(?=\s*(?:جنيه|جنية|ج\.?م|ج(?![\u0600-\u06FF])|egp|le\b|بس\b|فقط\b)))"
+    r"|(?:(\d{2,5})\s*(?:جنيه|جنية|ج\.?م|ج(?![\u0600-\u06FF])|egp|le\b))"
     r"|(?:(?:\bسعر\b|\bالسعر\b|\bprice\b)\s*[:\-]?\s*(\d{2,5}))",
+    re.IGNORECASE,
+)
+
+_COMMENT_NOISE_RE = re.compile(
+    r"(?:\bReply\b\s*$|·\s*(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+\d+|\b\d+[wdhm]\b.*\bReply\b|\bرد\b\s*$)",
     re.IGNORECASE,
 )
 
@@ -148,13 +153,16 @@ def _build_offer_record(
     cleaned = re.sub(r"\s+", " ", (text or "")).strip()
     if len(cleaned) < 8:
         return None
+    if _COMMENT_NOISE_RE.search(cleaned):
+        return None
 
     low = _normalize_digits(cleaned).lower()
+    low_no_tags = re.sub(r"#\S+", " ", low)
     prices = extract_prices_egp(cleaned)
-    discount_pct = extract_discount_pct(cleaned)
-    has_keyword = any(kw in low for kw in _OFFER_KEYWORDS)
+    discount_pct = extract_discount_pct(low_no_tags)
+    has_keyword = any(kw in low_no_tags for kw in _OFFER_KEYWORDS)
 
-    # Strict evidence gate: must have an explicit offer keyword, discount %, or explicit EGP price
+    # Strict evidence gate: must have an explicit offer keyword in BODY (not hashtag-only), discount %, or explicit EGP price
     if not has_keyword and not prices and discount_pct is None:
         return None
 

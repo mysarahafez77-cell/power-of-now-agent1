@@ -1041,5 +1041,111 @@
     ],
     "verdict": "PASS",
     "error": null
+  },
+  {
+    "timestamp": "2026-12-20T18:47:55.009445+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "Burger House برجر هاوس",
+    "governorate": "Ismailia",
+    "category": "Dine-in Restaurant",
+    "duration": {
+      "total_s": 232.15,
+      "per_platform": {
+        "vision_s": 11.61,
+        "facebook_s": 65.78,
+        "instagram_s": 14.2,
+        "tiktok_s": 13.45,
+        "meta_ads_s": 3.97,
+        "maps_s": 7.96,
+        "video_s": 87.43
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "est_cost_usd": 0.0,
+      "calls": 0
+    },
+    "completeness_pct": 100,
+    "filled_fields": 10,
+    "applicable_fields": 10,
+    "empty_field_diagnoses": {},
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "instagram_scraper",
+      "tiktok_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "offer_tracker",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-20T18:54:07.977105+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "Gemo Burger",
+    "governorate": "Ismailia",
+    "category": "Takeaway & Fast Food",
+    "duration": {
+      "total_s": 361.92,
+      "per_platform": {
+        "vision_s": 11.7,
+        "facebook_s": 86.36,
+        "instagram_s": 13.99,
+        "meta_ads_s": 16.14,
+        "maps_s": 6.19,
+        "video_s": 203.99
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "est_cost_usd": 0.0,
+      "calls": 0
+    },
+    "completeness_pct": 100,
+    "filled_fields": 9,
+    "applicable_fields": 9,
+    "empty_field_diagnoses": {
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "instagram_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "offer_tracker",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
   }
 ]

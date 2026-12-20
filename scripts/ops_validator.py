@@ -65,7 +65,8 @@ def evaluate_scrape_run(scrape_result: dict[str, Any], command: str = "RUN AGENT
 
     colors = (me.get("visual_dna") or {}).get("primary_colors") or (scrape_result.get("local_colors") or {}).get("primary_colors") or []
     comments = ap.get("raw_comments_sample") or scrape_result.get("raw_comments_collected") or []
-    posts_or_reels = (scrape_result.get("posts") or []) or (me.get("top_reels") or [])
+    posts_list = scrape_result.get("posts") or []
+    reels_list = me.get("top_reels") or scrape_result.get("reels") or []
 
     ads_status = str(ads_data.get("status") or "").lower()
     ads_checked = ads_status in ("ok", "no_active_ads") or bool(ads_data.get("ads"))
@@ -73,7 +74,8 @@ def evaluate_scrape_run(scrape_result: dict[str, Any], command: str = "RUN AGENT
     core_checks = {
         "fb_followers": bool((scrape_result.get("followers_count") or 0) > 0),
         "bio_clean": bool((bp.get("bio_cta_audit") or scrape_result.get("bio") or "").strip()),
-        "posts_or_reels": bool(posts_or_reels),
+        "posts_scraped": bool(posts_list),
+        "reels_scraped": bool(reels_list),
         "comments": bool(comments),
         "brand_colors": bool(colors),
         "meta_ads_checked": ads_checked,
@@ -90,6 +92,8 @@ def evaluate_scrape_run(scrape_result: dict[str, Any], command: str = "RUN AGENT
             if not ok:
                 if k == "meta_ads_checked" and "login" in ads_status:
                     diagnoses[k] = "Session Expired / Needs REFRESH LOGIN"
+                elif k == "reels_scraped":
+                    diagnoses["reels"] = "No Reels Found / Scrape Gap"
                 else:
                     diagnoses[k] = "Scrape Error"
 

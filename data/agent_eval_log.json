@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-20T11:29:32.753305+00:00",
+  "updated_at": "2026-12-20T12:00:00+00:00",
   "agents": {
     "agent_1": {
       "agent_id": "agent_1",
@@ -17,7 +17,7 @@
           "duration_per_brand_s": 214.6,
           "cost_per_brand_usd": 0.00074,
           "error_retry_rate_pct": 0.0,
-          "output_cleanliness_pct": 88.0
+          "output_cleanliness_pct": 75.8
         }
       },
       "track_b": {
@@ -28,49 +28,49 @@
             "name_ar": "التمييز والتحقق",
             "name_en": "Disambiguation",
             "level": "L1",
-            "score": 68,
             "consecutive_passes": 0,
-            "note_ar": "رُصد اختيار صفحة فرعية قبل T16 (Burger House) — بانتظار التحقق في Baseline Batch الجديدة."
+            "evidence_ratio": "8/9 صفحات رسمية صحيحة",
+            "note_ar": "صفحة Burger House Ismailia سُحبت بـ 804 متابع على فيسبوك مقابل 5,451 على إنستجرام قبل إصلاح T16 — بانتظار التحقق في Baseline Batch."
           },
           "comprehension": {
             "name_ar": "الإدراك والفهم",
             "name_en": "Comprehension",
             "level": "L1",
-            "score": 70,
             "consecutive_passes": 0,
-            "note_ar": "رُصدت هلوسة لغة غريبة في ريلز موسيقية قبل T17 — بانتظار قياس الإصلاح على الدفعة النظيفة."
+            "evidence_ratio": "57/62 ريلز بدون هلوسة Whisper",
+            "note_ar": "رُصدت 1 هلوسة صينية (Burger House) و4 ريلز بنصوص مكسورة/موسيقية قبل إصلاح T17."
           },
           "structured_extraction": {
             "name_ar": "الاستخراج المنظّم",
             "name_en": "Structured Extraction",
-            "level": "L2",
-            "score": 82,
+            "level": "L1",
             "consecutive_passes": 0,
-            "note_ar": "استخراج قوي للبيانات والألوان مع إضافة Offer Tracker في T21."
+            "evidence_ratio": "9/9 ألوان • 6/9 تعليقات • 0/9 عروض",
+            "note_ar": "استخراج الألوان والريلز موجود في M01، بينما Offer Tracker (T21) أُضيف بعد M01 ولم يُختبر حياً بعد."
           },
           "evidence_reasoning": {
             "name_ar": "التفكير بالدليل",
             "name_en": "Evidence Reasoning",
             "level": "L1",
-            "score": 65,
             "consecutive_passes": 0,
-            "note_ar": "أضعف نقطة في M01 (جملة قالب مكررة في why_it_worked قبل T18) — الأولوية الأولى في التقييم القادم."
+            "evidence_ratio": "1/62 ريلز بتحليل حقيقي (1.6%)",
+            "note_ar": "61 من 62 ريل في M01 ظهرت بجملة القالب المكررة (حقق X مشاهدة...)، وريل واحد فقط (Sun Men's Wear) بتحليل حقيقي — أضعف نقطة (أُصلحت في T18)."
           },
           "calibration_honesty": {
             "name_ar": "معرفة الحدود وعدم الهلوسة",
             "name_en": "Calibration & Honesty",
-            "level": "L2",
-            "score": 80,
+            "level": "L1",
             "consecutive_passes": 0,
-            "note_ar": "يصرّح بـ No Account / Session Expired ويعرّب القيم غير المرصودة بعد T19."
+            "evidence_ratio": "52/62 مشاهدات سليمة • 9/9 unknown خام",
+            "note_ar": "10 ريلز على إنستجرام ظهرت بدون مشاهدات (Burger House: 2، Gemo Burger: 8) و9/9 براندات فيها reply_behavior=unknown قبل T18 وT19."
           },
           "synthesis_handoff": {
             "name_ar": "التركيب والتسليم",
             "name_en": "Synthesis & Handoff",
-            "level": "L2",
-            "score": 84,
+            "level": "L1",
             "consecutive_passes": 0,
-            "note_ar": "حزمة Client Brief بـ 5 تبويبات جاهزة وتفصل بين الداتا التلقائية والمؤكدة (T24)."
+            "evidence_ratio": "9/9 Brand DNA محفوظ",
+            "note_ar": "كل براندات M01 محفوظة في Supabase، لكن ملف Client Brief بـ 5 تبويبات (T24) أُضيف بعد M01 وبانتظار اختبار Baseline Batch."
           }
         }
       },
@@ -85,7 +85,7 @@
         "key": "evidence_reasoning",
         "label_ar": "التفكير بالدليل",
         "level": "L1",
-        "note_ar": "التحقق من استبدال الجمل القالبية في why_it_worked بتحليل حقيقي لمحتوى الريل في أول Baseline Batch بعد التصفير (T27)."
+        "note_ar": "1/62 ريل فقط بتحليل حقيقي في M01 مقابل 61/62 جملة قالبية — الأولوية الأولى للفحص بعد إصلاح T18 في أول Baseline Batch بعد التصفير (T27)."
       },
       "last_evaluated_mission": "M01"
     },
@@ -111,54 +111,12 @@
         "level": "L1",
         "consecutive_passes": 0,
         "capabilities": {
-          "disambiguation": {
-            "name_ar": "التمييز والتحقق",
-            "name_en": "Disambiguation",
-            "level": "L1",
-            "score": 0,
-            "consecutive_passes": 0,
-            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
-          },
-          "comprehension": {
-            "name_ar": "الإدراك والفهم",
-            "name_en": "Comprehension",
-            "level": "L1",
-            "score": 0,
-            "consecutive_passes": 0,
-            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
-          },
-          "structured_extraction": {
-            "name_ar": "الاستخراج المنظّم",
-            "name_en": "Structured Extraction",
-            "level": "L1",
-            "score": 0,
-            "consecutive_passes": 0,
-            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
-          },
-          "evidence_reasoning": {
-            "name_ar": "التفكير بالدليل",
-            "name_en": "Evidence Reasoning",
-            "level": "L1",
-            "score": 0,
-            "consecutive_passes": 0,
-            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
-          },
-          "calibration_honesty": {
-            "name_ar": "معرفة الحدود وعدم الهلوسة",
-            "name_en": "Calibration & Honesty",
-            "level": "L1",
-            "score": 0,
-            "consecutive_passes": 0,
-            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
-          },
-          "synthesis_handoff": {
-            "name_ar": "التركيب والتسليم",
-            "name_en": "Synthesis & Handoff",
-            "level": "L1",
-            "score": 0,
-            "consecutive_passes": 0,
-            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
-          }
+          "disambiguation": { "name_ar": "التمييز والتحقق", "name_en": "Disambiguation", "level": "L1", "consecutive_passes": 0, "evidence_ratio": "لم يُختبر بعد", "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2." },
+          "comprehension": { "name_ar": "الإدراك والفهم", "name_en": "Comprehension", "level": "L1", "consecutive_passes": 0, "evidence_ratio": "لم يُختبر بعد", "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2." },
+          "structured_extraction": { "name_ar": "الاستخراج المنظّم", "name_en": "Structured Extraction", "level": "L1", "consecutive_passes": 0, "evidence_ratio": "لم يُختبر بعد", "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2." },
+          "evidence_reasoning": { "name_ar": "التفكير بالدليل", "name_en": "Evidence Reasoning", "level": "L1", "consecutive_passes": 0, "evidence_ratio": "لم يُختبر بعد", "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2." },
+          "calibration_honesty": { "name_ar": "معرفة الحدود وعدم الهلوسة", "name_en": "Calibration & Honesty", "level": "L1", "consecutive_passes": 0, "evidence_ratio": "لم يُختبر بعد", "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2." },
+          "synthesis_handoff": { "name_ar": "التركيب والتسليم", "name_en": "Synthesis & Handoff", "level": "L1", "consecutive_passes": 0, "evidence_ratio": "لم يُختبر بعد", "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2." }
         }
       },
       "hard_gates": {
@@ -180,11 +138,10 @@
   "run_events": [],
   "batch_evaluations": [
     {
-      "evaluated_at": "2026-12-20T11:30:00+00:00",
+      "evaluated_at": "2026-12-20T12:00:00+00:00",
       "agent_id": "agent_1",
       "mission_id": "M01",
       "difficulty": "Standard",
-      "comparable_difficulty": true,
       "hard_gates_ok": true,
       "failed_hard_gates": [],
       "track_a": {
@@ -193,15 +150,7 @@
         "consecutive_passes": 0,
         "promoted": false,
         "regressed": false,
-        "blocked_by_hard_gate": false,
-        "metrics": {
-          "sample_size": 9,
-          "completeness_pct": 92.9,
-          "duration_per_brand_s": 214.6,
-          "cost_per_brand_usd": 0.00074,
-          "error_retry_rate_pct": 0.0,
-          "output_cleanliness_pct": 88.0
-        }
+        "blocked_by_hard_gate": false
       },
       "track_b": {
         "achieved_level": "L1",
@@ -209,50 +158,11 @@
         "consecutive_passes": 0,
         "promoted": false,
         "regressed": false,
-        "blocked_by_hard_gate": false,
-        "capabilities": {
-          "disambiguation": {
-            "level": "L1",
-            "achieved_level": "L1",
-            "score": 68
-          },
-          "comprehension": {
-            "level": "L1",
-            "achieved_level": "L1",
-            "score": 70
-          },
-          "structured_extraction": {
-            "level": "L2",
-            "achieved_level": "L2",
-            "score": 82
-          },
-          "evidence_reasoning": {
-            "level": "L1",
-            "achieved_level": "L1",
-            "score": 65
-          },
-          "calibration_honesty": {
-            "level": "L2",
-            "achieved_level": "L2",
-            "score": 80
-          },
-          "synthesis_handoff": {
-            "level": "L2",
-            "achieved_level": "L2",
-            "score": 84
-          }
-        }
+        "blocked_by_hard_gate": false
       },
       "supervision_mode": "مراجعة كاملة (Full Review)",
       "gap_required": false,
-      "weakest_focus": {
-        "track": "Track B",
-        "key": "evidence_reasoning",
-        "label_ar": "التفكير بالدليل",
-        "level": "L1",
-        "note_ar": "تقييم تأسيسي صادق مبني على نتائج M01 قبل إصلاحات T16–T24 — بانتظار الـ Baseline Batch بعد التصفير (T27)."
-      },
-      "notes": "Baseline seed from historical Mission M01 telemetry (no blended score)."
+      "notes": "100% measured pre-fix baseline from M01 Supabase rows (9 brands, 62 reels) — zero invented numeric scores."
     }
   ]
 }

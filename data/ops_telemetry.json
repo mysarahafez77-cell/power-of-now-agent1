@@ -1147,5 +1147,248 @@
     ],
     "verdict": "PASS",
     "error": null
+  },
+  {
+    "timestamp": "2026-12-20T19:37:19.698843+00:00",
+    "command": "RUN AGENT 1",
+    "brand_name": "Burger House برجر هاوس",
+    "governorate": "Ismailia",
+    "category": "Dine-in Restaurant",
+    "duration": {
+      "total_s": 311.03,
+      "per_platform": {
+        "vision_s": 5.27,
+        "facebook_s": 55.04,
+        "instagram_s": 16.39,
+        "tiktok_s": 37.76,
+        "meta_ads_s": 16.81,
+        "maps_s": 8.4,
+        "video_s": 110.45
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 14079,
+      "output_tokens": 824,
+      "total_tokens": 14903,
+      "est_cost_usd": 0.001738,
+      "calls": 5
+    },
+    "gemini_diagnostics": [
+      {
+        "stage": "vision",
+        "ok": true,
+        "status": "analyzed (gemini-flash-lite-latest)",
+        "http_status": 200,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "meta_ad_ocr:1723818396203530",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/1507971347199418/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/1672088904326892/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.tiktok.com/@burgerhouseismailia/video/7681029941793672465",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      }
+    ],
+    "completeness_pct": 92,
+    "filled_fields": 11,
+    "applicable_fields": 12,
+    "empty_field_diagnoses": {
+      "posts_scraped": "Scrape Error"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "instagram_scraper",
+      "tiktok_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "offer_tracker",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-20T19:45:15.145423+00:00",
+    "command": "RUN AGENT 1",
+    "brand_name": "Gemo Burger",
+    "governorate": "Ismailia",
+    "category": "Takeaway & Fast Food",
+    "duration": {
+      "total_s": 473.3,
+      "per_platform": {
+        "vision_s": 3.59,
+        "facebook_s": 52.91,
+        "instagram_s": 13.37,
+        "meta_ads_s": 15.01,
+        "maps_s": 5.21,
+        "video_s": 358.94
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 13858,
+      "output_tokens": 1727,
+      "total_tokens": 15585,
+      "est_cost_usd": 0.002077,
+      "calls": 4
+    },
+    "gemini_diagnostics": [
+      {
+        "stage": "vision",
+        "ok": true,
+        "status": "analyzed (gemini-flash-lite-latest)",
+        "http_status": 200,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.instagram.com/p/DPoq8ueAl7v/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.instagram.com/p/DKPvNvNyg6q/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.instagram.com/p/DPgIn2EjehF/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      }
+    ],
+    "completeness_pct": 91,
+    "filled_fields": 10,
+    "applicable_fields": 11,
+    "empty_field_diagnoses": {
+      "posts_scraped": "Scrape Error",
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "instagram_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "offer_tracker",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
   }
 ]

@@ -1549,10 +1549,11 @@
         return "غير مرصود";
       }
       if (kind === "reply_behavior") {
-        if (low.includes("active") || low.includes("responsive") || low.includes("fast")) return "نشط وسريع الرد";
-        if (low.includes("inbox") || low.includes("dm")) return "يرد على الخاص فقط";
+        if (low === "dm_deflection" || low.includes("inbox") || low.includes("dm")) return "يحوّل للرسائل الخاصة (DM)";
+        if (low === "active_public_replies" || low.includes("active") || low.includes("responsive") || low.includes("fast")) return "يرد علناً على التعليقات";
+        if (low === "no_visible_replies" || low.includes("ignore") || low.includes("no_reply")) return "لا يرد على التعليقات المرصودة";
+        if (low === "insufficient_data") return "بيانات غير كافية للرصد";
         if (low.includes("slow")) return "بطيء الرد";
-        if (low.includes("ignore") || low.includes("no_reply")) return "لا يرد على التعليقات";
         return isEmpty ? "غير مرصود" : s;
       }
       if (kind === "evidence_source") {
@@ -2873,6 +2874,14 @@
             </div>
             <div class="panel-note" data-ad-body="${idx}" style="white-space:pre-line;color:var(--text-primary);margin-top:4px">${escapeHtml(isLongAd ? intel.cleaned.slice(0, 240) + "..." : intel.cleaned)}</div>
             ${isLongAd ? `<button class="expand-toggle" data-expand-ad="${idx}" type="button">عرض النص كاملاً</button>` : ""}
+            ${a.ad_image_url ? `<a href="${escapeHtml(a.ad_image_url)}" target="_blank" rel="noopener" style="display:block;margin-top:8px"><img src="${escapeHtml(a.ad_image_url)}" loading="lazy" alt="صورة الإعلان" style="max-height:220px;width:100%;object-fit:contain;border:2px solid #111;border-radius:8px;background:#faf7f2" /></a>` : ""}
+            ${a.offer_details && (a.offer_details.offer_title || a.offer_details.price_egp || a.offer_details.discount_pct || a.offer_details.conditions) ? `<div class="pain-item" style="border-right-color:var(--accent-brass);margin-top:8px;font-size:12px">
+              <strong>تفاصيل العرض من التصميم (OCR):</strong> ${escapeHtml(a.offer_details.offer_title || a.target_offer || "عرض مرصود")}
+              ${a.offer_details.price_egp ? ` | <span class="mono">السعر: ${escapeHtml(String(a.offer_details.price_egp))} ج</span>` : ""}
+              ${a.offer_details.discount_pct ? ` | <span class="mono">خصم ${escapeHtml(String(a.offer_details.discount_pct))}%</span>` : ""}
+              ${a.offer_details.items_components ? `<div class="panel-note" style="font-size:11px;margin-top:2px">المكونات: ${escapeHtml(String(a.offer_details.items_components))}</div>` : ""}
+              ${a.offer_details.conditions ? `<div class="panel-note" style="font-size:11px;margin-top:2px">الشروط: ${escapeHtml(String(a.offer_details.conditions))}</div>` : ""}
+            </div>` : ""}
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;flex-wrap:wrap">
               <span class="panel-note mono" style="font-size:11px">ID: ${escapeHtml(a.ad_id || "—")}</span>
               <button class="btn indigo" style="padding:3px 9px;font-size:11.5px" data-copy-ad="${idx}" type="button">📋 نسخ لتفكيك الإعلان (Rebuild)</button>
@@ -2882,7 +2891,21 @@
       }).join("");
 
       const commentsHtml = r.rawComments.length
-        ? `<div class="comments-scroll">${r.rawComments.map((c, idx) => `<div class="comment-item ${idx >= 5 ? "extra-comment-item" : ""}" style="${idx >= 5 ? "display:none" : ""}">${escapeHtml(c)}</div>`).join("")}</div>${r.rawComments.length > 5 ? `<button class="expand-toggle" id="toggle-comments-btn" type="button">عرض المزيد (${r.rawComments.length - 5})</button>` : ""}`
+        ? `<div class="comments-scroll">${r.rawComments.map((c, idx) => {
+            const isObj = c && typeof c === "object";
+            const author = isObj ? String(c.author || "").trim() : "";
+            const text = isObj ? String(c.text || "").trim() : String(c || "").trim();
+            const plat = isObj ? String(c.platform || "").trim() : "";
+            const isBrandReply = isObj && Boolean(c.is_brand_reply);
+            return `<div class="comment-item ${idx >= 5 ? "extra-comment-item" : ""}" style="${idx >= 5 ? "display:none" : ""}">
+              ${(author || plat || isBrandReply) ? `<div class="pill-row" style="margin-bottom:4px">
+                ${author ? `<strong style="font-size:11.5px;color:var(--text-primary)">${escapeHtml(author)}</strong>` : ""}
+                ${isBrandReply ? `<span class="chip teal" style="font-size:10px;padding:1px 6px">رد البراند</span>` : ""}
+                ${plat ? `<span class="chip indigo" style="font-size:10px;padding:1px 6px">${escapeHtml(plat)}</span>` : ""}
+              </div>` : ""}
+              <div>${escapeHtml(text || "—")}</div>
+            </div>`;
+          }).join("")}</div>${r.rawComments.length > 5 ? `<button class="expand-toggle" id="toggle-comments-btn" type="button">عرض المزيد (${r.rawComments.length - 5})</button>` : ""}`
         : `<div class="empty-state">لا توجد تعليقات خام مسجلة لهذا البراند.</div>`;
 
       // Competitive Environment (same category peers)
@@ -2907,19 +2930,29 @@
       const runsHtml = snaps.length
         ? snaps.map((sn, idx) => {
             const prev = snaps[idx + 1] || null;
+            const pl = sn.payload || {};
             const follDelta = prev && typeof sn.followers_count === "number" && typeof prev.followers_count === "number" ? sn.followers_count - prev.followers_count : null;
             const adsDelta = prev && typeof sn.active_ads_count === "number" && typeof prev.active_ads_count === "number" ? sn.active_ads_count - prev.active_ads_count : null;
-            const offersCnt = ((sn.payload || {}).offers_log || (sn.payload || {}).active_offer_mechanics || []).length;
+            const offersCnt = pl.offers_count ?? (pl.offers_log || pl.active_offer_mechanics || []).length;
+            const runNo = pl.run_number ? `جولة #${pl.run_number} · ` : "";
+            const evMode = pl.evidence_mode === "auto_plus_screenshots" ? "تلقائي + سكرين شوت" : (pl.evidence_mode === "auto_only" ? "سحب تلقائي" : "");
             return `<div class="run-item">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-                <strong>🗓️ جولة سحب: ${escapeHtml(formatShortDate(sn.captured_at))}</strong>
-                <span class="chip mono">${escapeHtml((sn.snapshot_hash || "").slice(0, 8) || "snapshot")}</span>
+                <strong>🗓️ ${escapeHtml(runNo)}جولة سحب: ${escapeHtml(formatShortDate(sn.captured_at))}</strong>
+                <div class="pill-row">
+                  ${evMode ? `<span class="chip ${pl.evidence_mode === "auto_plus_screenshots" ? "teal" : "indigo"}">${escapeHtml(evMode)}</span>` : ""}
+                  ${pl.verdict ? `<span class="chip ${pl.verdict === "PASS" ? "teal" : (pl.verdict === "PARTIAL" ? "brass" : "rose")}">${escapeHtml(pl.verdict)}${pl.completeness_pct != null ? ` ${pl.completeness_pct}%` : ""}</span>` : ""}
+                  <span class="chip mono">${escapeHtml((sn.snapshot_hash || "").slice(0, 8) || "snapshot")}</span>
+                </div>
               </div>
               <div class="pill-row">
                 <span class="chip teal mono">المتابعون: ${formatNumber(sn.followers_count)}${follDelta ? ` (${follDelta > 0 ? "+" : ""}${follDelta})` : ""}</span>
+                ${pl.ig_followers ? `<span class="chip indigo mono">IG: ${formatNumber(pl.ig_followers)}</span>` : ""}
+                ${pl.tt_followers ? `<span class="chip indigo mono">TT: ${formatNumber(pl.tt_followers)}</span>` : ""}
                 <span class="chip brass mono">الإعلانات: ${sn.active_ads_count ?? 0}${adsDelta ? ` (${adsDelta > 0 ? "+" : ""}${adsDelta})` : ""}</span>
                 <span class="chip">شفافية السعر: ${escapeHtml(formatArabicValue(sn.price_transparency, "price_transparency"))}</span>
                 ${offersCnt ? `<span class="chip indigo mono">العروض: ${offersCnt}</span>` : ""}
+                ${pl.comments_count ? `<span class="chip mono">التعليقات: ${pl.comments_count}</span>` : ""}
               </div>
             </div>`;
           }).join("")
@@ -3342,7 +3375,16 @@
       showToast("تمت إعادة ضبط جميع الفلاتر", "info", 2200);
     }
 
+    function isLocalhostRuntime() {
+      const h = (window.location.hostname || "").toLowerCase();
+      return ["localhost", "127.0.0.1", ""].includes(h);
+    }
+
     async function resetDatabase() {
+      if (!isLocalhostRuntime()) {
+        showToast("تصفير القاعدة متاح محلياً فقط من جهازك لحماية البيانات", "error", 4000);
+        return;
+      }
       const proceed = window.confirm("⚠️ تحذير خطير (الخطوة 1 من 2): سيتم مسح جميع العلامات التجارية وكافة البيانات المرتبطة بها نهائياً من قاعدة البيانات (7 جداول).\n\nهل أخذت نسخة احتياطية (BACKUP) وتريد المتابعة؟");
       if (!proceed) return;
       const confirmation = window.prompt("🛑 التأكيد النهائي (الخطوة 2 من 2): لا يمكن التراجع عن هذه العملية.\n\nللتأكيد، اكتب كلمة DELETE بالإنجليزية:");
@@ -3432,6 +3474,13 @@
     });
     document.getElementById("add-brand-btn").addEventListener("click", () => openAdminModal(null));
     document.getElementById("reset-db-btn").addEventListener("click", resetDatabase);
+    if (!isLocalhostRuntime()) {
+      const rBtn = document.getElementById("reset-db-btn");
+      if (rBtn) {
+        rBtn.style.display = "none";
+        rBtn.disabled = true;
+      }
+    }
     document.getElementById("reset-filters-btn").addEventListener("click", resetFilters);
     document.getElementById("admin-close").addEventListener("click", () => document.getElementById("admin-backdrop").classList.remove("open"));
     document.getElementById("admin-cancel-btn").addEventListener("click", () => document.getElementById("admin-backdrop").classList.remove("open"));

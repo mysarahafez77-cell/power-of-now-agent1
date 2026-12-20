@@ -299,6 +299,57 @@ def extract_offers_from_scrape(scrape_result: dict[str, Any], brand_name: str = 
                 now_iso=now_iso,
             ))
 
+    # 5. Meta Ads (including Vision OCR offer_details)
+    meta_ads = (scrape_result.get("meta_ads") or {}).get("ads") or []
+    for ad in meta_ads:
+        if not isinstance(ad, dict):
+            continue
+        od = ad.get("offer_details") if isinstance(ad.get("offer_details"), dict) else {}
+        parts = [
+            str(od.get("offer_title") or ""),
+            str(od.get("items_components") or ""),
+            f"{od['price_egp']} جنيه" if od.get("price_egp") else "",
+            f"خصم {od['discount_pct']}%" if od.get("discount_pct") else "",
+            str(od.get("conditions") or ""),
+            str(od.get("printed_text") or ""),
+            str(ad.get("target_offer") or ""),
+            str(ad.get("headline") or ""),
+            str(ad.get("ad_text") or ""),
+        ]
+        ad_blob = " | ".join(p.strip() for p in parts if p and p.strip())
+        if ad_blob:
+            _add(_build_offer_record(
+                brand_name=b_name,
+                text=ad_blob,
+                source_platform="Meta Ad",
+                source_url=str(ad.get("ad_library_url") or ""),
+                published_at=ad.get("started_at"),
+                engagement={},
+                now_iso=now_iso,
+            ))
+
+    # 6. TikTok Videos (full stats & captions)
+    tt_videos = (scrape_result.get("tiktok") or {}).get("videos") or []
+    for vid in tt_videos:
+        if not isinstance(vid, dict):
+            continue
+        tt_blob = " | ".join(p for p in (str(vid.get("caption") or ""), str(vid.get("label") or "")) if p.strip())
+        if tt_blob:
+            _add(_build_offer_record(
+                brand_name=b_name,
+                text=tt_blob,
+                source_platform="TikTok",
+                source_url=str(vid.get("url") or ""),
+                published_at=vid.get("timestamp"),
+                engagement={
+                    "likes": vid.get("likes"),
+                    "comments": vid.get("comments_count"),
+                    "shares": vid.get("shares"),
+                    "views": vid.get("views"),
+                },
+                now_iso=now_iso,
+            ))
+
     # Deduplicate by offer_id using non-destructive merge
     return merge_offers_log([], candidates)
 

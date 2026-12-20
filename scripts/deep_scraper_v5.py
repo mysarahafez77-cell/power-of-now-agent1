@@ -239,16 +239,39 @@ class GraphQLInterceptor:
             shares = ((fb_feedback.get("share_count") or {}).get("count")) if isinstance(fb_feedback, dict) else None
             fb_raw_views = node.get("video_view_count") or node.get("play_count")
             fb_views = int(fb_raw_views) if isinstance(fb_raw_views, (int, float)) and int(fb_raw_views) > 0 else None
-            gql_comments: list[str] = []
+            gql_comments: list[dict[str, Any]] = []
             if isinstance(fb_feedback, dict):
                 for c_key in ("display_comments", "comments", "top_comments"):
                     c_block = fb_feedback.get(c_key)
                     if isinstance(c_block, dict):
-                        for edge in (c_block.get("edges") or [])[:5]:
+                        for edge in (c_block.get("edges") or [])[:8]:
                             c_node = (edge or {}).get("node") or {}
-                            c_body = ((c_node.get("body") or {}).get("text")) if isinstance(c_node.get("body"), dict) else None
+                            c_author = str(((c_node.get("author") or {}).get("name")) or "").strip()[:80]
+                            c_raw_body = ((c_node.get("body") or {}).get("text")) if isinstance(c_node.get("body"), dict) else None
+                            c_body = clean_comment_text(c_raw_body)
                             if c_body and _is_valid_comment_line(c_body):
-                                gql_comments.append(c_body.strip()[:220])
+                                gql_comments.append({
+                                    "author": c_author or None,
+                                    "text": c_body[:240],
+                                    "platform": "Facebook",
+                                    "is_brand_reply": False,
+                                    "timestamp": None,
+                                })
+                            c_fb = c_node.get("feedback") if isinstance(c_node.get("feedback"), dict) else {}
+                            replies_block = c_fb.get("replies") if isinstance(c_fb.get("replies"), dict) else {}
+                            for r_edge in (replies_block.get("edges") or [])[:4]:
+                                r_node = (r_edge or {}).get("node") or {}
+                                r_author = str(((r_node.get("author") or {}).get("name")) or "").strip()[:80]
+                                r_raw = ((r_node.get("body") or {}).get("text")) if isinstance(r_node.get("body"), dict) else None
+                                r_body = clean_comment_text(r_raw)
+                                if r_body and _is_valid_comment_line(r_body):
+                                    gql_comments.append({
+                                        "author": r_author or None,
+                                        "text": r_body[:240],
+                                        "platform": "Facebook",
+                                        "is_brand_reply": False,
+                                        "timestamp": None,
+                                    })
             permalink = node.get("permalink_url") or node.get("url")
             self.posts.append({
                 "url": permalink,
@@ -721,21 +744,187 @@ def clean_bio_cta_text(raw: str | None, max_len: int = 400) -> str:
     return " | ".join(cleaned)[:max_len]
 
 
+_COMMENT_UI_STRIP_RE = re.compile(
+    r"(?:\bsee translation\b|\bsee original\b|عرض الترجمة|عرض الأصل|عرض المزيد|"
+    r"\blikereply\b|\blike\s*·?\s*reply\b|\btop fan\b|المعجب الأبرز|"
+    r"\bauthor\b|المؤلف|\bedited\b|تم التعديل|@\s*المتابعين|@\s*followers|@\s*highlight|"
+    r"·\s*(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+\d+[:\d]*\s*(?:am|pm)?|"
+    r"\b(?:like|reply|share|أعجبني|رد|مشاركة)\s*$)",
+    re.IGNORECASE,
+)
+
+_COMMENT_TRAILING_TS_RE = re.compile(
+    r"(?:\s*[·•|]\s*|\s+)(?:\d+\s*(?:s|m|h|d|w|y|min|hrs?|days?|wks?|yrs?|س|د|ي|أ|ش)|منذ\s+\S+(?:\s+\S+)?)\s*$",
+    re.IGNORECASE,
+)
+
+
+def clean_comment_text(raw: str | None) -> str:
+    """Strip inline/trailing Facebook/IG/TikTok UI chrome noise while keeping authentic Arabic/English comment text."""
+    if not raw:
+        return ""
+    s = str(raw).replace("\u200b", " ").replace("\u200e", " ").replace("\u200f", " ")
+    s = re.sub(r"\s+", " ", s).strip()
+    # Repeatedly strip known UI badges & trailing action/timestamp tokens
+    for _ in range(3):
+        s = _COMMENT_UI_STRIP_RE.sub(" ", s)
+        s = _COMMENT_TRAILING_TS_RE.sub(" ", s)
+        s = re.sub(r"\s+", " ", s).strip(" ·•|-:")
+    return s[:260]
+
+
 def _is_valid_comment_line(text: str | None) -> bool:
     """Return True if a scraped line looks like a real audience comment rather than UI chrome."""
     if not text:
         return False
-    s = re.sub(r"\s+", " ", str(text)).strip()
-    if len(s) < 4:
+    s = clean_comment_text(text)
+    if len(s) < 3:
         return False
     low = s.lower()
     if low in _COMMENT_NOISE_EXACT:
         return False
     if any(marker in low for marker in _FB_CHROME_SUBSTRINGS):
         return False
-    if re.fullmatch(r"\d+\s*[smhdwyأيدس]?", low):
+    if re.fullmatch(r"[\d\s,.:/+-]+[smhdwyأيدس]?", low):
+        return False
+    if re.fullmatch(r"(?:@\S+\s*)+", s):
         return False
     return True
+
+
+def _is_author_brand_match(author: str | None, brand_name: str) -> bool:
+    if not author or not brand_name:
+        return False
+    a_tokens = _tokenize_brand_name(author)
+    b_tokens = _tokenize_brand_name(brand_name)
+    if not a_tokens or not b_tokens:
+        return False
+    overlap = len(a_tokens & b_tokens)
+    return overlap >= 1 and (overlap / min(len(a_tokens), len(b_tokens))) >= 0.6
+
+
+def _normalize_comment_entry(item: Any, default_platform: str = "Facebook", brand_name: str = "") -> dict[str, Any] | None:
+    """Normalize a legacy string or structured comment dict into {author, text, platform, is_brand_reply, timestamp}."""
+    if isinstance(item, dict):
+        raw_text = item.get("text") or item.get("comment") or item.get("body") or ""
+        cleaned = clean_comment_text(raw_text)
+        if not _is_valid_comment_line(cleaned):
+            return None
+        author = str(item.get("author") or "").strip()[:80] or None
+        is_br = bool(item.get("is_brand_reply")) or _is_author_brand_match(author, brand_name)
+        return {
+            "author": author,
+            "text": cleaned,
+            "platform": str(item.get("platform") or default_platform),
+            "is_brand_reply": is_br,
+            "timestamp": item.get("timestamp") or None,
+        }
+    cleaned = clean_comment_text(item)
+    if not _is_valid_comment_line(cleaned):
+        return None
+    return {
+        "author": None,
+        "text": cleaned,
+        "platform": default_platform,
+        "is_brand_reply": False,
+        "timestamp": None,
+    }
+
+
+def _extract_fb_dom_comments(page: Any, brand_name: str, limit: int = 20) -> list[dict[str, Any]]:
+    """Extract structured Facebook comments/replies separating account author name from comment text."""
+    results: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    try:
+        raw_items = page.evaluate(
+            """(lim) => {
+                const nodes = Array.from(document.querySelectorAll(
+                    "div[role='article'][aria-label*='Comment' i], div[role='article'][aria-label*='تعليق'], " +
+                    "div[role='article'][aria-label*='Reply' i], div[role='article'][aria-label*='رد']"
+                ));
+                const out = [];
+                for (const n of nodes.slice(0, lim * 2)) {
+                    const aria = (n.getAttribute('aria-label') || '').trim();
+                    const isReply = /reply|رد/i.test(aria);
+                    const authorEl = n.querySelector("a[role='link'] span, a[role='link']");
+                    let author = authorEl ? (authorEl.innerText || '').trim() : '';
+                    if (author.length > 70) author = '';
+                    const badgeTxt = (n.innerText || '').slice(0, 120);
+                    const hasAuthorBadge = /(?:^|\\n)\\s*(?:Author|المؤلف)\\s*(?:\\n|$)/i.test(badgeTxt);
+                    const textBlocks = Array.from(n.querySelectorAll("div[dir='auto'], span[dir='auto']"))
+                        .map(el => (el.innerText || '').trim())
+                        .filter(t => t && t !== author && t.length >= 2 && !/^(like|reply|share|see translation|عرض الترجمة|أعجبني|رد|مشاركة|author|المؤلف|top fan|المعجب الأبرز)$/i.test(t));
+                    const body = textBlocks.sort((a, b) => b.length - a.length)[0] || '';
+                    if (body) {
+                        out.push({ author, body, isReply, hasAuthorBadge });
+                    }
+                    if (out.length >= lim) break;
+                }
+                return out;
+            }""",
+            limit,
+        )
+        for row in raw_items or []:
+            cleaned = clean_comment_text(row.get("body"))
+            if not _is_valid_comment_line(cleaned):
+                continue
+            key = cleaned.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            author = str(row.get("author") or "").strip()[:80] or None
+            is_br = bool(row.get("hasAuthorBadge")) or _is_author_brand_match(author, brand_name)
+            results.append({
+                "author": author,
+                "text": cleaned,
+                "platform": "Facebook",
+                "is_brand_reply": is_br,
+                "timestamp": None,
+            })
+    except Exception:
+        pass
+    return results[:limit]
+
+
+def compute_reply_behavior(comments: list[Any], brand_name: str = "") -> dict[str, Any]:
+    """Compute evidence-based reply_behavior from structured comments & brand replies."""
+    brand_replies: list[str] = []
+    audience_count = 0
+    for c in comments or []:
+        norm = _normalize_comment_entry(c, brand_name=brand_name)
+        if not norm:
+            continue
+        if norm.get("is_brand_reply"):
+            brand_replies.append(norm["text"].lower())
+        else:
+            audience_count += 1
+
+    dm_phrases = ("خاص", "رسالة", "رسائل", "إنبوكس", "انبوكس", "inbox", "dm", "تم الرد", "بعتنالك", "ارسلنا")
+    if brand_replies:
+        dm_hits = sum(1 for t in brand_replies if any(p in t for p in dm_phrases))
+        rate = round((len(brand_replies) / max(1, audience_count)) * 100.0, 1)
+        behavior = "dm_deflection" if dm_hits >= max(1, len(brand_replies) / 2.0) else "active_public_replies"
+        return {
+            "reply_behavior": behavior,
+            "reply_rate_pct": min(100.0, rate),
+            "brand_replies_count": len(brand_replies),
+            "audience_comments_count": audience_count,
+        }
+
+    if audience_count >= 5:
+        return {
+            "reply_behavior": "no_visible_replies",
+            "reply_rate_pct": 0.0,
+            "brand_replies_count": 0,
+            "audience_comments_count": audience_count,
+        }
+
+    return {
+        "reply_behavior": "insufficient_data",
+        "reply_rate_pct": None,
+        "brand_replies_count": 0,
+        "audience_comments_count": audience_count,
+    }
 
 
 def _is_valid_reel_url(url: str | None) -> bool:
@@ -969,15 +1158,17 @@ def capture_post_screenshots(page: Any, slug: str, max_posts: int = 3) -> list[s
 
 
 def analyze_screenshots_with_gemini(image_paths: list[str], brand_name: str) -> dict[str, Any]:
-    """Send labeled header + post screenshots to Gemini Vision for strict commercial/visual JSON."""
-    _load_dotenv_if_present()
-    api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-    if not api_key:
+    """Send compressed JPEG header + post screenshots to Gemini Vision with retry/backoff & full diagnostics."""
+    from gemini_client import call_gemini_json, compress_image_to_jpeg, load_gemini_api_key
+
+    if not load_gemini_api_key():
         return {
             "vision_status": "skipped_no_api_key",
+            "http_status": None,
+            "gemini_attempts": [],
             "screenshots": image_paths,
             "cover_hero_message": None,
-            "visual_dna": {"logo_colors": [], "primary_colors": []},
+            "visual_dna": {"logo_colors": [], "primary_colors": [], "style": None},
             "core_products_pricing": [],
             "price_transparency": "unknown",
             "active_offer_mechanics": [],
@@ -989,7 +1180,7 @@ def analyze_screenshots_with_gemini(image_paths: list[str], brand_name: str) -> 
                 f"You are analyzing screenshots for Egyptian brand '{brand_name}'.\n"
                 "Return ONLY valid JSON with these exact keys:\n"
                 "1. cover_hero_message: exact verbatim text printed on the cover banner in Image 1 (if any; null only if truly no text is printed on the cover).\n"
-                "2. visual_dna: { logo_colors: [hex], primary_colors: [hex], photography_quality: 'high'|'medium'|'low', style: string }. "
+                "2. visual_dna: { logo_colors: [hex], primary_colors: [hex], photography_quality: 'high'|'medium'|'low', style: crisp Arabic description (4-10 words) of the real visual/content style visible in these images (e.g. 'تصوير منتجات شهي بألوان دافئة وتصميمات عروض واضحة') }. "
                 "CRITICAL: logo_colors MUST be the exact hex colors from the circular/square brand logo/avatar itself in Image 1 — explicitly IGNORE white (#FFFFFF), off-white, and gray page UI backgrounds.\n"
                 "3. core_products_pricing: array of every product, current price, and crossed-out/original price printed inside the post images (e.g. [{\"item\": \"...\", \"price\": \"495 EGP\", \"original_price\": \"580 EGP\"}]). Return [] only if zero prices are printed in any image or caption.\n"
                 "4. active_offer_mechanics: array of discount/promo/campaign text extracted from the cover or post images (e.g. ['خصم 20%', 'Free Shipping']).\n"
@@ -1000,77 +1191,74 @@ def analyze_screenshots_with_gemini(image_paths: list[str], brand_name: str) -> 
     ]
     loaded_count = 0
     for idx, p in enumerate(image_paths[:4]):
-        try:
-            raw = Path(p).read_bytes()
-            label = (
-                "Image 1 = Page Header / Cover Banner / Brand Logo & Bio:"
-                if idx == 0
-                else f"Image {idx + 1} = Recent Product / Offer Post:"
-            )
-            parts.append({"text": label})
-            parts.append({
-                "inline_data": {
-                    "mime_type": "image/png",
-                    "data": base64.b64encode(raw).decode("ascii"),
-                }
-            })
-            loaded_count += 1
-        except OSError:
+        jpeg_bytes = compress_image_to_jpeg(p, max_dim=1024, quality=82)
+        if not jpeg_bytes:
             continue
+        label = (
+            "Image 1 = Page Header / Cover Banner / Brand Logo & Bio:"
+            if idx == 0
+            else f"Image {idx + 1} = Recent Product / Offer Post:"
+        )
+        parts.append({"text": label})
+        parts.append({
+            "inline_data": {
+                "mime_type": "image/jpeg",
+                "data": base64.b64encode(jpeg_bytes).decode("ascii"),
+            }
+        })
+        loaded_count += 1
 
     if loaded_count == 0:
-        return {"vision_status": "no_readable_images", "screenshots": image_paths}
+        return {
+            "vision_status": "no_readable_images",
+            "http_status": None,
+            "gemini_attempts": [],
+            "screenshots": image_paths,
+        }
 
-    models_to_try = ("gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-3-flash-preview")
-    last_err: Exception | None = None
-    for model_name in models_to_try:
-        endpoint = (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model_name}:generateContent"
-        )
-        try:
-            resp = requests.post(
-                endpoint,
-                headers={"x-goog-api-key": api_key},
-                json={
-                    "contents": [{"parts": parts}],
-                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
-                },
-                timeout=(10, 25),
-            )
-            if resp.status_code in (404, 429, 503):
-                last_err = requests.HTTPError(f"{resp.status_code} for {model_name}")
-                continue
-            resp.raise_for_status()
-            data = resp.json()
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
-            parsed = json.loads(text)
-            usage = data.get("usageMetadata") or {}
-            parsed["vision_status"] = f"analyzed ({model_name})"
-            parsed["screenshots"] = image_paths
-            parsed["token_usage"] = {
-                "model": model_name,
-                "prompt_tokens": int(usage.get("promptTokenCount") or 0),
-                "output_tokens": int(usage.get("candidatesTokenCount") or 0),
-                "total_tokens": int(usage.get("totalTokenCount") or 0),
-            }
-            return parsed
-        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
-            last_err = exc
-            break
-        except Exception as exc:
-            last_err = exc
-            continue
+    res = call_gemini_json(parts, timeout=(10, 45), max_retries_per_model=2, min_interval_s=1.5)
+    if res.get("ok") and isinstance(res.get("parsed"), dict):
+        parsed = dict(res["parsed"])
+        parsed["vision_status"] = f"analyzed ({res.get('model')})"
+        parsed["http_status"] = 200
+        parsed["gemini_attempts"] = res.get("attempts") or []
+        parsed["screenshots"] = image_paths
+        if res.get("token_usage"):
+            parsed["token_usage"] = res["token_usage"]
+        return parsed
 
     return {
-        "vision_status": f"error: {last_err}",
+        "vision_status": f"error: {res.get('error')}",
+        "http_status": res.get("http_status"),
+        "gemini_attempts": res.get("attempts") or [],
         "screenshots": image_paths,
         "cover_hero_message": None,
-        "visual_dna": {"logo_colors": [], "primary_colors": []},
+        "visual_dna": {"logo_colors": [], "primary_colors": [], "style": None},
         "core_products_pricing": [],
         "price_transparency": "unknown",
         "active_offer_mechanics": [],
     }
+
+
+def _infer_local_visual_style(
+    colors: list[str],
+    reels_pct: int,
+    total_posts: int,
+    reels_count: int,
+) -> str | None:
+    """Deterministic evidence-based Arabic visual style fallback when Gemini returns empty style."""
+    if not colors and total_posts == 0 and reels_count == 0:
+        return None
+    bits: list[str] = []
+    if reels_pct >= 55:
+        bits.append("محتوى مرئي يعتمد على الفيديو والريلز")
+    elif reels_pct >= 25:
+        bits.append("مزيج متوازن بين الريلز والصور الثابتة")
+    elif total_posts > 0:
+        bits.append("محتوى يغلب عليه التصميم والصور الثابتة")
+    if colors:
+        bits.append(f"بهوية لونية مهيمنة ({', '.join(colors[:3])})")
+    return " ".join(bits) if bits else None
 
 
 def compute_smart_price_transparency(vision: dict[str, Any], posts: list[dict[str, Any]]) -> str:
@@ -1159,6 +1347,75 @@ def _supa_request(method: str, path: str, payload: Any = None, extra_headers: di
     raise RuntimeError(f"Supabase {method} {path} failed after 3 retries: {last_exc}")
 
 
+def upload_ad_creative_to_storage(jpeg_bytes: bytes, brand_name: str, ad_id: str) -> str | None:
+    """Upload compressed Meta Ad creative JPEG to permanent Supabase Storage bucket 'ad-creatives'."""
+    if not jpeg_bytes or not ad_id:
+        return None
+    base_url = os.getenv("SUPABASE_URL", DEFAULT_SUPABASE_URL).rstrip("/")
+    key = os.getenv("SUPABASE_ANON_KEY", DEFAULT_SUPABASE_ANON_KEY)
+    safe_brand = re.sub(r"[^a-zA-Z0-9_-]+", "_", _normalize_brand_key(brand_name))[:40] or "brand"
+    safe_ad = re.sub(r"[^a-zA-Z0-9_-]+", "", str(ad_id))[:32] or "ad"
+    obj_path = f"{safe_brand}/{safe_ad}.jpg"
+    try:
+        resp = requests.post(
+            f"{base_url}/storage/v1/object/ad-creatives/{obj_path}",
+            headers={
+                "apikey": key,
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "image/jpeg",
+                "x-upsert": "true",
+            },
+            data=jpeg_bytes,
+            timeout=20,
+        )
+        if resp.status_code in (200, 201):
+            return f"{base_url}/storage/v1/object/public/ad-creatives/{obj_path}"
+    except Exception:
+        pass
+    return None
+
+
+def _ocr_meta_ad_creative(jpeg_bytes: bytes, brand_name: str, ad_id: str) -> tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any]]:
+    """Run lightweight Gemini Vision OCR on an ad creative JPEG to extract offer title, components, price & conditions."""
+    from gemini_client import call_gemini_json
+
+    parts = [
+        {
+            "text": (
+                f"Read this active Meta Ad creative image for Egyptian brand '{brand_name}'.\n"
+                "STRICT 100% EVIDENCE RULE: Extract ONLY what is visibly printed in the image. Never invent prices or offers.\n"
+                "Return ONLY valid JSON with these exact keys:\n"
+                "{\n"
+                '  "offer_title": string or null,\n'
+                '  "items_components": string or null,\n'
+                '  "price_egp": integer or null,\n'
+                '  "discount_pct": integer or null,\n'
+                '  "conditions": string or null,\n'
+                '  "printed_text": string or null\n'
+                "}"
+            )
+        },
+        {
+            "inline_data": {
+                "mime_type": "image/jpeg",
+                "data": base64.b64encode(jpeg_bytes).decode("ascii"),
+            }
+        },
+    ]
+    res = call_gemini_json(parts, timeout=(10, 40), max_retries_per_model=1, min_interval_s=1.5)
+    diag = {
+        "stage": f"meta_ad_ocr:{ad_id}",
+        "ok": bool(res.get("ok")),
+        "model": res.get("model"),
+        "http_status": res.get("http_status"),
+        "error": res.get("error"),
+        "attempts": res.get("attempts") or [],
+    }
+    if res.get("ok") and isinstance(res.get("parsed"), dict):
+        return res["parsed"], res.get("token_usage"), diag
+    return None, None, diag
+
+
 def scrape_meta_ads_v5(
     page: Any,
     brand_name: str,
@@ -1166,8 +1423,9 @@ def scrape_meta_ads_v5(
     max_ads: int = 8,
     page_id: str | None = None,
 ) -> dict[str, Any]:
-    """Query Meta Ad Library (Egypt) using exact view_all_page_id when available."""
+    """Query Meta Ad Library (Egypt), capture permanent Supabase Storage ad creatives + Vision OCR offer details."""
     from urllib.parse import quote
+    from gemini_client import compress_image_to_jpeg
 
     if page_id:
         ad_url = (
@@ -1183,6 +1441,8 @@ def scrape_meta_ads_v5(
     status_note = "ok"
     longest_days = 0
     reported_total = 0
+    token_entries: list[dict[str, Any]] = []
+    gemini_diagnostics: list[dict[str, Any]] = []
     try:
         page.goto(ad_url, wait_until="domcontentloaded", timeout=30000)
         try:
@@ -1253,7 +1513,76 @@ def scrape_meta_ads_v5(
                         "media_type": media_type,
                         "started_at": started_iso,
                         "ad_library_url": ad_url,
+                        "ad_image_url": None,
+                        "target_offer": None,
+                        "offer_details": None,
                     })
+
+            # Capture high-res creative JPEG -> upload to permanent Supabase Storage -> run Vision OCR (up to 3 ads)
+            for ad in ads[:3]:
+                ad_id = ad.get("ad_id")
+                if not ad_id:
+                    continue
+                raw_img_bytes: bytes | None = None
+                try:
+                    # Try finding the card containing Library ID and screenshot/fetch its creative image
+                    card_info = page.evaluate(
+                        """(aid) => {
+                            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                            let targetNode = null;
+                            while (walker.nextNode()) {
+                                if ((walker.currentNode.nodeValue || '').includes(aid)) {
+                                    targetNode = walker.currentNode.parentElement;
+                                    break;
+                                }
+                            }
+                            if (!targetNode) return null;
+                            let card = targetNode;
+                            for (let i = 0; i < 12 && card && card.parentElement; i++) {
+                                const imgs = Array.from(card.querySelectorAll('img')).filter(im => im.naturalWidth >= 180 && im.naturalHeight >= 140);
+                                if (imgs.length > 0 && card.getBoundingClientRect().height >= 200) {
+                                    imgs.sort((a, b) => (b.naturalWidth * b.naturalHeight) - (a.naturalWidth * a.naturalHeight));
+                                    return { imgSrc: imgs[0].currentSrc || imgs[0].src || '', width: imgs[0].naturalWidth, height: imgs[0].naturalHeight };
+                                }
+                                card = card.parentElement;
+                            }
+                            return null;
+                        }""",
+                        str(ad_id),
+                    )
+                    if card_info and card_info.get("imgSrc") and card_info["imgSrc"].startswith("http"):
+                        try:
+                            ir = requests.get(card_info["imgSrc"], timeout=12)
+                            if ir.ok and len(ir.content) >= 5000:
+                                raw_img_bytes = ir.content
+                        except Exception:
+                            pass
+                    if raw_img_bytes is None:
+                        # Fallback element screenshot of the ad card
+                        loc = page.locator(f"div:has-text('Library ID: {ad_id}')").last
+                        if loc.count():
+                            card_box = loc.locator("xpath=ancestor::div[.//img][1]")
+                            target_el = card_box.first if card_box.count() else loc
+                            target_el.scroll_into_view_if_needed(timeout=2000)
+                            page.wait_for_timeout(300)
+                            raw_img_bytes = target_el.screenshot(type="png")
+                except Exception:
+                    raw_img_bytes = None
+
+                if raw_img_bytes:
+                    jpeg_bytes = compress_image_to_jpeg(raw_img_bytes, max_dim=1024, quality=82)
+                    if jpeg_bytes:
+                        perm_url = upload_ad_creative_to_storage(jpeg_bytes, brand_name, str(ad_id))
+                        if perm_url:
+                            ad["ad_image_url"] = perm_url
+                        od, tok, diag = _ocr_meta_ad_creative(jpeg_bytes, brand_name, str(ad_id))
+                        gemini_diagnostics.append(diag)
+                        if tok:
+                            token_entries.append(tok)
+                        if od:
+                            ad["offer_details"] = od
+                            if od.get("offer_title"):
+                                ad["target_offer"] = str(od["offer_title"])[:160]
     except Exception as exc:
         status_note = f"error: {exc}"
     active_count = max(reported_total, len(ads))
@@ -1264,6 +1593,8 @@ def scrape_meta_ads_v5(
         "active_ads_count": active_count,
         "longest_running_ad_days": longest_days,
         "ads": ads,
+        "token_usage_entries": token_entries,
+        "gemini_diagnostics": gemini_diagnostics,
     }
 
 
@@ -1326,6 +1657,11 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
     raw_vdna["primary_colors"] = merged_primary_colors
     if local_colors.get("source"):
         raw_vdna["color_source"] = local_colors["source"]
+    reels_pct = round((reels_count / total_media) * 100) if total_media else 0
+    if not str(raw_vdna.get("style") or "").strip():
+        inferred_style = _infer_local_visual_style(merged_primary_colors, reels_pct, total_posts, reels_count)
+        if inferred_style:
+            raw_vdna["style"] = inferred_style
 
     marketing_engine = {
         "visual_dna": raw_vdna,
@@ -1397,28 +1733,47 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
     avg_comments = round(sum(p.get("comments_count") or 0 for p in posts) / total_posts, 1) if total_posts else 0
     eng_rate = round(((avg_likes + avg_comments) / followers) * 100, 2) if followers > 0 and total_posts else 0.0
 
-    raw_comments: list[str] = []
+    raw_comments: list[dict[str, Any]] = []
     seen_comments: set[str] = set()
-    comment_sources = list(scrape_result.get("raw_comments_collected") or [])
+    brand_name_for_c = str(scrape_result.get("brand_name") or "")
+    comment_sources: list[Any] = list(scrape_result.get("raw_comments_collected") or [])
     for p in posts + (ig_data.get("posts") or []) + (scrape_result.get("dom_posts") or []):
         comment_sources.extend(p.get("sample_comments") or [])
+    comment_sources.extend(tt_data.get("comments") or [])
     for c in comment_sources:
-        cleaned_c = re.sub(r"\s+", " ", str(c or "")).strip()[:220]
-        if _is_valid_comment_line(cleaned_c) and cleaned_c.lower() not in seen_comments:
-            seen_comments.add(cleaned_c.lower())
-            raw_comments.append(cleaned_c)
+        norm_c = _normalize_comment_entry(c, brand_name=brand_name_for_c)
+        if not norm_c:
+            continue
+        key = norm_c["text"].lower()
+        if key in seen_comments:
+            # Upgrade existing entry if incoming has an author and existing doesn't
+            for ex in raw_comments:
+                if ex["text"].lower() == key and not ex.get("author") and norm_c.get("author"):
+                    ex["author"] = norm_c["author"]
+                    ex["is_brand_reply"] = ex.get("is_brand_reply") or norm_c.get("is_brand_reply")
+                    break
+            continue
+        seen_comments.add(key)
+        raw_comments.append(norm_c)
+
+    reply_stats = compute_reply_behavior(raw_comments, brand_name=brand_name_for_c)
 
     audience_proof = {
         "followers_breakdown": followers_breakdown,
         "fb_reviews": scrape_result.get("fb_reviews"),
         "google_maps_proof": scrape_result.get("cross_verification") or {},
         "engagement_rate": eng_rate,
-        "reply_behavior": "unknown",
+        "reply_behavior": reply_stats["reply_behavior"],
+        "reply_metrics": {
+            "reply_rate_pct": reply_stats["reply_rate_pct"],
+            "brand_replies_count": reply_stats["brand_replies_count"],
+            "audience_comments_count": reply_stats["audience_comments_count"],
+        },
         "operational_pain_points": [],
         "marketing_ux_leaks": [],
         "buying_objections": [],
         "love_triggers": [],
-        "raw_comments_sample": raw_comments[:20],
+        "raw_comments_sample": raw_comments[:25],
     }
 
     return {
@@ -1624,6 +1979,24 @@ def _merge_lists_non_destructive(existing: list[Any], incoming: list[Any], key_n
                     seen_keys[k] = item
         return list(seen_keys.values())[:30]
 
+    if key_name == "raw_comments_sample":
+        by_text: dict[str, dict[str, Any]] = {}
+        order: list[str] = []
+        for item in existing + incoming:
+            norm = _normalize_comment_entry(item)
+            if not norm:
+                continue
+            tk = norm["text"].lower()
+            if tk not in by_text:
+                by_text[tk] = norm
+                order.append(tk)
+            else:
+                if not by_text[tk].get("author") and norm.get("author"):
+                    by_text[tk]["author"] = norm["author"]
+                if norm.get("is_brand_reply"):
+                    by_text[tk]["is_brand_reply"] = True
+        return [by_text[k] for k in order][:25]
+
     out: list[Any] = []
     seen_repr: set[str] = set()
     for item in existing + incoming:
@@ -1635,8 +2008,7 @@ def _merge_lists_non_destructive(existing: list[Any], incoming: list[Any], key_n
         seen_repr.add(marker)
         out.append(item)
 
-    cap = 25 if key_name == "raw_comments_sample" else 30
-    return out[:cap]
+    return out[:30]
 
 
 def merge_non_destructive(existing: Any, incoming: Any, key_name: str = "") -> Any:
@@ -1784,7 +2156,7 @@ def persist_v5_to_supabase(
         else:
             _supa_request("POST", "social_metrics", payload=sm_payload)
 
-    # Upsert meta_ads
+    # Upsert meta_ads (including permanent ad_image_url & OCR offer_details)
     for ad in (scrape_result.get("meta_ads") or {}).get("ads") or []:
         ad_row = {
             "brand_id": brand_id,
@@ -1796,6 +2168,9 @@ def persist_v5_to_supabase(
             "started_at": ad.get("started_at"),
             "is_active": True,
             "ad_library_url": ad.get("ad_library_url"),
+            "ad_image_url": ad.get("ad_image_url"),
+            "target_offer": ad.get("target_offer"),
+            "offer_details": ad.get("offer_details"),
             "evidence_source": "auto_scraped",
             "captured_at": datetime.now(timezone.utc).isoformat(),
         }
@@ -1864,18 +2239,29 @@ def persist_v5_to_supabase(
         extra_headers={"Prefer": "resolution=merge-duplicates"},
     )
 
-    # Snapshot Diff
-    prev_snaps = _supa_request(
+    # Append-only enriched Snapshot Diff (versioned snapshots inside payload JSONB)
+    existing_snaps = _supa_request(
         "GET",
-        f"brand_snapshots?brand_id=eq.{brand_id}&order=captured_at.desc&limit=1",
-    )
-    prev_snap = prev_snaps[0] if prev_snaps else None
+        f"brand_snapshots?brand_id=eq.{brand_id}&order=captured_at.desc&select=id,captured_at,followers_count,active_ads_count,price_transparency,payload",
+    ) or []
+    prev_snap = existing_snaps[0] if existing_snaps else None
+    run_number = len(existing_snaps) + 1
+    ops_sum = scrape_result.get("ops_summary") or {}
     snap_payload = {
-        "active_offer_mechanics": layers["business_profile"]["active_offer_mechanics"],
-        "reels_count": len(scrape_result.get("reels") or []),
+        "run_number": run_number,
+        "evidence_mode": "auto_only",
+        "fb_followers": scrape_result.get("followers_count"),
+        "ig_followers": (scrape_result.get("instagram") or {}).get("followers_count"),
+        "tt_followers": (scrape_result.get("tiktok") or {}).get("followers_count"),
         "posts_count": len(scrape_result.get("posts") or []),
+        "reels_count": len(layers["marketing_engine"].get("top_reels") or []),
+        "offers_count": len(merged_me.get("offers_log") or []),
+        "comments_count": len(merged_ap.get("raw_comments_sample") or []),
+        "active_offer_mechanics": layers["business_profile"]["active_offer_mechanics"],
+        "completeness_pct": ops_sum.get("completeness_pct"),
+        "verdict": ops_sum.get("verdict"),
     }
-    snap_hash = hashlib.md5(json.dumps(snap_payload, sort_keys=True).encode("utf-8")).hexdigest()
+    snap_hash = hashlib.md5(json.dumps(snap_payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
     events = detect_snapshot_events(prev_snap, scrape_result)
 
     _supa_request(
@@ -2115,25 +2501,139 @@ def _scrape_instagram_v5(page: Any, ig_url: str, max_posts: int = 8) -> dict[str
     return out
 
 
-def _scrape_tiktok_v5(page: Any, tt_url: str, max_videos: int = 8) -> dict[str, Any]:
-    """Deep-scrape TikTok profile via Playwright universal JSON + DOM fallback."""
+def _parse_tiktok_rehydration_json(html: str, tt_url: str, max_videos: int = 8) -> dict[str, Any]:
+    """Extract TikTok profile stats and video metadata from __UNIVERSAL_DATA_FOR_REHYDRATION__ script JSON."""
+    parsed_info: dict[str, Any] = {"followers_count": None, "total_likes": None, "bio": "", "videos": []}
+    m = re.search(
+        r'<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>',
+        html or "",
+        re.DOTALL | re.IGNORECASE,
+    )
+    if not m:
+        return parsed_info
+    try:
+        blob = json.loads(m.group(1))
+    except Exception:
+        return parsed_info
+
+    default_scope = blob.get("__DEFAULT_SCOPE__") or {}
+    user_detail = (default_scope.get("webapp.user-detail") or {}).get("userInfo") or {}
+    user = user_detail.get("user") or {}
+    stats = user_detail.get("stats") or {}
+    if stats.get("followerCount") is not None:
+        parsed_info["followers_count"] = int(stats["followerCount"])
+    if stats.get("heartCount") is not None:
+        parsed_info["total_likes"] = int(stats["heartCount"])
+    if user.get("signature"):
+        parsed_info["bio"] = str(user["signature"])[:350]
+    unique_id = user.get("uniqueId") or tt_url.rstrip("/").split("/")[-1].lstrip("@")
+
+    # Collect video items from ItemModule or nested webapp structures
+    item_module = blob.get("ItemModule") or default_scope.get("ItemModule") or {}
+    vids: list[dict[str, Any]] = []
+    if isinstance(item_module, dict):
+        for vid_id, node in list(item_module.items())[:max_videos]:
+            if not isinstance(node, dict):
+                continue
+            st = node.get("stats") or {}
+            ts = node.get("createTime")
+            iso_ts = (
+                datetime.fromtimestamp(int(ts), tz=timezone.utc).isoformat()
+                if isinstance(ts, (int, float, str)) and str(ts).isdigit() and int(ts) > 1_000_000_000
+                else None
+            )
+            vids.append({
+                "url": f"https://www.tiktok.com/@{unique_id}/video/{vid_id}",
+                "views": int(st["playCount"]) if st.get("playCount") else None,
+                "likes": int(st["diggCount"]) if st.get("diggCount") is not None else None,
+                "comments_count": int(st["commentCount"]) if st.get("commentCount") is not None else None,
+                "shares": int(st["shareCount"]) if st.get("shareCount") is not None else None,
+                "caption": str(node.get("desc") or "")[:400],
+                "timestamp": iso_ts,
+                "platform": "TikTok",
+                "source": "tiktok_rehydration_json",
+            })
+    parsed_info["videos"] = vids
+    return parsed_info
+
+
+def _scrape_tiktok_via_ytdlp(tt_url: str, max_videos: int = 8) -> list[dict[str, Any]]:
+    """Fallback TikTok video metadata extraction via yt-dlp flat playlist."""
+    vids: list[dict[str, Any]] = []
+    try:
+        import yt_dlp
+
+        opts = {
+            "quiet": True,
+            "no_warnings": True,
+            "extract_flat": "in_playlist",
+            "playlistend": max_videos,
+            "socket_timeout": 15,
+        }
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(tt_url, download=False)
+        for entry in (info or {}).get("entries") or []:
+            if not isinstance(entry, dict):
+                continue
+            vurl = entry.get("url") or entry.get("webpage_url")
+            if not vurl or not _is_valid_reel_url(str(vurl)):
+                continue
+            ud = entry.get("upload_date")
+            iso_ts = None
+            if ud and re.fullmatch(r"\d{8}", str(ud)):
+                try:
+                    iso_ts = datetime.strptime(str(ud), "%Y%m%d").replace(tzinfo=timezone.utc).isoformat()
+                except ValueError:
+                    pass
+            vids.append({
+                "url": str(vurl),
+                "views": int(entry["view_count"]) if entry.get("view_count") else None,
+                "likes": int(entry["like_count"]) if entry.get("like_count") is not None else None,
+                "comments_count": int(entry["comment_count"]) if entry.get("comment_count") is not None else None,
+                "shares": int(entry["repost_count"]) if entry.get("repost_count") is not None else None,
+                "caption": str(entry.get("title") or entry.get("description") or "")[:400],
+                "timestamp": iso_ts,
+                "platform": "TikTok",
+                "source": "tiktok_ytdlp",
+            })
+            if len(vids) >= max_videos:
+                break
+    except Exception:
+        pass
+    return vids
+
+
+def _scrape_tiktok_v5(page: Any, tt_url: str, max_videos: int = 8, brand_name: str = "") -> dict[str, Any]:
+    """Deep-scrape TikTok profile: rehydration JSON -> DOM -> yt-dlp fallback + top 2 video comments."""
     out: dict[str, Any] = {
         "platform": "TikTok",
+        "status": "ok",
         "url": tt_url,
         "handle": tt_url.rstrip("/").split("/")[-1],
         "followers_count": None,
         "total_likes": None,
         "bio": "",
         "videos": [],
+        "comments": [],
     }
     try:
         page.goto(tt_url, wait_until="domcontentloaded", timeout=30000)
         human_pause(page, 2.5, 4.0)
         human_scroll(page, steps=2)
+        html = page.content() or ""
         body = page.inner_text("body") or ""
-        out["bio"] = clean_bio_cta_text(" | ".join([ln.strip() for ln in body.splitlines()[:12] if len(ln.strip()) > 6]), max_len=350)
+        if "captcha" in body.lower() or "verify to continue" in body.lower():
+            out["status"] = "bot_wall"
+
+        rehyd = _parse_tiktok_rehydration_json(html, tt_url, max_videos=max_videos)
+        out["followers_count"] = rehyd.get("followers_count")
+        out["total_likes"] = rehyd.get("total_likes")
+        out["bio"] = clean_bio_cta_text(rehyd.get("bio") or " | ".join([ln.strip() for ln in body.splitlines()[:12] if len(ln.strip()) > 6]), max_len=350)
+        vids: list[dict[str, Any]] = list(rehyd.get("videos") or [])
 
         for sel, key in (("[data-e2e='followers-count']", "followers_count"), ("[data-e2e='likes-count']", "total_likes")):
+            if out.get(key) is not None:
+                continue
             try:
                 loc = page.locator(sel).first
                 if loc.count():
@@ -2145,27 +2645,94 @@ def _scrape_tiktok_v5(page: Any, tt_url: str, max_videos: int = 8) -> dict[str, 
         if out["followers_count"] is None:
             out["followers_count"] = _parse_followers_count(body)
 
-        items = page.locator("[data-e2e='user-post-item']")
-        vids: list[dict[str, Any]] = []
-        for i in range(min(items.count(), max_videos)):
-            try:
-                el = items.nth(i)
-                a = el.locator("a").first
-                href = a.get_attribute("href") or tt_url
-                txt = (el.inner_text() or "").strip()
-                views = _parse_compact_number(txt.splitlines()[-1]) if txt.splitlines() else None
-                vids.append({
-                    "url": href,
-                    "views": views,
-                    "caption": txt[:140],
-                    "platform": "TikTok",
-                    "source": "tiktok_dom",
-                })
-            except Exception:
-                continue
+        if not vids:
+            items = page.locator("[data-e2e='user-post-item']")
+            for i in range(min(items.count(), max_videos)):
+                try:
+                    el = items.nth(i)
+                    a = el.locator("a").first
+                    href = a.get_attribute("href") or ""
+                    if not _is_valid_reel_url(href):
+                        continue
+                    img_alt = ""
+                    try:
+                        img_el = el.locator("img").first
+                        if img_el.count():
+                            img_alt = (img_el.get_attribute("alt") or "").strip()
+                    except Exception:
+                        pass
+                    txt = (el.inner_text() or "").strip()
+                    views = _parse_compact_number(txt.splitlines()[-1]) if txt.splitlines() else None
+                    vids.append({
+                        "url": href,
+                        "views": views,
+                        "likes": None,
+                        "comments_count": None,
+                        "shares": None,
+                        "caption": (img_alt or txt)[:400],
+                        "timestamp": None,
+                        "platform": "TikTok",
+                        "source": "tiktok_dom",
+                    })
+                except Exception:
+                    continue
+
+        if not vids:
+            ytdlp_vids = _scrape_tiktok_via_ytdlp(tt_url, max_videos=max_videos)
+            if ytdlp_vids:
+                vids = ytdlp_vids
+                if out["status"] == "bot_wall":
+                    out["status"] = "partial"
+
+        # Extract comments from top 2 TikTok videos if not blocked by bot wall
+        if vids and out["status"] != "bot_wall":
+            top_vids = sorted(vids, key=lambda v: v.get("views") or 0, reverse=True)[:2]
+            seen_c: set[str] = set()
+            for tv in top_vids:
+                try:
+                    page.goto(tv["url"], wait_until="domcontentloaded", timeout=22000)
+                    human_pause(page, 1.8, 2.8)
+                    c_items = page.evaluate(
+                        """() => {
+                            const out = [];
+                            const blocks = Array.from(document.querySelectorAll("[data-e2e='comment-item'], div[class*='DivCommentItemContainer']"));
+                            for (const b of blocks.slice(0, 6)) {
+                                const authorEl = b.querySelector("[data-e2e='comment-username-1'], a[href*='/@']");
+                                const txtEl = b.querySelector("[data-e2e='comment-level-1'], p[data-e2e*='comment']");
+                                const author = authorEl ? (authorEl.innerText || '').trim() : '';
+                                const body = txtEl ? (txtEl.innerText || '').trim() : '';
+                                if (body) out.push({ author, body });
+                            }
+                            return out;
+                        }"""
+                    )
+                    for row in c_items or []:
+                        cleaned = clean_comment_text(row.get("body"))
+                        if not _is_valid_comment_line(cleaned) or cleaned.lower() in seen_c:
+                            continue
+                        seen_c.add(cleaned.lower())
+                        author = str(row.get("author") or "").strip()[:80] or None
+                        out["comments"].append({
+                            "author": author,
+                            "text": cleaned,
+                            "platform": "TikTok",
+                            "is_brand_reply": _is_author_brand_match(author, brand_name),
+                            "timestamp": None,
+                        })
+                except Exception:
+                    continue
+
         out["videos"] = vids
+        if not vids and out["status"] == "ok":
+            out["status"] = "partial"
     except Exception as exc:
         out["error"] = str(exc)
+        out["status"] = "error"
+        if not out["videos"]:
+            fallback_vids = _scrape_tiktok_via_ytdlp(tt_url, max_videos=max_videos)
+            if fallback_vids:
+                out["videos"] = fallback_vids
+                out["status"] = "partial"
     return out
 
 
@@ -2581,26 +3148,29 @@ def scrape_single_url_v5(
                 except Exception:
                     pass
 
-            # 2. Capture DOM posts while still on the main feed page
+            # 2. Capture DOM posts + structured comments while still on the main feed page
             articles = page.locator("div[role='article'], article")
             dom_posts: list[dict[str, Any]] = []
             for i in range(min(articles.count(), max_posts * 2)):
                 if len(dom_posts) >= max_posts:
                     break
+                aria = (articles.nth(i).get_attribute("aria-label") or "").lower()
+                if "comment" in aria or "تعليق" in aria or "reply" in aria or "رد" in aria:
+                    continue
                 txt = (articles.nth(i).inner_text() or "").strip()
                 if len(txt) < 25:
                     continue
                 lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
-                dom_comments = [ln[:220] for ln in lines[-5:] if _is_valid_comment_line(ln)][:3]
                 dom_posts.append({
                     "url": target_url,
                     "type": "reel" if "reel" in txt.lower() else "post",
                     "caption": " ".join(lines[1:6])[:500] if len(lines) > 1 else lines[0][:500],
                     "likes": None,
                     "comments_count": None,
-                    "sample_comments": dom_comments,
+                    "sample_comments": [],
                     "source": "dom_fallback",
                 })
+            fb_dom_comments = _extract_fb_dom_comments(page, brand_name=brand_name, limit=20) if platform == "Facebook" else []
 
             # 3. Capture up to 3 post/offer screenshots & run Gemini Vision
             t_vis = time.perf_counter()
@@ -2647,7 +3217,7 @@ def scrape_single_url_v5(
                 modules_executed.append("instagram_scraper")
             if tt_url and platform != "TikTok":
                 t_tt = time.perf_counter()
-                result["tiktok"] = _scrape_tiktok_v5(page, tt_url, max_videos=max_posts)
+                result["tiktok"] = _scrape_tiktok_v5(page, tt_url, max_videos=max_posts, brand_name=brand_name)
                 timings["tiktok_s"] = round(time.perf_counter() - t_tt, 2)
                 modules_executed.append("tiktok_scraper")
 
@@ -2662,12 +3232,27 @@ def scrape_single_url_v5(
             gql_posts = interceptor.deduplicated_posts(limit=max_posts)
             result["dom_posts"] = dom_posts
             result["posts"] = gql_posts if gql_posts else dom_posts
-            # Always preserve DOM & GraphQL & IG comments regardless of which post source won
-            collected_comments: list[str] = []
+            # Always preserve structured GraphQL, FB DOM, IG, and TikTok comments
+            collected_comments: list[dict[str, Any]] = []
+            seen_c_keys: set[str] = set()
+            all_raw_comments: list[Any] = list(fb_dom_comments)
             for p_item in (gql_posts or []) + (dom_posts or []) + ((result.get("instagram") or {}).get("posts") or []):
-                for c in p_item.get("sample_comments") or []:
-                    if _is_valid_comment_line(c) and c not in collected_comments:
-                        collected_comments.append(c)
+                all_raw_comments.extend(p_item.get("sample_comments") or [])
+            all_raw_comments.extend((result.get("tiktok") or {}).get("comments") or [])
+            for c in all_raw_comments:
+                norm_c = _normalize_comment_entry(c, brand_name=brand_name)
+                if not norm_c:
+                    continue
+                ck = norm_c["text"].lower()
+                if ck in seen_c_keys:
+                    for ex in collected_comments:
+                        if ex["text"].lower() == ck and not ex.get("author") and norm_c.get("author"):
+                            ex["author"] = norm_c["author"]
+                            ex["is_brand_reply"] = ex.get("is_brand_reply") or norm_c.get("is_brand_reply")
+                            break
+                    continue
+                seen_c_keys.add(ck)
+                collected_comments.append(norm_c)
             result["raw_comments_collected"] = collected_comments[:25]
         except Exception as exc:
             result["error"] = str(exc)
@@ -2715,6 +3300,13 @@ def scrape_single_url_v5(
             if _is_valid_reel_url(v_tt.get("url")):
                 candidate_reels.append(dict(v_tt, platform="TikTok"))
         candidate_reels.sort(key=lambda x: x.get("views") or 0, reverse=True)
+        # Guarantee up to 1 top TikTok video slot among top analyzed reels when TikTok videos exist
+        tt_cands = [c for c in candidate_reels if c.get("platform") == "TikTok"]
+        non_tt_cands = [c for c in candidate_reels if c.get("platform") != "TikTok"]
+        if tt_cands:
+            prioritized = non_tt_cands[:2] + tt_cands[:1] + non_tt_cands[2:] + tt_cands[1:]
+        else:
+            prioritized = candidate_reels
         total_foll = sum(
             v for v in (
                 result.get("followers_count") or 0,
@@ -2723,10 +3315,10 @@ def scrape_single_url_v5(
             ) if isinstance(v, (int, float)) and v > 0
         ) or result.get("followers_count")
         analyzed_reels, video_tokens = analyze_top_reels(
-            candidate_reels[:8],
+            prioritized[:8],
             brand_name=brand_name,
             followers_count=total_foll,
-            max_analyze=2,
+            max_analyze=3,
         )
         result["analyzed_top_reels"] = analyzed_reels
         result["video_token_usage"] = video_tokens
@@ -2741,6 +3333,7 @@ def scrape_single_url_v5(
     vis_tok = (result.get("vision") or {}).get("token_usage")
     if isinstance(vis_tok, dict) and vis_tok:
         token_entries.append(vis_tok)
+    token_entries.extend((result.get("meta_ads") or {}).get("token_usage_entries") or [])
     token_entries.extend(result.get("video_token_usage") or [])
     result["token_usage_entries"] = token_entries
 
@@ -2754,6 +3347,17 @@ def scrape_single_url_v5(
     result["three_layers"] = build_3layer_payload(result)
     if ((result["three_layers"].get("marketing_engine") or {}).get("offers_log")):
         modules_executed.append("offer_tracker")
+
+    try:
+        from ops_validator import evaluate_scrape_run
+
+        pre_card = evaluate_scrape_run(result)
+        result["ops_summary"] = {
+            "completeness_pct": pre_card.get("completeness_pct"),
+            "verdict": pre_card.get("verdict"),
+        }
+    except Exception:
+        result["ops_summary"] = {}
 
     if save_db and not result.get("rate_limit_triggered"):
         result["supabase_sync"] = persist_v5_to_supabase(

@@ -377,18 +377,18 @@ def _call_gemini_video_analysis(
     reel: dict[str, Any],
     evidence: dict[str, Any],
     view_to_follower_pct: float | None,
-) -> dict[str, Any] | None:
-    """Analyze extracted key frames + transcript/caption via Gemini under the 100% Evidence Rule."""
-    _load_dotenv_if_present()
-    api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-    if not api_key:
-        return None
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """Analyze extracted key frames + transcript/caption via shared resilient Gemini client."""
+    from gemini_client import call_gemini_json, compress_image_to_jpeg, load_gemini_api_key
+
+    if not load_gemini_api_key():
+        return None, {"stage": "video_analyzer", "url": reel.get("url"), "http_status": None, "error": "missing_api_key", "attempts": []}
 
     frames: list[bytes] = evidence.get("frames_jpeg") or []
     transcript = (evidence.get("transcript") or "").strip()
     caption = (reel.get("caption") or evidence.get("description") or reel.get("label") or "").strip()
     if not frames and not transcript and not caption:
-        return None
+        return None, None
 
     views = reel.get("views") or evidence.get("views")
     parts: list[dict[str, Any]] = [
@@ -409,44 +409,31 @@ def _call_gemini_video_analysis(
         }
     ]
     for idx, jpg in enumerate(frames[:3], start=1):
+        compact_jpg = compress_image_to_jpeg(jpg, max_dim=768, quality=78) or jpg
         parts.append({"text": f"Key Frame {idx}:"})
         parts.append({
             "inline_data": {
                 "mime_type": "image/jpeg",
-                "data": base64.b64encode(jpg).decode("ascii"),
+                "data": base64.b64encode(compact_jpg).decode("ascii"),
             }
         })
 
-    for model_name in ("gemini-2.5-flash-lite", "gemini-flash-latest"):
-        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-        try:
-            resp = requests.post(
-                endpoint,
-                headers={"x-goog-api-key": api_key},
-                json={
-                    "contents": [{"parts": parts}],
-                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
-                },
-                timeout=(10, 25),
-            )
-            if resp.status_code in (404, 429, 503):
-                continue
-            resp.raise_for_status()
-            data = resp.json()
-            parsed = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
-            usage = data.get("usageMetadata") or {}
-            parsed["token_usage"] = {
-                "model": model_name,
-                "prompt_tokens": usage.get("promptTokenCount", 0),
-                "output_tokens": usage.get("candidatesTokenCount", 0),
-                "total_tokens": usage.get("totalTokenCount", 0),
-            }
-            return parsed
-        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
-            break
-        except Exception:
-            continue
-    return None
+    res = call_gemini_json(parts, timeout=(10, 45), max_retries_per_model=2, min_interval_s=1.5)
+    diag = {
+        "stage": "video_analyzer",
+        "url": reel.get("url"),
+        "ok": bool(res.get("ok")),
+        "model": res.get("model"),
+        "http_status": res.get("http_status"),
+        "error": res.get("error"),
+        "attempts": res.get("attempts") or [],
+    }
+    if res.get("ok") and isinstance(res.get("parsed"), dict):
+        parsed = dict(res["parsed"])
+        if res.get("token_usage"):
+            parsed["token_usage"] = res["token_usage"]
+        return parsed, diag
+    return None, diag
 
 
 def build_evidence_based_why_it_worked(
@@ -532,11 +519,14 @@ def analyze_reel_content(
         ) if p
     ).strip()
 
-    gemini_out = (
-        _call_gemini_video_analysis(brand_name, enriched, evidence, v_pct)
-        if enable_gemini
-        else None
-    )
+    gemini_out = None
+    gemini_diag = None
+    if enable_gemini:
+        gemini_out, gemini_diag = _call_gemini_video_analysis(brand_name, enriched, evidence, v_pct)
+    if gemini_diag:
+        enriched["gemini_diagnostic"] = gemini_diag
+        if not gemini_diag.get("ok"):
+            enriched["gemini_error"] = gemini_diag.get("error")
 
     if gemini_out:
         has_frames = bool(evidence.get("frames_jpeg"))

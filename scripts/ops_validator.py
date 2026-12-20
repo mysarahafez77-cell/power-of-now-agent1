@@ -12,10 +12,20 @@ DEFAULT_TELEMETRY_PATH = _ROOT_DIR / "data" / "ops_telemetry.json"
 
 # Public per-1M token pricing estimates (USD)
 _MODEL_RATES_PER_1M: dict[str, tuple[float, float]] = {
+    "gemini-flash-lite-latest": (0.10, 0.40),
+    "gemini-3.1-flash-lite-preview": (0.10, 0.40),
+    "gemini-3-flash-preview": (0.30, 2.50),
     "gemini-2.5-flash-lite": (0.10, 0.40),
     "gemini-flash-latest": (0.30, 2.50),
-    "gemini-3-flash-preview": (0.30, 2.50),
 }
+
+_NOISY_COMMENT_MARKERS = ("see translation", "عرض الترجمة", "@المتابعين", "@followers", "likereply")
+
+
+def _extract_comment_text(item: Any) -> str:
+    if isinstance(item, dict):
+        return str(item.get("text") or "").strip()
+    return str(item or "").strip()
 
 
 def estimate_gemini_cost_usd(token_entries: list[dict[str, Any]]) -> float:
@@ -70,17 +80,24 @@ def evaluate_scrape_run(scrape_result: dict[str, Any], command: str = "RUN AGENT
 
     ads_status = str(ads_data.get("status") or "").lower()
     ads_checked = ads_status in ("ok", "no_active_ads") or bool(ads_data.get("ads"))
+    vision_data = scrape_result.get("vision") or {}
+    vision_status_str = str(vision_data.get("vision_status") or "")
+    vision_analyzed = vision_status_str.startswith("analyzed") and bool((me.get("visual_dna") or {}).get("style"))
+    reels_analyzed = any(bool((rl or {}).get("why_it_worked")) for rl in reels_list if isinstance(rl, dict))
 
-    core_checks = {
+    core_checks: dict[str, bool] = {
         "fb_followers": bool((scrape_result.get("followers_count") or 0) > 0),
         "bio_clean": bool((bp.get("bio_cta_audit") or scrape_result.get("bio") or "").strip()),
         "posts_scraped": bool(posts_list),
         "reels_scraped": bool(reels_list),
         "comments": bool(comments),
         "brand_colors": bool(colors),
+        "vision_analyzed": vision_analyzed,
         "meta_ads_checked": ads_checked,
         "google_maps": bool(gmaps_data.get("rating") is not None or gmaps_data.get("address")),
     }
+    if reels_list:
+        core_checks["reels_analyzed"] = reels_analyzed
 
     diagnoses: dict[str, str] = {}
     if scrape_result.get("rate_limit_triggered"):
@@ -94,8 +111,20 @@ def evaluate_scrape_run(scrape_result: dict[str, Any], command: str = "RUN AGENT
                     diagnoses[k] = "Session Expired / Needs REFRESH LOGIN"
                 elif k == "reels_scraped":
                     diagnoses["reels"] = "No Reels Found / Scrape Gap"
+                elif k in ("vision_analyzed", "reels_analyzed"):
+                    diagnoses[k] = "Gemini Analysis Missing / Failed"
                 else:
                     diagnoses[k] = "Scrape Error"
+
+    # Comment cleanliness check (warn if UI chrome leaked)
+    if comments:
+        noisy_cnt = 0
+        for c in comments:
+            txt = _extract_comment_text(c).lower()
+            if any(m in txt for m in _NOISY_COMMENT_MARKERS):
+                noisy_cnt += 1
+        if (noisy_cnt / len(comments)) > 0.20:
+            diagnoses["comments_quality"] = f"Noisy UI Chrome Detected ({noisy_cnt}/{len(comments)})"
 
     # Optional cross-platform checks (count in completeness only when account discovered or scraped)
     ig_ok = bool((ig_data.get("followers_count") or 0) > 0)
@@ -113,7 +142,7 @@ def evaluate_scrape_run(scrape_result: dict[str, Any], command: str = "RUN AGENT
     completeness_pct = round((filled_count / applicable_total) * 100) if applicable_total else 0
 
     token_entries = list(scrape_result.get("token_usage_entries") or [])
-    vis_tok = (scrape_result.get("vision") or {}).get("token_usage")
+    vis_tok = vision_data.get("token_usage")
     if isinstance(vis_tok, dict) and vis_tok and vis_tok not in token_entries:
         token_entries.append(vis_tok)
 
@@ -122,10 +151,29 @@ def evaluate_scrape_run(scrape_result: dict[str, Any], command: str = "RUN AGENT
     total_tokens = sum(int(t.get("total_tokens") or 0) for t in token_entries if isinstance(t, dict)) or (prompt_tokens + output_tokens)
     est_cost_usd = estimate_gemini_cost_usd(token_entries)
 
+    gemini_diagnostics: list[dict[str, Any]] = []
+    if vision_data.get("gemini_attempts") or not vision_analyzed:
+        gemini_diagnostics.append({
+            "stage": "vision",
+            "ok": vision_analyzed,
+            "status": vision_status_str or None,
+            "http_status": vision_data.get("http_status"),
+            "attempts": (vision_data.get("gemini_attempts") or [])[:4],
+        })
+    for ad_diag in ads_data.get("gemini_diagnostics") or []:
+        gemini_diagnostics.append(ad_diag)
+    for rl in scrape_result.get("analyzed_top_reels") or []:
+        if isinstance(rl, dict) and rl.get("gemini_diagnostic"):
+            gemini_diagnostics.append(rl["gemini_diagnostic"])
+
+    analysis_missing = (total_tokens == 0) or (not vision_analyzed) or (bool(reels_list) and not reels_analyzed)
+    if analysis_missing and "gemini_analysis" not in diagnoses:
+        diagnoses["gemini_analysis"] = "Gemini Analysis Missing / Zero Tokens" if total_tokens == 0 else "Partial Gemini Analysis Missing"
+
     has_login_wall = any("REFRESH LOGIN" in v for v in diagnoses.values())
     if scrape_result.get("rate_limit_triggered") or completeness_pct < 40 or (scrape_result.get("error") and filled_count == 0):
         verdict = "FAIL"
-    elif completeness_pct >= 75 and not has_login_wall:
+    elif completeness_pct >= 75 and not has_login_wall and not analysis_missing:
         verdict = "PASS"
     else:
         verdict = "PARTIAL"
@@ -150,6 +198,7 @@ def evaluate_scrape_run(scrape_result: dict[str, Any], command: str = "RUN AGENT
             "est_cost_usd": est_cost_usd,
             "calls": len(token_entries),
         },
+        "gemini_diagnostics": gemini_diagnostics,
         "completeness_pct": completeness_pct,
         "filled_fields": filled_count,
         "applicable_fields": applicable_total,

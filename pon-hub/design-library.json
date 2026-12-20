@@ -1,0 +1,632 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-20",
+  "anti_repetition_rule": "يُمنع تكرار نفس الـ Preset أو Palette لمشروعين متتاليين إلا بطلب صريح من المالك؛ سجّل كل استخدام جديد في used_in وlast_used_at.",
+  "presets": [
+    {
+      "id": "preset-soft-neo-brutal",
+      "name": "Soft Agency Neo-Brutalism",
+      "name_ar": "نيو-بروتاليسم هادئ للوكالات",
+      "types": [
+        "dashboard",
+        "website"
+      ],
+      "sectors": [
+        "وكالة",
+        "تحليلات"
+      ],
+      "summary_ar": "خلفية كريمية هادئة وكروت بيضاء بحدود داكنة واضحة وظلال صلبة خفيفة — تباين عالٍ بدون إجهاد للعين.",
+      "tokens": {
+        "radius_card": "14px",
+        "radius_btn": "8px",
+        "border": "2px solid #111111",
+        "shadow": "4px 4px 0 #111111"
+      },
+      "font_bundle_id": "fb-cairo-mono",
+      "default_palette_id": "pal-soft-cream-mint",
+      "used_in": [
+        "power-of-now-dashboard",
+        "pon-hub",
+        "pon-academy"
+      ],
+      "last_used_at": "2026-12-20"
+    },
+    {
+      "id": "preset-editorial-minimal",
+      "name": "Clean Editorial Minimal",
+      "name_ar": "تحريري نظيف وهادئ",
+      "types": [
+        "website",
+        "dashboard"
+      ],
+      "sectors": [
+        "أزياء",
+        "استشارات",
+        "وكالة"
+      ],
+      "summary_ar": "مساحات بيضاء واسعة وخطوط أنيقة وحدود رفيعة جداً — مثالي للعلامات الفكرية والملابس الراقية.",
+      "tokens": {
+        "radius_card": "6px",
+        "radius_btn": "4px",
+        "border": "1px solid rgba(17,17,17,0.14)",
+        "shadow": "0 1px 3px rgba(0,0,0,0.05)"
+      },
+      "font_bundle_id": "fb-almarai-playfair",
+      "default_palette_id": "pal-editorial-ivory",
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "preset-saas-bento",
+      "name": "Modern SaaS Bento",
+      "name_ar": "شبكة بينتو حديثة للـ SaaS",
+      "types": [
+        "dashboard",
+        "website"
+      ],
+      "sectors": [
+        "SaaS وتقنية",
+        "تحليلات"
+      ],
+      "summary_ar": "صناديق معيارية بزوايا دائرية ناعمة وظلال خفيفة منتشرة — ممتاز لعرض مؤشرات المنتجات الرقمية.",
+      "tokens": {
+        "radius_card": "18px",
+        "radius_btn": "12px",
+        "border": "1px solid #CBD5E1",
+        "shadow": "0 8px 24px rgba(15,23,42,0.07)"
+      },
+      "font_bundle_id": "fb-ibm-inter",
+      "default_palette_id": "pal-fog-teal-coral",
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "preset-warm-hospitality",
+      "name": "Warm Organic Hospitality",
+      "name_ar": "ضيافة عضوية دافئة",
+      "types": [
+        "website"
+      ],
+      "sectors": [
+        "مطاعم وكافيهات",
+        "ضيافة"
+      ],
+      "summary_ar": "درجات دافئة وحواف ناعمة تمنح إحساس الترحيب وجودة الضيافة للمطاعم والكافيهات والمنتجعات.",
+      "tokens": {
+        "radius_card": "20px",
+        "radius_btn": "999px",
+        "border": "1px solid rgba(62,39,35,0.18)",
+        "shadow": "0 10px 28px rgba(61,40,26,0.09)"
+      },
+      "font_bundle_id": "fb-tajawal-jakarta",
+      "default_palette_id": "pal-espresso-cream",
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "preset-bold-retail",
+      "name": "Bold Promo Retail",
+      "name_ar": "تجزئة جريء للعروض",
+      "types": [
+        "website"
+      ],
+      "sectors": [
+        "تجزئة وعروض",
+        "أزياء"
+      ],
+      "summary_ar": "طاقة بصرية واضحة لصفحات العروض والخصومات مع إبراز الأسعار والأزرار التحويلية (CTAs).",
+      "tokens": {
+        "radius_card": "12px",
+        "radius_btn": "8px",
+        "border": "2px solid #18181B",
+        "shadow": "0 6px 0 #18181B"
+      },
+      "font_bundle_id": "fb-readex-space",
+      "default_palette_id": "pal-retail-amber",
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "preset-luxury-dark",
+      "name": "Luxury Dark High-Contrast",
+      "name_ar": "داكن فاخر عالي التباين",
+      "types": [
+        "website",
+        "dashboard"
+      ],
+      "sectors": [
+        "عقارات وفخامة",
+        "أزياء"
+      ],
+      "summary_ar": "خلفية داكنة فخمة مع لمسات ذهبية/نحاسية محسوبة التباين للعقارات والمنتجات عالية القيمة.",
+      "tokens": {
+        "radius_card": "10px",
+        "radius_btn": "6px",
+        "border": "1px solid rgba(212,175,55,0.35)",
+        "shadow": "0 14px 32px rgba(0,0,0,0.45)"
+      },
+      "font_bundle_id": "fb-almarai-playfair",
+      "default_palette_id": "pal-noir-gold",
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "preset-clinical-trust",
+      "name": "Clinical Trust",
+      "name_ar": "ثقة طبية ومهنية",
+      "types": [
+        "website",
+        "dashboard"
+      ],
+      "sectors": [
+        "عيادات وصحة",
+        "خدمات مهنية"
+      ],
+      "summary_ar": "هيكلة مرتبة وألوان هادئة تعزّز الأمان والمصداقية للعيادات والمكاتب الاستشارية.",
+      "tokens": {
+        "radius_card": "12px",
+        "radius_btn": "8px",
+        "border": "1px solid #CBD5E1",
+        "shadow": "0 4px 14px rgba(15,23,42,0.06)"
+      },
+      "font_bundle_id": "fb-kufi-dm",
+      "default_palette_id": "pal-clinical-sky",
+      "used_in": [],
+      "last_used_at": null
+    }
+  ],
+  "palettes": [
+    {
+      "id": "pal-fog-teal-coral",
+      "name": "Fog Grey + Ocean Teal + Coral",
+      "mode": "Light",
+      "is_reference": true,
+      "sectors": [
+        "SaaS وتقنية",
+        "تحليلات"
+      ],
+      "colors": {
+        "primary_60": "#F3F5F7",
+        "surface": "#FFFFFF",
+        "secondary_30": "#0F5C6E",
+        "accent_10": "#FF6A4D",
+        "text_on_60": "#0F172A",
+        "cta_text": "#111111"
+      },
+      "wcag": {
+        "text_on_60_ratio": 16.34,
+        "text_on_surface_ratio": 17.85,
+        "cta_text_on_10_ratio": 6.67,
+        "min_ratio": 6.67,
+        "grade": "AA"
+      },
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "pal-cream-plum-green",
+      "name": "Butter Cream + Plum + Spring Green",
+      "mode": "Warm",
+      "is_reference": true,
+      "sectors": [
+        "مطاعم وكافيهات",
+        "تجزئة وعروض"
+      ],
+      "colors": {
+        "primary_60": "#FDF8E7",
+        "surface": "#FFFFFF",
+        "secondary_30": "#4A1D4B",
+        "accent_10": "#22C55E",
+        "text_on_60": "#231024",
+        "cta_text": "#052E16"
+      },
+      "wcag": {
+        "text_on_60_ratio": 16.87,
+        "text_on_surface_ratio": 17.93,
+        "cta_text_on_10_ratio": 6.54,
+        "min_ratio": 6.54,
+        "grade": "AA"
+      },
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "pal-navy-mint-pink",
+      "name": "Ink Navy + Mint + Hot Pink",
+      "mode": "Dark",
+      "is_reference": true,
+      "sectors": [
+        "SaaS وتقنية",
+        "وكالة"
+      ],
+      "colors": {
+        "primary_60": "#0B132B",
+        "surface": "#141E3C",
+        "secondary_30": "#34D399",
+        "accent_10": "#FF3D8B",
+        "text_on_60": "#F8FAFC",
+        "cta_text": "#111111"
+      },
+      "wcag": {
+        "text_on_60_ratio": 17.57,
+        "text_on_surface_ratio": 15.67,
+        "cta_text_on_10_ratio": 5.66,
+        "min_ratio": 5.66,
+        "grade": "AA"
+      },
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "pal-soft-cream-mint",
+      "name": "Soft Agency Cream + Ink + Mint",
+      "mode": "Warm",
+      "is_reference": false,
+      "sectors": [
+        "وكالة",
+        "تحليلات"
+      ],
+      "colors": {
+        "primary_60": "#FAF7F2",
+        "surface": "#FFFFFF",
+        "secondary_30": "#111111",
+        "accent_10": "#34D399",
+        "text_on_60": "#111111",
+        "cta_text": "#064E3B"
+      },
+      "wcag": {
+        "text_on_60_ratio": 17.67,
+        "text_on_surface_ratio": 18.88,
+        "cta_text_on_10_ratio": 5.06,
+        "min_ratio": 5.06,
+        "grade": "AA"
+      },
+      "used_in": [
+        "power-of-now-dashboard",
+        "pon-hub",
+        "pon-academy"
+      ],
+      "last_used_at": "2026-12-20"
+    },
+    {
+      "id": "pal-editorial-ivory",
+      "name": "Editorial Ivory + Charcoal + Terracotta",
+      "mode": "Warm",
+      "is_reference": false,
+      "sectors": [
+        "أزياء",
+        "استشارات",
+        "وكالة"
+      ],
+      "colors": {
+        "primary_60": "#FAF8F5",
+        "surface": "#FFFFFF",
+        "secondary_30": "#262626",
+        "accent_10": "#C2410C",
+        "text_on_60": "#171717",
+        "cta_text": "#FFFFFF"
+      },
+      "wcag": {
+        "text_on_60_ratio": 16.91,
+        "text_on_surface_ratio": 17.93,
+        "cta_text_on_10_ratio": 5.18,
+        "min_ratio": 5.18,
+        "grade": "AA"
+      },
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "pal-espresso-cream",
+      "name": "Oat Milk + Espresso + Warm Honey",
+      "mode": "Warm",
+      "is_reference": false,
+      "sectors": [
+        "مطاعم وكافيهات",
+        "ضيافة"
+      ],
+      "colors": {
+        "primary_60": "#FBF5EC",
+        "surface": "#FFFDF9",
+        "secondary_30": "#3E2723",
+        "accent_10": "#D97706",
+        "text_on_60": "#261613",
+        "cta_text": "#111111"
+      },
+      "wcag": {
+        "text_on_60_ratio": 16.06,
+        "text_on_surface_ratio": 17.13,
+        "cta_text_on_10_ratio": 5.93,
+        "min_ratio": 5.93,
+        "grade": "AA"
+      },
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "pal-clinical-sky",
+      "name": "Pure Ice + Deep Clinical Blue + Teal",
+      "mode": "Light",
+      "is_reference": false,
+      "sectors": [
+        "عيادات وصحة",
+        "خدمات مهنية"
+      ],
+      "colors": {
+        "primary_60": "#F5F9FC",
+        "surface": "#FFFFFF",
+        "secondary_30": "#0B4F6C",
+        "accent_10": "#0F766E",
+        "text_on_60": "#0F172A",
+        "cta_text": "#FFFFFF"
+      },
+      "wcag": {
+        "text_on_60_ratio": 16.87,
+        "text_on_surface_ratio": 17.85,
+        "cta_text_on_10_ratio": 5.47,
+        "min_ratio": 5.47,
+        "grade": "AA"
+      },
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "pal-saas-indigo",
+      "name": "Cloud White + Slate Navy + Electric Indigo",
+      "mode": "Light",
+      "is_reference": false,
+      "sectors": [
+        "SaaS وتقنية",
+        "تحليلات"
+      ],
+      "colors": {
+        "primary_60": "#F8FAFC",
+        "surface": "#FFFFFF",
+        "secondary_30": "#1E293B",
+        "accent_10": "#4F46E5",
+        "text_on_60": "#0F172A",
+        "cta_text": "#FFFFFF"
+      },
+      "wcag": {
+        "text_on_60_ratio": 17.06,
+        "text_on_surface_ratio": 17.85,
+        "cta_text_on_10_ratio": 6.29,
+        "min_ratio": 6.29,
+        "grade": "AA"
+      },
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "pal-retail-amber",
+      "name": "Crisp Chalk + Jet Black + Signal Amber",
+      "mode": "Light",
+      "is_reference": false,
+      "sectors": [
+        "تجزئة وعروض",
+        "أزياء"
+      ],
+      "colors": {
+        "primary_60": "#FAFAFA",
+        "surface": "#FFFFFF",
+        "secondary_30": "#18181B",
+        "accent_10": "#F59E0B",
+        "text_on_60": "#111111",
+        "cta_text": "#111111"
+      },
+      "wcag": {
+        "text_on_60_ratio": 18.09,
+        "text_on_surface_ratio": 18.88,
+        "cta_text_on_10_ratio": 8.79,
+        "min_ratio": 8.79,
+        "grade": "AAA"
+      },
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "pal-wellness-sage",
+      "name": "Linen Sand + Forest Pine + Sage Leaf",
+      "mode": "Warm",
+      "is_reference": false,
+      "sectors": [
+        "عيادات وصحة",
+        "ضيافة"
+      ],
+      "colors": {
+        "primary_60": "#F4F6F0",
+        "surface": "#FFFFFF",
+        "secondary_30": "#1E3A2F",
+        "accent_10": "#4D7C0F",
+        "text_on_60": "#142820",
+        "cta_text": "#FFFFFF"
+      },
+      "wcag": {
+        "text_on_60_ratio": 14.24,
+        "text_on_surface_ratio": 15.51,
+        "cta_text_on_10_ratio": 4.99,
+        "min_ratio": 4.99,
+        "grade": "AA"
+      },
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "pal-noir-gold",
+      "name": "Obsidian + Smoked Graphite + Champagne Gold",
+      "mode": "Dark",
+      "is_reference": false,
+      "sectors": [
+        "عقارات وفخامة",
+        "أزياء"
+      ],
+      "colors": {
+        "primary_60": "#0D0D10",
+        "surface": "#17171D",
+        "secondary_30": "#D4AF37",
+        "accent_10": "#F5D061",
+        "text_on_60": "#F8FAFC",
+        "cta_text": "#111111"
+      },
+      "wcag": {
+        "text_on_60_ratio": 18.55,
+        "text_on_surface_ratio": 17.06,
+        "cta_text_on_10_ratio": 12.66,
+        "min_ratio": 12.66,
+        "grade": "AAA"
+      },
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "pal-realestate-brass",
+      "name": "Charcoal Slate + Stone + Burnished Copper",
+      "mode": "Dark",
+      "is_reference": false,
+      "sectors": [
+        "عقارات وفخامة",
+        "استشارات"
+      ],
+      "colors": {
+        "primary_60": "#111827",
+        "surface": "#1F2937",
+        "secondary_30": "#CBD5E1",
+        "accent_10": "#F97316",
+        "text_on_60": "#F9FAFB",
+        "cta_text": "#111111"
+      },
+      "wcag": {
+        "text_on_60_ratio": 16.98,
+        "text_on_surface_ratio": 14.05,
+        "cta_text_on_10_ratio": 6.74,
+        "min_ratio": 6.74,
+        "grade": "AA"
+      },
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "pal-midnight-cyan",
+      "name": "Midnight Carbon + Steel + Electric Cyan",
+      "mode": "Dark",
+      "is_reference": false,
+      "sectors": [
+        "SaaS وتقنية",
+        "تحليلات"
+      ],
+      "colors": {
+        "primary_60": "#090D16",
+        "surface": "#111827",
+        "secondary_30": "#94A3B8",
+        "accent_10": "#22D3EE",
+        "text_on_60": "#F1F5F9",
+        "cta_text": "#082F49"
+      },
+      "wcag": {
+        "text_on_60_ratio": 17.74,
+        "text_on_surface_ratio": 16.19,
+        "cta_text_on_10_ratio": 7.68,
+        "min_ratio": 7.68,
+        "grade": "AAA"
+      },
+      "used_in": [],
+      "last_used_at": null
+    }
+  ],
+  "font_bundles": [
+    {
+      "id": "fb-cairo-mono",
+      "name": "Cairo + IBM Plex Mono",
+      "arabic_font": "Cairo",
+      "latin_font": "IBM Plex Mono",
+      "best_for": [
+        "داشبوردات تحليلية",
+        "Neo-Brutalism",
+        "وكالة"
+      ],
+      "css_family": "\"Cairo\", system-ui, sans-serif",
+      "google_fonts_url": "https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap",
+      "used_in": [
+        "power-of-now-dashboard",
+        "pon-hub",
+        "pon-academy"
+      ],
+      "last_used_at": "2026-12-20"
+    },
+    {
+      "id": "fb-tajawal-jakarta",
+      "name": "Tajawal + Plus Jakarta Sans",
+      "arabic_font": "Tajawal",
+      "latin_font": "Plus Jakarta Sans",
+      "best_for": [
+        "مطاعم وكافيهات",
+        "ضيافة",
+        "صفحات هبوط دافئة"
+      ],
+      "css_family": "\"Tajawal\", \"Plus Jakarta Sans\", system-ui, sans-serif",
+      "google_fonts_url": "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap",
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "fb-ibm-inter",
+      "name": "IBM Plex Sans Arabic + Inter",
+      "arabic_font": "IBM Plex Sans Arabic",
+      "latin_font": "Inter",
+      "best_for": [
+        "SaaS وتقنية",
+        "داشبوردات B2B",
+        "تحليلات"
+      ],
+      "css_family": "\"IBM Plex Sans Arabic\", \"Inter\", system-ui, sans-serif",
+      "google_fonts_url": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;600;700;800&display=swap",
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "fb-readex-space",
+      "name": "Readex Pro + Space Grotesk",
+      "arabic_font": "Readex Pro",
+      "latin_font": "Space Grotesk",
+      "best_for": [
+        "تجزئة وعروض",
+        "أزياء شبابية",
+        "حملات إطلاق"
+      ],
+      "css_family": "\"Readex Pro\", \"Space Grotesk\", system-ui, sans-serif",
+      "google_fonts_url": "https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap",
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "fb-almarai-playfair",
+      "name": "Almarai + Playfair Display",
+      "arabic_font": "Almarai",
+      "latin_font": "Playfair Display",
+      "best_for": [
+        "أزياء",
+        "عقارات وفخامة",
+        "استشارات"
+      ],
+      "css_family": "\"Almarai\", \"Playfair Display\", serif",
+      "google_fonts_url": "https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Playfair+Display:wght@500;700&display=swap",
+      "used_in": [],
+      "last_used_at": null
+    },
+    {
+      "id": "fb-kufi-dm",
+      "name": "Noto Kufi Arabic + DM Sans",
+      "arabic_font": "Noto Kufi Arabic",
+      "latin_font": "DM Sans",
+      "best_for": [
+        "عيادات وصحة",
+        "خدمات مهنية",
+        "مؤسسات"
+      ],
+      "css_family": "\"Noto Kufi Arabic\", \"DM Sans\", system-ui, sans-serif",
+      "google_fonts_url": "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Noto+Kufi+Arabic:wght@400;600;700;800&display=swap",
+      "used_in": [],
+      "last_used_at": null
+    }
+  ]
+}

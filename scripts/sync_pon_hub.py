@@ -616,6 +616,18 @@ def load_agent_eval_log() -> dict[str, Any]:
     }
 
 
+def load_design_library() -> dict[str, Any]:
+    lib_path = _PON_HUB_DIR / "design-library.json"
+    if lib_path.exists():
+        try:
+            loaded = json.loads(_read_text(lib_path))
+            if isinstance(loaded, dict):
+                return loaded
+        except Exception:
+            pass
+    return {"schema_version": "1.0", "presets": [], "palettes": [], "font_bundles": []}
+
+
 def collect_docs_bundle() -> list[dict[str, str]]:
     doc_paths = [
         (_ROOT_DIR / "AGENTS.md", "غرفة التحكم والأوامر (AGENTS.md)"),
@@ -652,6 +664,7 @@ def build_hub_payload() -> dict[str, Any]:
     ops = load_ops_telemetry()
     batch_missions = load_batch_missions()
     agent_eval = load_agent_eval_log()
+    design_library = load_design_library()
     docs_bundle = collect_docs_bundle()
 
     return {
@@ -710,6 +723,7 @@ def build_hub_payload() -> dict[str, Any]:
         "ops_telemetry": ops,
         "batch_missions": batch_missions,
         "agent_eval": agent_eval,
+        "design_library": design_library,
         "technical_inventory": tech,
         "docs_bundle": docs_bundle,
     }
@@ -734,6 +748,8 @@ def sync_pon_hub(out_js: Path | None = None) -> dict[str, Any]:
         "ops_runs": payload["ops_telemetry"]["summary"]["total_runs"],
         "missions_count": payload["batch_missions"]["summary"]["total_missions"],
         "eval_agents": payload["agent_eval"]["summary"]["agents_count"],
+        "design_presets": len(payload["design_library"].get("presets") or []),
+        "design_palettes": len(payload["design_library"].get("palettes") or []),
         "output_file": str(target),
     }
 

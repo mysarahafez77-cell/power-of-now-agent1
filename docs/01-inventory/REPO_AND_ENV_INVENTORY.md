@@ -37,7 +37,7 @@
 | `.agent/skills/` | مهارات الأجنحة الـ 3 (18 مهارة شاملة قواعد المشروع الموحّدة) | ✅ نشط |
 | `.agent/workflows/run-agent-1.md` | تدفق تشغيل `RUN AGENT 1` | ✅ نشط |
 | `docs/` | شجرة التوثيق الموحدة (`01-inventory/`, `02-architecture/`, `03-outputs-and-usage/`, التقدم، القرارات، الأفكار) | ✅ نشط |
-| `pon-hub/` | لوحة المؤسس المستقلة (`pon-hub/index.html` + `hub-data.js` — 5 تبويبات + `Batch Missions Log` بدون أي روابط لأنظمة أخرى) | ✅ نشط |
+| `pon-hub/` | لوحة المؤسس المستقلة (`pon-hub/index.html` + `hub-data.js` + `design-library.json` — 6 تبويبات تشمل `Batch Missions Log` والتقييم المزدوج ومكتبة التصاميم والألوان بدون أي روابط لأنظمة أخرى) | ✅ نشط |
 | `pon-academy/` | أكاديمية المنظومة المستقلة تماماً (`index.html`, `academy.css`, `academy.js`, `academy-data.js` — صفر روابط متبادلة وصفر `../`) | ✅ نشط |
 
 ---

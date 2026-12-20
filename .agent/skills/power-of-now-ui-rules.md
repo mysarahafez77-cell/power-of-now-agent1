@@ -11,7 +11,7 @@ These project-level rules govern **Wing 2** (`frontend-design` + `web-design-gui
 - **Three Fully Isolated Apps (Zero Cross-Coupling):**
   - `dashboard/` — Agent 1 Market Intelligence Dashboard (pure single-file HTML/CSS/JS).
   - `pon-hub/` — Founder's Master Project Hub (pure single-file HTML/CSS/JS + `hub-data.js`).
-  - `pon-academy/` — Interactive Core Academy (standalone folder with separate HTML, CSS, and JS files reading dynamically from `../pon-hub/hub-data.js`).
+  - `pon-academy/` — Interactive Core Academy (standalone folder with separate HTML, CSS, and JS files reading dynamically from its own local `./academy-data.js` with zero cross-coupling).
 - **Lightweight Stack Constraint:** Pure HTML/CSS/JS only (zero React, Next.js, Tailwind, Vite, or build steps).
 - **Full Arabic RTL:** Always use `dir="rtl"`, `lang="ar"`, logical CSS properties (`inset-inline-*`, `margin-inline-*`, `padding-inline-*`), and crisp Arabic/Latin font pairing (`Cairo` + `IBM Plex Mono`).
 
@@ -62,3 +62,8 @@ These project-level rules govern **Wing 2** (`frontend-design` + `web-design-gui
 ## 4. 100% Data Volume Resilience & Arabic Clarity
 - Handle missing/empty fields with clean explicit Arabic empty states (never raw English tokens like `unknown` or vanishing cards).
 - Wrap large arrays/long Arabic text in bounded internal scroll containers or expand-more toggles, and enforce `min-width: 0` + `overflow-wrap: anywhere` on flex/grid children.
+
+## 5. Design & Palette Library & Anti-Repetition Rule (`T28`)
+- **Central Catalog:** `pon-hub/design-library.json` holds the curated agency library (`7` Design Presets, `13` WCAG-verified `60-30-10` Palettes across `Light`/`Warm`/`Dark`, and `6` Arabic RTL + EN Font Bundles), browsable inside `pon-hub/` Tab 6.
+- **Anti-Repetition Mandate:** Before designing any new client dashboard, website, or landing page, inspect `used_in` and `last_used_at` inside `pon-hub/design-library.json`. **NEVER repeat the same Preset or Palette across two consecutive projects** unless the owner explicitly requests it.
+- **Usage Tracking:** After shipping any new project, record its name in `used_in` and update `last_used_at` inside `pon-hub/design-library.json` so future runs rotate styles cleanly.

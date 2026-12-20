@@ -382,6 +382,35 @@
       overflow-wrap: anywhere;
     }
 
+    .swatch-bar {
+      display: flex;
+      height: 26px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .mini-preview {
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 98px;
+    }
+    .mini-preview-card {
+      padding: 9px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .mini-preview-cta {
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      border: none;
+    }
     .empty-state {
       background: var(--bg-surface-2);
       border: 2px dashed var(--border-subtle);
@@ -441,6 +470,7 @@
       <button class="tab-pill" data-tab="progress" type="button">3. التقدم والأفكار المستقبلية</button>
       <button class="tab-pill" data-tab="decisions" type="button">4. القرارات والمشاكل وحلولها</button>
       <button class="tab-pill" data-tab="ops" type="button">5. غرفة الأوامر ورادار التشغيل</button>
+      <button class="tab-pill" data-tab="design" type="button">6. 🎨 مكتبة التصاميم والألوان</button>
     </nav>
 
     <!-- TAB 1: Overview & Vision -->
@@ -457,6 +487,9 @@
 
     <!-- TAB 5: Commands, Ops Radar & Docs -->
     <section class="tab-view" id="tab-ops"></section>
+
+    <!-- TAB 6: Design & Palette Library -->
+    <section class="tab-view" id="tab-design"></section>
   </div>
 
   <div class="toast-wrap" id="toast-wrap"></div>
@@ -470,7 +503,12 @@
       taskStatusFilter: "all",
       taskStageFilter: "all",
       decSearch: "",
-      selectedDocPath: ""
+      selectedDocPath: "",
+      designTypeFilter: "all",
+      designStyleFilter: "all",
+      designModeFilter: "all",
+      designSectorFilter: "all",
+      designSearch: ""
     };
 
     function esc(v) {
@@ -1161,6 +1199,251 @@
       }
     }
 
+    function renderTab6DesignLibrary() {
+      const box = document.getElementById("tab-design");
+      if (!box) return;
+      const lib = D.design_library || {};
+      const presets = lib.presets || [];
+      const palettes = lib.palettes || [];
+      const fonts = lib.font_bundles || [];
+      const palById = Object.fromEntries(palettes.map(p => [p.id, p]));
+      const fontById = Object.fromEntries(fonts.map(f => [f.id, f]));
+
+      const sectors = Array.from(new Set([
+        ...presets.flatMap(p => p.sectors || []),
+        ...palettes.flatMap(p => p.sectors || []),
+      ])).sort();
+
+      const q = state.designSearch.trim().toLowerCase();
+      const filteredPresets = presets.filter(pr => {
+        if (state.designTypeFilter !== "all" && !(pr.types || []).includes(state.designTypeFilter)) return false;
+        if (state.designStyleFilter !== "all" && pr.id !== state.designStyleFilter) return false;
+        if (state.designSectorFilter !== "all" && !(pr.sectors || []).includes(state.designSectorFilter)) return false;
+        const defPal = palById[pr.default_palette_id];
+        if (state.designModeFilter !== "all" && defPal && defPal.mode !== state.designModeFilter) return false;
+        if (q && ![pr.name, pr.name_ar, pr.summary_ar, ...(pr.sectors || [])].join(" ").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const filteredPalettes = palettes.filter(pa => {
+        if (state.designModeFilter !== "all" && pa.mode !== state.designModeFilter) return false;
+        if (state.designSectorFilter !== "all" && !(pa.sectors || []).includes(state.designSectorFilter)) return false;
+        if (state.designStyleFilter !== "all") {
+          const stObj = presets.find(x => x.id === state.designStyleFilter);
+          if (stObj && stObj.default_palette_id !== pa.id && !(pa.sectors || []).some(s => (stObj.sectors || []).includes(s))) return false;
+        }
+        if (q && ![pa.name, pa.mode, ...(pa.sectors || []), ...Object.values(pa.colors || {})].join(" ").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const paletteCss = (pa, pr) => {
+        const c = pa.colors || {};
+        const t = pr?.tokens || {};
+        return `:root {\n  --bg-60: ${c.primary_60};\n  --surface: ${c.surface};\n  --brand-30: ${c.secondary_30};\n  --accent-10: ${c.accent_10};\n  --ink: ${c.text_on_60};\n  --cta-ink: ${c.cta_text};${t.radius_card ? `\n  --radius-card: ${t.radius_card};\n  --border-card: ${t.border};\n  --shadow-card: ${t.shadow};` : ""}\n}`;
+      };
+
+      const copyText = async (txt, label) => {
+        try {
+          await navigator.clipboard.writeText(txt);
+          showToast("تم نسخ " + label);
+        } catch {
+          showToast("تم تجهيز " + label);
+        }
+      };
+
+      box.innerHTML = `
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">🎨 مكتبة التصاميم وباليتات الألوان (60-30-10 + WCAG)</h2>
+              <p class="panel-note">${formatInlineText(lib.anti_repetition_rule || "مرجع مركزي داخل pon-hub لمنع تكرار نفس القالب عبر المشاريع المتتالية.")}</p>
+            </div>
+            <div class="pill-row">
+              <span class="badge mint">${presets.length} أنماط تصميم</span>
+              <span class="badge yellow">${palettes.length} باليتات (WCAG ≥ 4.5:1)</span>
+              <span class="badge lavender">${fonts.length} حِزم خطوط</span>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <input class="search-box" id="design-search-input" type="search" placeholder="ابحث باسم النمط أو الباليت أو القطاع..." value="${esc(state.designSearch)}" />
+            <select class="select-box" id="design-type-select" aria-label="فلتر النوع">
+              <option value="all" ${state.designTypeFilter === "all" ? "selected" : ""}>كل الأنواع</option>
+              <option value="dashboard" ${state.designTypeFilter === "dashboard" ? "selected" : ""}>داشبوردات</option>
+              <option value="website" ${state.designTypeFilter === "website" ? "selected" : ""}>مواقع وصفحات هبوط</option>
+            </select>
+            <select class="select-box" id="design-style-select" aria-label="فلتر الأسلوب">
+              <option value="all" ${state.designStyleFilter === "all" ? "selected" : ""}>كل الأساليب</option>
+              ${presets.map(p => `<option value="${esc(p.id)}" ${state.designStyleFilter === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}
+            </select>
+            <select class="select-box" id="design-mode-select" aria-label="فلتر الإضاءة">
+              <option value="all" ${state.designModeFilter === "all" ? "selected" : ""}>فاتح / دافئ / غامق</option>
+              <option value="Light" ${state.designModeFilter === "Light" ? "selected" : ""}>Light (فاتح)</option>
+              <option value="Warm" ${state.designModeFilter === "Warm" ? "selected" : ""}>Warm (دافئ)</option>
+              <option value="Dark" ${state.designModeFilter === "Dark" ? "selected" : ""}>Dark (غامق)</option>
+            </select>
+            <select class="select-box" id="design-sector-select" aria-label="فلتر القطاع">
+              <option value="all" ${state.designSectorFilter === "all" ? "selected" : ""}>كل القطاعات</option>
+              ${sectors.map(s => `<option value="${esc(s)}" ${state.designSectorFilter === s ? "selected" : ""}>${esc(s)}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+
+        <div class="panel" id="design-presets-panel">
+          <div class="panel-head">
+            <h2 class="panel-title">1. أنماط التصميم (Design Presets — ${filteredPresets.length})</h2>
+            <span class="panel-note">تشمل الداشبوردات والمواقع مع معاينة حيّة مصغّرة وتتبع الاستخدام</span>
+          </div>
+          <div class="grid-auto">
+            ${filteredPresets.map((pr, idx) => {
+              const pa = palById[pr.default_palette_id] || palettes[0] || { colors: { primary_60: "#FAF7F2", surface: "#FFFFFF", secondary_30: "#111111", accent_10: "#34D399", text_on_60: "#111111", cta_text: "#111111" } };
+              const c = pa.colors;
+              const fb = fontById[pr.font_bundle_id];
+              const used = pr.used_in || [];
+              return `
+                <article class="card" data-preset-card="${esc(pr.id)}">
+                  <div class="mini-preview" style="background:${esc(c.primary_60)};color:${esc(c.text_on_60)};border:${esc(pr.tokens.border)};border-radius:${esc(pr.tokens.radius_card)};box-shadow:${esc(pr.tokens.shadow)}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800">
+                      <span>${esc(pr.name_ar)}</span>
+                      <span style="padding:1px 7px;border-radius:999px;background:${esc(c.secondary_30)};color:${esc(c.primary_60)}">${esc(pa.mode || "Light")}</span>
+                    </div>
+                    <div class="mini-preview-card" style="background:${esc(c.surface)};border:${esc(pr.tokens.border)};border-radius:${esc(pr.tokens.radius_btn)}">
+                      <div style="font-size:11px"><strong>KPI: 94%</strong><div style="opacity:0.75;font-size:10px">معاينة حيّة</div></div>
+                      <span class="mini-preview-cta" style="background:${esc(c.accent_10)};color:${esc(c.cta_text)};border-radius:${esc(pr.tokens.radius_btn)}">ابدأ الآن</span>
+                    </div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap">
+                    <strong>${esc(pr.name)}</strong>
+                    <span class="badge ${used.length ? "coral" : "mint"}">${used.length ? "استُخدم مؤخراً" : "متاح وجديد"}</span>
+                  </div>
+                  <p class="panel-note" style="color:var(--text-primary)">${esc(pr.summary_ar)}</p>
+                  <div class="pill-row">
+                    ${(pr.types || []).map(t => `<span class="badge">${t === "dashboard" ? "داشبورد" : "موقع / هبوط"}</span>`).join("")}
+                    ${(pr.sectors || []).map(s => `<span class="badge lavender">${esc(s)}</span>`).join("")}
+                  </div>
+                  <p class="panel-note mono" style="font-size:10.5px">radius: ${esc(pr.tokens.radius_card)} • خط: ${esc(fb ? fb.name : pr.font_bundle_id)}</p>
+                  <p class="panel-note" style="font-size:11px"><strong>سجل الاستخدام:</strong> ${used.length ? `${esc(used.join("، "))} (${esc(pr.last_used_at || "—")})` : "لم يُستخدم بعد"}</p>
+                  <div class="pill-row">
+                    <button class="btn mint" data-copy-preset-css="${esc(pr.id)}" type="button">📋 CSS</button>
+                    <button class="btn yellow" data-copy-preset-json="${esc(pr.id)}" type="button">📋 JSON</button>
+                    <button class="btn lavender" data-copy-preset-brief="${esc(pr.id)}" type="button">📋 وصف للأيجنت</button>
+                  </div>
+                </article>
+              `;
+            }).join("") || `<div class="empty-state">لا توجد أنماط مطابقة للفلاتر الحالية.</div>`}
+          </div>
+        </div>
+
+        <div class="panel" id="design-palettes-panel">
+          <div class="panel-head">
+            <h2 class="panel-title">2. باليتات الألوان بقاعدة 60-30-10 (${filteredPalettes.length})</h2>
+            <span class="panel-note">كل باليت مفحوصة حسابياً لتباين القراءة (WCAG 2.1 ≥ 4.5:1)</span>
+          </div>
+          <div class="grid-auto">
+            ${filteredPalettes.map(pa => {
+              const c = pa.colors || {};
+              const w = pa.wcag || {};
+              const used = pa.used_in || [];
+              return `
+                <article class="card soft" data-palette-card="${esc(pa.id)}">
+                  <div class="swatch-bar" title="60% / 30% / 10%">
+                    <div style="width:60%;background:${esc(c.primary_60)}"></div>
+                    <div style="width:30%;background:${esc(c.secondary_30)}"></div>
+                    <div style="width:10%;background:${esc(c.accent_10)}"></div>
+                  </div>
+                  <div class="mini-preview" style="background:${esc(c.primary_60)};color:${esc(c.text_on_60)};border:1.5px solid ${esc(c.secondary_30)};min-height:76px;padding:9px 11px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                      <strong style="font-size:12px">${esc(pa.name)}</strong>
+                      <span class="mini-preview-cta" style="background:${esc(c.accent_10)};color:${esc(c.cta_text)};border-radius:6px">CTA</span>
+                    </div>
+                    <div class="mono" style="font-size:10px;opacity:0.9">60% ${esc(c.primary_60)} • 30% ${esc(c.secondary_30)} • 10% ${esc(c.accent_10)}</div>
+                  </div>
+                  <div class="pill-row">
+                    <span class="badge ${pa.mode === "Dark" ? "lavender" : (pa.mode === "Warm" ? "yellow" : "")}">${esc(pa.mode)}</span>
+                    <span class="badge mint mono">WCAG ${esc(w.grade || "AA")} (${esc(w.min_ratio || "—")}:1)</span>
+                    ${pa.is_reference ? `<span class="badge yellow">باليت مرجعية</span>` : ""}
+                    <span class="badge ${used.length ? "coral" : "mint"}">${used.length ? "مستخدمة" : "جاهزة"}</span>
+                  </div>
+                  <div class="pill-row">
+                    ${(pa.sectors || []).map(s => `<span class="badge">${esc(s)}</span>`).join("")}
+                  </div>
+                  <p class="panel-note" style="font-size:11px"><strong>استُخدمت في:</strong> ${used.length ? `${esc(used.join("، "))} (${esc(pa.last_used_at || "—")})` : "لم تُستخدم بعد"}</p>
+                  <div class="pill-row">
+                    <button class="btn mint" data-copy-pal-css="${esc(pa.id)}" type="button">📋 CSS</button>
+                    <button class="btn yellow" data-copy-pal-json="${esc(pa.id)}" type="button">📋 JSON</button>
+                    <button class="btn lavender" data-copy-pal-brief="${esc(pa.id)}" type="button">📋 وصف للأيجنت</button>
+                  </div>
+                </article>
+              `;
+            }).join("") || `<div class="empty-state">لا توجد باليتات مطابقة للفلاتر الحالية.</div>`}
+          </div>
+        </div>
+
+        <div class="panel" id="design-fonts-panel">
+          <div class="panel-head">
+            <h2 class="panel-title">3. حِزم الخطوط عربي RTL + إنجليزي (${fonts.length})</h2>
+            <span class="panel-note">ثنائيات خطوط جاهزة للداشبوردات والمواقع</span>
+          </div>
+          <div class="grid-auto">
+            ${fonts.map(fb => `
+              <article class="card" data-font-card="${esc(fb.id)}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                  <strong>${esc(fb.name)}</strong>
+                  <span class="badge ${(fb.used_in || []).length ? "coral" : "mint"}">${(fb.used_in || []).length ? "مستخدمة" : "متاحة"}</span>
+                </div>
+                <p class="panel-note mono" style="font-size:11px">AR: ${esc(fb.arabic_font)} • EN: ${esc(fb.latin_font)}</p>
+                <div class="pill-row">${(fb.best_for || []).map(b => `<span class="badge lavender">${esc(b)}</span>`).join("")}</div>
+                <button class="btn mint" data-copy-font="${esc(fb.id)}" type="button" style="align-self:flex-start">📋 نسخ CSS الخط</button>
+              </article>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
+      box.querySelector("#design-search-input")?.addEventListener("input", e => {
+        state.designSearch = e.target.value;
+        renderTab6DesignLibrary();
+        const inp = document.getElementById("design-search-input");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      box.querySelector("#design-type-select")?.addEventListener("change", e => { state.designTypeFilter = e.target.value; renderTab6DesignLibrary(); });
+      box.querySelector("#design-style-select")?.addEventListener("change", e => { state.designStyleFilter = e.target.value; renderTab6DesignLibrary(); });
+      box.querySelector("#design-mode-select")?.addEventListener("change", e => { state.designModeFilter = e.target.value; renderTab6DesignLibrary(); });
+      box.querySelector("#design-sector-select")?.addEventListener("change", e => { state.designSectorFilter = e.target.value; renderTab6DesignLibrary(); });
+
+      box.querySelectorAll("[data-copy-preset-css]").forEach(btn => btn.addEventListener("click", () => {
+        const pr = presets.find(x => x.id === btn.dataset.copyPresetCss);
+        if (pr) copyText(paletteCss(palById[pr.default_palette_id] || palettes[0], pr), "CSS Variables: " + pr.name);
+      }));
+      box.querySelectorAll("[data-copy-preset-json]").forEach(btn => btn.addEventListener("click", () => {
+        const pr = presets.find(x => x.id === btn.dataset.copyPresetJson);
+        if (pr) copyText(JSON.stringify({ preset: pr, palette: palById[pr.default_palette_id], font_bundle: fontById[pr.font_bundle_id] }, null, 2), "JSON Tokens: " + pr.name);
+      }));
+      box.querySelectorAll("[data-copy-preset-brief]").forEach(btn => btn.addEventListener("click", () => {
+        const pr = presets.find(x => x.id === btn.dataset.copyPresetBrief);
+        if (!pr) return;
+        const pa = palById[pr.default_palette_id];
+        const fb = fontById[pr.font_bundle_id];
+        copyText(`اعتمد نمط ${pr.name} (${pr.name_ar}) مع باليت ${pa?.name || ""} (60%: ${pa?.colors?.primary_60}, 30%: ${pa?.colors?.secondary_30}, 10%: ${pa?.colors?.accent_10}) وخطوط ${fb?.name || ""}. الزوايا: ${pr.tokens.radius_card}، الحدود: ${pr.tokens.border}، الظل: ${pr.tokens.shadow}.`, "وصف الأيجنت: " + pr.name);
+      }));
+      box.querySelectorAll("[data-copy-pal-css]").forEach(btn => btn.addEventListener("click", () => {
+        const pa = palById[btn.dataset.copyPalCss];
+        if (pa) copyText(paletteCss(pa, null), "CSS الباليت: " + pa.name);
+      }));
+      box.querySelectorAll("[data-copy-pal-json]").forEach(btn => btn.addEventListener("click", () => {
+        const pa = palById[btn.dataset.copyPalJson];
+        if (pa) copyText(JSON.stringify(pa, null, 2), "JSON الباليت: " + pa.name);
+      }));
+      box.querySelectorAll("[data-copy-pal-brief]").forEach(btn => btn.addEventListener("click", () => {
+        const pa = palById[btn.dataset.copyPalBrief];
+        if (pa) copyText(`طبّق باليت ${pa.name} (${pa.mode}) بقاعدة 60-30-10: الخلفية ${pa.colors.primary_60}، البطاقات ${pa.colors.surface}، الهيكل ${pa.colors.secondary_30}، التمييز ${pa.colors.accent_10}، النص ${pa.colors.text_on_60} (WCAG ${pa.wcag.grade} ${pa.wcag.min_ratio}:1).`, "وصف الباليت: " + pa.name);
+      }));
+      box.querySelectorAll("[data-copy-font]").forEach(btn => btn.addEventListener("click", () => {
+        const fb = fontById[btn.dataset.copyFont];
+        if (fb) copyText(`<link href="${fb.google_fonts_url}" rel="stylesheet" />\nfont-family: ${fb.css_family};`, "CSS الخط: " + fb.name);
+      }));
+    }
+
     function init() {
       if (!D) {
         document.querySelector(".shell").innerHTML = `<div class="panel"><h2>تعذر تحميل بيانات pon-hub</h2><p class="panel-note">شغّل <code>.\.venv\Scripts\python.exe scripts\sync_pon_hub.py</code> لتوليد <code>pon-hub/hub-data.js</code>.</p></div>`;
@@ -1173,6 +1456,7 @@
       renderTab3Progress();
       renderTab4Decisions();
       renderTab5OpsAndCommands();
+      renderTab6DesignLibrary();
     }
 
     init();

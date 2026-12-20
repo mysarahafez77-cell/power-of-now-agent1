@@ -30,14 +30,14 @@
 | `scripts/watchlist_reminders.py` | ماسح إشارات المتابعة ومولّد أحداث تقويم Google وملفات `.ics` | ✅ نشط |
 | `scripts/backup_supabase.py` | تصدير نسخة احتياطية فورية لجميع جداول Supabase الـ 8 إلى ملف JSON محلي مؤرخ (`backups/`) | ✅ نشط |
 | `scripts/serve_dashboard.py` | خادم HTTP محلي لفتح `dashboard/index.html` على `127.0.0.1:8080` | ✅ نشط |
-| `dashboard/index.html` | لوحة Agent 1 التفاعلية (`v7.0`, RTL، ملف واحد Pure HTML/CSS/JS مع دعم deep-link `?brand=<id>`) | ✅ نشط |
+| `dashboard/index.html` | لوحة Agent 1 التفاعلية (`v7.0`, RTL، ملف واحد Pure HTML/CSS/JS مع دعم deep-link `?brand=<id>`) + `dashboard/vercel.json` للنشر المعزول برؤوس خصوصية (`noindex, nofollow`) | ✅ نشط |
 | `data/batch_missions.json` | سجل مهام الدفعات التشغيلية (`M01` فأعلى — شروط البحث والنتائج والتكلفة وروابط البراندات) | ✅ نشط |
 | `data/agent_eval_log.json` | سجل التقييم المزدوج لكل وكيل (`agent_1`, `agent_2`) — المسارين مستقلين + سجل التشغيلات والدفعات | ✅ نشط |
 | `docs/AGENT_EVAL_MATRIX.md` | مصفوفة قواعد التقييم المزدوج (`L1`/`L2`/`L3`، القدرات الـ 6، `Hard Gates`، قاعدة `Ratchet`) | ✅ نشط |
 | `.agent/skills/` | مهارات الأجنحة الـ 3 (18 مهارة شاملة قواعد المشروع الموحّدة) | ✅ نشط |
 | `.agent/workflows/run-agent-1.md` | تدفق تشغيل `RUN AGENT 1` | ✅ نشط |
 | `docs/` | شجرة التوثيق الموحدة (`01-inventory/`, `02-architecture/`, `03-outputs-and-usage/`, التقدم، القرارات، الأفكار) | ✅ نشط |
-| `pon-hub/` | لوحة المؤسس المستقلة (`pon-hub/index.html` + `hub-data.js` + `design-library.json` — 6 تبويبات تشمل `Batch Missions Log` والتقييم المزدوج ومكتبة التصاميم والألوان بدون أي روابط لأنظمة أخرى) | ✅ نشط |
+| `pon-hub/` | لوحة المؤسس المستقلة (`pon-hub/index.html` + `hub-data.js` + `design-library.json` + `vercel.json` — 6 تبويبات تشمل `Batch Missions Log` والتقييم المزدوج ومكتبة التصاميم والألوان، ونشر معزول مع `no-cache` لملفات البيانات و`noindex, nofollow` بدون أي روابط لأنظمة أخرى) | ✅ نشط |
 | `pon-academy/` | أكاديمية المنظومة المستقلة تماماً (`index.html`, `academy.css`, `academy.js`, `academy-data.js` — صفر روابط متبادلة وصفر `../`) | ✅ نشط |
 
 ---
@@ -82,4 +82,4 @@
 ## 6. وضع الأمان و`.gitignore`
 
 - **محمي حالياً:** `.venv/`, `.env`, `.env.*`, `*.key`, `*.pem`, `*credentials*.json`, `*secret*.json`, `.chrome_profile/`, `.playwright/`, `scratch/`, `*.mp3`/`*.mp4`/`*.m4a`/`*.webm`/`*.wav`.
-- **تم تحصينه (`T02` ✅):** حظر `backups/`, `tests/`, `.ruff_cache/`, `*.cookies`, `*cookies*.json`, `*.jfif`, `*.tmp` لمنع تسرب أي لقطات اختبار أو نسخ احتياطية أو كوكيز إلى GitHub.
+- **تم تحصينه (`T02` ✅ + نشر Vercel):** حظر `backups/`, `tests/`, `.ruff_cache/`, `*.cookies`, `*cookies*.json`, `*.jfif`, `*.tmp`, `.vercel/` لمنع تسرب أي لقطات اختبار أو نسخ احتياطية أو كوكيز أو روابط CLI محلية إلى GitHub.

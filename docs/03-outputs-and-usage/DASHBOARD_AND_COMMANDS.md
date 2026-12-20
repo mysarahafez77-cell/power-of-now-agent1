@@ -72,3 +72,24 @@
    - **خريطة حية للـ Workflow** (الأجنحة، المهارات، الأوامر، التوجيه الشرطي، السكربتات، و`Doc-Sync Map`).
    - **لعبة "أنت الـ Orchestrator"** (سيناريوهات حقيقية لاختيار الأمر والجناح وما يتم تخطيه مع نقاط فورية).
    - **لعبة "اقفش الغلطة"** (تشخيص حالات حقيقية مسحوبة من `ops_telemetry.json` وسجل الأعطال الفعلي).
+
+---
+
+## 6. النشر السحابي الآمن على Vercel (للوصول من الموبايل)
+
+لفتح لوحة `Agent 1` ولوحة المؤسس `pon-hub` من الموبايل بأمان مع الحفاظ على **الفصل الكامل (`T29`)**، يُنشر كل مجلد كمشروع Vercel مستقل من نفس مستودع GitHub (`mysarahafez77-cell/power-of-now-agent1`) بدون أي `vercel.json` مشترك في الجذر:
+
+1. **مشروع 1 — `pon-dashboard`:**
+   - **Root Directory:** `dashboard`
+   - **Framework Preset:** `Other`
+   - **Build Command:** فارغ | **Output Directory:** `.`
+   - يستخدم [`dashboard/vercel.json`](../../dashboard/vercel.json) لإضافة رؤوس الخصوصية والأمان (`X-Robots-Tag: noindex, nofollow`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`).
+2. **مشروع 2 — `pon-hub`:**
+   - **Root Directory:** `pon-hub`
+   - **Framework Preset:** `Other`
+   - **Build Command:** فارغ | **Output Directory:** `.`
+   - يستخدم [`pon-hub/vercel.json`](../../pon-hub/vercel.json) لنفس رؤوس الخصوصية بالإضافة إلى `Cache-Control: no-cache, must-revalidate` لملفي `hub-data.js` و`design-library.json` لتحديث البيانات فوراً على الموبايل.
+3. **تفعيل الحماية (مجاني على خطة Hobby):**
+   - في كل مشروع: **Settings → Deployment Protection → Vercel Authentication → `All Deployments` → Save** (يحمي روابط Production وPreview معاً بتسجيل دخول حساب Vercel الخاص بالمالك).
+4. **التحديث التلقائي على الموبايل:**
+   - بعد كل تشغيل لـ `scripts/sync_pon_hub.py` و`git push origin main` (قاعدة `T23`)، يُعاد نشر `pon-hub` تلقائياً خلال ثوانٍ، بينما تقرأ `dashboard` البيانات الحيّة من Supabase مباشرة.

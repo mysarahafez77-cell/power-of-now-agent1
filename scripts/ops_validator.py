@@ -165,16 +165,23 @@ def evaluate_scrape_run(scrape_result: dict[str, Any], command: str = "RUN AGENT
     for rl in scrape_result.get("analyzed_top_reels") or []:
         if isinstance(rl, dict) and rl.get("gemini_diagnostic"):
             gemini_diagnostics.append(rl["gemini_diagnostic"])
+    ms_diag = scrape_result.get("marketing_synthesis_diagnostic")
+    if isinstance(ms_diag, dict) and ms_diag:
+        gemini_diagnostics.append(ms_diag)
 
     analysis_missing = (total_tokens == 0) or (not vision_analyzed) or (bool(reels_list) and not reels_analyzed)
     if analysis_missing and "gemini_analysis" not in diagnoses:
         diagnoses["gemini_analysis"] = "Gemini Analysis Missing / Zero Tokens" if total_tokens == 0 else "Partial Gemini Analysis Missing"
 
+    posts_warning = bool(core_checks["fb_followers"]) and not core_checks["posts_scraped"]
+    if posts_warning:
+        diagnoses["posts_scraped"] = "FB Posts Scrape Warning (0 posts captured)"
+
     has_login_wall = any("REFRESH LOGIN" in v for v in diagnoses.values())
     if scrape_result.get("rate_limit_triggered") or completeness_pct < 40 or (scrape_result.get("error") and filled_count == 0):
         verdict = "FAIL"
     elif completeness_pct >= 75 and not has_login_wall and not analysis_missing:
-        verdict = "PASS"
+        verdict = "PASS_WITH_WARNINGS" if posts_warning else "PASS"
     else:
         verdict = "PARTIAL"
 
@@ -213,7 +220,12 @@ def evaluate_scrape_run(scrape_result: dict[str, Any], command: str = "RUN AGENT
 
 def format_validation_card(report: dict[str, Any]) -> str:
     """Format the Operational Validation Card cleanly in Arabic + metrics."""
-    verdict_icon = {"PASS": "✅ PASS", "PARTIAL": "⚠️ PARTIAL", "FAIL": "❌ FAIL"}.get(report["verdict"], report["verdict"])
+    verdict_icon = {
+        "PASS": "✅ PASS",
+        "PASS_WITH_WARNINGS": "🟡 PASS_WITH_WARNINGS",
+        "PARTIAL": "⚠️ PARTIAL",
+        "FAIL": "❌ FAIL",
+    }.get(report["verdict"], report["verdict"])
     dur = report.get("duration") or {}
     tok = report.get("api_tokens") or {}
     diags = report.get("empty_field_diagnoses") or {}

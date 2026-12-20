@@ -745,11 +745,16 @@ def clean_bio_cta_text(raw: str | None, max_len: int = 400) -> str:
 
 
 _COMMENT_UI_STRIP_RE = re.compile(
-    r"(?:\bsee translation\b|\bsee original\b|عرض الترجمة|عرض الأصل|عرض المزيد|"
-    r"\blikereply\b|\blike\s*·?\s*reply\b|\btop fan\b|المعجب الأبرز|"
-    r"\bauthor\b|المؤلف|\bedited\b|تم التعديل|@\s*المتابعين|@\s*followers|@\s*highlight|"
-    r"·\s*(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+\d+[:\d]*\s*(?:am|pm)?|"
-    r"\b(?:like|reply|share|أعجبني|رد|مشاركة)\s*$)",
+    r"(?:see\s*translation|see\s*original|عرض\s*الترجمة|عرض\s*الأصل|عرض\s*المزيد|"
+    r"like\s*·?\s*reply\s*·?\s*see\s*translation|like\s*·?\s*reply|likereply|"
+    r"أعجبني\s*·?\s*رد|top\s*fan|المعجب\s*الأبرز|"
+    r"edited|تم\s*التعديل|@\s*المتابعين|@\s*followers|@\s*highlight|"
+    r"·?\s*(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)?\s*\d{0,2}\s*"
+    r"(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+"
+    r"\d{4}\s+at\s+\d{1,2}:\d{2}(?:\s*[ap]m)?(?:\d+[smhdwy])?|"
+    r"(?:^|\s)(?:author|المؤلف)(?:\s|$)|"
+    r"(?:…|\.\.\.)\s*see\s*more\s*$|"
+    r"(?:^|\s)(?:like|reply|share|أعجبني|رد|مشاركة)\s*$)",
     re.IGNORECASE,
 )
 
@@ -758,15 +763,23 @@ _COMMENT_TRAILING_TS_RE = re.compile(
     re.IGNORECASE,
 )
 
+_STANDALONE_DATE_RE = re.compile(
+    r"^(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+)?\d{1,2}\s+"
+    r"(?:january|february|march|april|may|june|july|august|september|october|november|december)"
+    r"(?:\s+\d{4})?(?:\s+at\s+\d{1,2}:\d{2}(?:\s*[ap]m)?)?$",
+    re.IGNORECASE,
+)
+
 
 def clean_comment_text(raw: str | None) -> str:
-    """Strip inline/trailing Facebook/IG/TikTok UI chrome noise while keeping authentic Arabic/English comment text."""
+    """Strip inline, glued, and trailing Facebook/IG/TikTok UI chrome noise while keeping authentic comment text."""
     if not raw:
         return ""
     s = str(raw).replace("\u200b", " ").replace("\u200e", " ").replace("\u200f", " ")
+    # Separate glued English UI suffixes like 'NasrLikeReplySee translation'
+    s = re.sub(r"([a-z\u0600-\u06FF])(LikeReply|See translation|See original|Reply|Share)", r"\1 \2", s)
     s = re.sub(r"\s+", " ", s).strip()
-    # Repeatedly strip known UI badges & trailing action/timestamp tokens
-    for _ in range(3):
+    for _ in range(4):
         s = _COMMENT_UI_STRIP_RE.sub(" ", s)
         s = _COMMENT_TRAILING_TS_RE.sub(" ", s)
         s = re.sub(r"\s+", " ", s).strip(" ·•|-:")
@@ -774,7 +787,7 @@ def clean_comment_text(raw: str | None) -> str:
 
 
 def _is_valid_comment_line(text: str | None) -> bool:
-    """Return True if a scraped line looks like a real audience comment rather than UI chrome."""
+    """Return True if a scraped line looks like a real audience comment rather than UI chrome or dates."""
     if not text:
         return False
     s = clean_comment_text(text)
@@ -783,7 +796,11 @@ def _is_valid_comment_line(text: str | None) -> bool:
     low = s.lower()
     if low in _COMMENT_NOISE_EXACT:
         return False
+    if _STANDALONE_DATE_RE.fullmatch(s):
+        return False
     if any(marker in low for marker in _FB_CHROME_SUBSTRINGS):
+        return False
+    if any(tok in low for tok in ("likereply", "seetranslation", "see translation", "عرض الترجمة")):
         return False
     if re.fullmatch(r"[\d\s,.:/+-]+[smhdwyأيدس]?", low):
         return False
@@ -831,6 +848,79 @@ def _normalize_comment_entry(item: Any, default_platform: str = "Facebook", bran
     }
 
 
+def _extract_fb_dom_posts(page: Any, base_url: str, max_posts: int = 8) -> list[dict[str, Any]]:
+    """Resiliently extract recent Facebook feed posts across role='feed', aria-posinset, story_message, and articles."""
+    posts_out: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+    try:
+        raw_posts = page.evaluate(
+            """(lim) => {
+                const candidates = [];
+                const seenEls = new Set();
+                const pushNode = (el) => {
+                    if (!el || seenEls.has(el)) return;
+                    const aria = (el.getAttribute('aria-label') || '').toLowerCase();
+                    if (/comment|تعليق|reply|رد/.test(aria)) return;
+                    seenEls.add(el);
+                    candidates.push(el);
+                };
+                document.querySelectorAll("div[role='feed'] > div").forEach(pushNode);
+                document.querySelectorAll("div[aria-posinset]").forEach(pushNode);
+                document.querySelectorAll("div[role='article'], article").forEach(pushNode);
+                document.querySelectorAll("[data-ad-preview='message'], [data-ad-rendering-role='story_message']").forEach(el => {
+                    pushNode(el.closest("div[role='article']") || el.closest("div[aria-posinset]") || el.parentElement || el);
+                });
+
+                const out = [];
+                const noiseRe = /^(like|comment|share|send|reply|see more|view more|all comments|most relevant|sponsored|أعجبني|تعليق|مشاركة|عرض المزيد|مُموّل)$/i;
+                for (const node of candidates) {
+                    const msgEls = Array.from(node.querySelectorAll("[data-ad-preview='message'], [data-ad-rendering-role='story_message'], div[dir='auto']"));
+                    const textParts = [];
+                    const seenT = new Set();
+                    for (const me of msgEls) {
+                        if (me.closest("div[role='article'][aria-label*='Comment' i], div[role='article'][aria-label*='تعليق'], div[role='article'][aria-label*='Reply' i], div[role='article'][aria-label*='رد']")) continue;
+                        const t = (me.innerText || '').trim();
+                        if (t.length < 12 || noiseRe.test(t) || seenT.has(t)) continue;
+                        seenT.add(t);
+                        textParts.push(t);
+                    }
+                    const caption = textParts.sort((a, b) => b.length - a.length)[0] || '';
+                    if (caption.length < 15) continue;
+                    const linkEl = node.querySelector("a[href*='/posts/'], a[href*='/videos/'], a[href*='/reel/'], a[href*='/photo'], a[href*='permalink.php']");
+                    const href = linkEl ? (linkEl.href || '').split('?')[0] : '';
+                    const isReel = /\\/reel\\/|\\/videos\\//.test(href) || /\\breel\\b/i.test(caption);
+                    out.push({ url: href, caption: caption.slice(0, 600), type: isReel ? 'reel' : 'post' });
+                    if (out.length >= lim * 2) break;
+                }
+                return out;
+            }""",
+            max_posts,
+        )
+        for rp in raw_posts or []:
+            cap = clean_bio_cta_text(rp.get("caption"), max_len=500)
+            if len(cap) < 12:
+                continue
+            url = str(rp.get("url") or base_url).strip()
+            dedup_key = f"{url}|{cap[:55].lower()}" if url != base_url else cap[:70].lower()
+            if dedup_key in seen_keys:
+                continue
+            seen_keys.add(dedup_key)
+            posts_out.append({
+                "url": url,
+                "type": rp.get("type") or "post",
+                "caption": cap,
+                "likes": None,
+                "comments_count": None,
+                "sample_comments": [],
+                "source": "dom_feed_v2",
+            })
+            if len(posts_out) >= max_posts:
+                break
+    except Exception:
+        pass
+    return posts_out
+
+
 def _extract_fb_dom_comments(page: Any, brand_name: str, limit: int = 20) -> list[dict[str, Any]]:
     """Extract structured Facebook comments/replies separating account author name from comment text."""
     results: list[dict[str, Any]] = []
@@ -843,22 +933,29 @@ def _extract_fb_dom_comments(page: Any, brand_name: str, limit: int = 20) -> lis
                     "div[role='article'][aria-label*='Reply' i], div[role='article'][aria-label*='رد']"
                 ));
                 const out = [];
-                for (const n of nodes.slice(0, lim * 2)) {
+                for (const n of nodes.slice(0, lim * 3)) {
                     const aria = (n.getAttribute('aria-label') || '').trim();
                     const isReply = /reply|رد/i.test(aria);
-                    const authorEl = n.querySelector("a[role='link'] span, a[role='link']");
-                    let author = authorEl ? (authorEl.innerText || '').trim() : '';
-                    if (author.length > 70) author = '';
-                    const badgeTxt = (n.innerText || '').slice(0, 120);
+                    let author = '';
+                    for (const sel of ["a[role='link'] span[dir='auto']", "a[role='link'] span", "a[role='link']", "strong", "h3"]) {
+                        const aEl = n.querySelector(sel);
+                        const cand = aEl ? (aEl.innerText || '').trim().split('\\n')[0].trim() : '';
+                        if (cand && cand.length >= 2 && cand.length <= 65 && !/^(like|reply|share|author|المؤلف|top fan|المعجب الأبرز|see translation|عرض الترجمة)$/i.test(cand)) {
+                            author = cand;
+                            break;
+                        }
+                    }
+                    const badgeTxt = (n.innerText || '').slice(0, 140);
                     const hasAuthorBadge = /(?:^|\\n)\\s*(?:Author|المؤلف)\\s*(?:\\n|$)/i.test(badgeTxt);
                     const textBlocks = Array.from(n.querySelectorAll("div[dir='auto'], span[dir='auto']"))
                         .map(el => (el.innerText || '').trim())
                         .filter(t => t && t !== author && t.length >= 2 && !/^(like|reply|share|see translation|عرض الترجمة|أعجبني|رد|مشاركة|author|المؤلف|top fan|المعجب الأبرز)$/i.test(t));
-                    const body = textBlocks.sort((a, b) => b.length - a.length)[0] || '';
+                    let body = textBlocks.sort((a, b) => b.length - a.length)[0] || '';
+                    if (author && body.startsWith(author)) body = body.slice(author.length).trim();
                     if (body) {
                         out.push({ author, body, isReply, hasAuthorBadge });
                     }
-                    if (out.length >= lim) break;
+                    if (out.length >= lim * 2) break;
                 }
                 return out;
             }""",
@@ -1775,6 +1872,8 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
         "love_triggers": [],
         "raw_comments_sample": raw_comments[:25],
     }
+    if isinstance(scrape_result.get("marketing_synthesis"), dict) and scrape_result["marketing_synthesis"]:
+        audience_proof["marketing_synthesis"] = scrape_result["marketing_synthesis"]
 
     return {
         "business_profile": business_profile,
@@ -3107,8 +3206,9 @@ def scrape_single_url_v5(
             result["local_colors"] = extract_brand_colors_local(header_shot, avatar_url=avatar_url)
             modules_executed.append("pillow_colors")
 
-            human_scroll(page, steps=3)
-            expanded_clicks = expand_captions_and_comments(page, max_clicks=10)
+            human_scroll(page, steps=5)
+            page.wait_for_timeout(1200)
+            expanded_clicks = expand_captions_and_comments(page, max_clicks=12)
             result["expanded_clicks"] = expanded_clicks
 
             body_text = page.inner_text("body") or ""
@@ -3148,28 +3248,8 @@ def scrape_single_url_v5(
                 except Exception:
                     pass
 
-            # 2. Capture DOM posts + structured comments while still on the main feed page
-            articles = page.locator("div[role='article'], article")
-            dom_posts: list[dict[str, Any]] = []
-            for i in range(min(articles.count(), max_posts * 2)):
-                if len(dom_posts) >= max_posts:
-                    break
-                aria = (articles.nth(i).get_attribute("aria-label") or "").lower()
-                if "comment" in aria or "تعليق" in aria or "reply" in aria or "رد" in aria:
-                    continue
-                txt = (articles.nth(i).inner_text() or "").strip()
-                if len(txt) < 25:
-                    continue
-                lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
-                dom_posts.append({
-                    "url": target_url,
-                    "type": "reel" if "reel" in txt.lower() else "post",
-                    "caption": " ".join(lines[1:6])[:500] if len(lines) > 1 else lines[0][:500],
-                    "likes": None,
-                    "comments_count": None,
-                    "sample_comments": [],
-                    "source": "dom_fallback",
-                })
+            # 2. Capture DOM posts (resilient multi-selector) + structured comments while still on the main feed page
+            dom_posts = _extract_fb_dom_posts(page, base_url=target_url, max_posts=max_posts) if platform == "Facebook" else []
             fb_dom_comments = _extract_fb_dom_comments(page, brand_name=brand_name, limit=20) if platform == "Facebook" else []
 
             # 3. Capture up to 3 post/offer screenshots & run Gemini Vision
@@ -3347,6 +3427,40 @@ def scrape_single_url_v5(
     result["three_layers"] = build_3layer_payload(result)
     if ((result["three_layers"].get("marketing_engine") or {}).get("offers_log")):
         modules_executed.append("offer_tracker")
+
+    # 8. Wing 3 Marketing Synthesizer (Draft Target Personas & Consumer Insights under Citation Contract)
+    t_syn = time.perf_counter()
+    try:
+        from marketing_synthesizer import synthesize_personas_and_insights
+
+        synthesis, syn_tok, syn_diag = synthesize_personas_and_insights(
+            brand_name=brand_name,
+            category=det_cat,
+            governorate=det_gov,
+            three_layers=result["three_layers"],
+            scrape_result=result,
+        )
+        result["marketing_synthesis"] = synthesis
+        result["three_layers"].setdefault("audience_proof", {})["marketing_synthesis"] = synthesis
+        result["marketing_synthesis_diagnostic"] = syn_diag
+        if isinstance(syn_tok, dict) and syn_tok:
+            token_entries.append(syn_tok)
+            result["token_usage_entries"] = token_entries
+        if syn_diag.get("ok"):
+            modules_executed.append("marketing_synthesizer")
+            if "product-marketing" not in skills_used:
+                skills_used.append("product-marketing")
+            result["skills_used"] = skills_used
+    except Exception as exc:
+        result["marketing_synthesis_diagnostic"] = {
+            "stage": "marketing_synthesizer",
+            "ok": False,
+            "model": None,
+            "http_status": None,
+            "error": str(exc)[:180],
+            "attempts": [],
+        }
+    timings["synthesis_s"] = round(time.perf_counter() - t_syn, 2)
 
     try:
         from ops_validator import evaluate_scrape_run

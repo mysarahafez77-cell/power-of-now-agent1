@@ -63,8 +63,8 @@
    `page_id`, `business_model`, `branches`, `founded_date`, `page_age_months`, `operating_hours`, `address`, `price_tier`, `price_transparency`, `core_products_pricing`, `active_offer_mechanics`, `sales_channels`, `bio_cta_audit`, `official_page_check`.
 2. **`marketing_engine` (12 مفتاح):**
    `visual_dna`, `cover_hero_message`, `positioning_usp`, `tone`, `posting_frequency`, `ghosting_gap_days`, `media_mix_ratio`, `content_pillars_mix`, `top_video_hooks`, `top_reels`, `offers_log`, `paid_ads_summary`.
-3. **`audience_proof` (10 مفاتيح):**
-   `followers_breakdown`, `fb_reviews`, `google_maps_proof`, `engagement_rate`, `reply_behavior`, `operational_pain_points`, `marketing_ux_leaks`, `buying_objections`, `love_triggers`, `raw_comments_sample`.
+3. **`audience_proof` (12 مفتاح):**
+   `followers_breakdown`, `fb_reviews`, `google_maps_proof`, `engagement_rate`, `reply_behavior`, `reply_metrics`, `operational_pain_points`, `marketing_ux_leaks`, `buying_objections`, `love_triggers`, `raw_comments_sample` (كائنات `{author, text, platform, is_brand_reply, timestamp}` منظفة)، `marketing_synthesis` (مسودة `persona_1` / `persona_2` / `consumer_insights` بعقد الاستشهاد الإلزامي وحالة `draft_for_client_confirmation`).
 
 ---
 

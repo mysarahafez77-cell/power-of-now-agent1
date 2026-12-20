@@ -48,52 +48,55 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    .app-shell { max-width: 1480px; margin: 0 auto; padding: 20px 24px 52px; }
+    .app-shell { max-width: 1480px; margin: 0 auto; padding: 14px 18px 44px; }
 
-    /* Clean 3-Mode Executive Header */
+    /* Compact 3-Mode Executive Header */
     .topbar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 14px;
-      padding: 16px 18px;
+      gap: 10px;
+      padding: 10px 14px;
       background: var(--bg-surface);
       border: 2px solid var(--border);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-card);
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
-    .brand-title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .brand-title-wrap { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
     .brand-eyebrow {
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 700;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       color: var(--accent-teal);
       text-transform: uppercase;
     }
-    .brand-title { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; color: var(--text-primary); }
-    .brand-subtitle { font-size: 12.5px; color: var(--text-secondary); }
+    .brand-title { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; color: var(--text-primary); line-height: 1.2; }
+    .brand-subtitle { font-size: 11px; color: var(--text-secondary); }
 
     .mode-nav {
       display: inline-flex;
       background: var(--bg-surface-2);
       border: 2px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 4px;
-      gap: 6px;
-      flex-wrap: wrap;
+      padding: 3px;
+      gap: 4px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-width: 100%;
     }
     .mode-nav-btn {
       background: transparent;
       border: 2px solid transparent;
       color: var(--text-secondary);
-      padding: 7px 14px;
+      padding: 5px 10px;
       border-radius: var(--radius-sm);
       font-family: var(--font-sans);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
+      white-space: nowrap;
       cursor: pointer;
       transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
     }
@@ -117,21 +120,22 @@
       box-shadow: var(--shadow-sm);
     }
 
-    .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .btn {
       background: var(--bg-surface);
       color: var(--text-primary);
       border: 2px solid var(--border);
       border-radius: var(--radius-sm);
       box-shadow: var(--shadow-sm);
-      padding: 7px 12px;
+      padding: 5px 10px;
       font-family: var(--font-sans);
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      white-space: nowrap;
       transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease;
     }
     .btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #111111; background: var(--bg-surface-2); }
@@ -579,19 +583,102 @@
     .brief-kpi-strip {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
-      margin-bottom: 14px;
+      gap: 8px;
+      margin-bottom: 10px;
     }
     .brief-kpi-card {
       background: var(--bg-surface);
       border: 2px solid var(--border);
       border-radius: var(--radius-sm);
       box-shadow: var(--shadow-sm);
-      padding: 9px 12px;
+      padding: 6px 10px;
       min-width: 0;
     }
-    .brief-kpi-card .k-label { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 3px; }
-    .brief-kpi-card .k-val { font-size: 17px; font-weight: 800; color: var(--text-primary); }
+    .brief-kpi-card .k-label { font-size: 10.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 1px; }
+    .brief-kpi-card .k-val { font-size: 15px; font-weight: 800; color: var(--text-primary); }
+    .export-dropdown { position: relative; display: inline-block; }
+    .export-dropdown summary { list-style: none; }
+    .export-dropdown summary::-webkit-details-marker { display: none; }
+    .export-menu {
+      position: absolute;
+      inset-inline-end: 0;
+      top: calc(100% + 5px);
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: 4px 4px 0 var(--border);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 190px;
+      z-index: 40;
+    }
+    .export-menu .btn { width: 100%; justify-content: flex-start; }
+    .chip.tiktok { background: #111111; color: #A7F3D0; border-color: #111111; }
+    .comp-tiers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .comp-tier-card {
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+    .comp-tier-card.is-self { background: #FFFBEB; box-shadow: 3px 3px 0 var(--border); }
+    .power-bar-track {
+      height: 8px;
+      background: var(--bg-surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .power-bar-fill { height: 100%; background: #34D399; border-inline-end: 1.5px solid var(--border); }
+    .citation-box {
+      background: #F6F1E7;
+      border: 1.5px dashed var(--border);
+      border-inline-start: 4px solid #F59E0B;
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      margin-top: 8px;
+      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .citation-quote { color: var(--text-primary); line-height: 1.5; }
+    .ad-lightbox-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 200;
+    }
+    .ad-lightbox-backdrop.open { display: flex; }
+    .ad-lightbox-card {
+      background: #FFFFFF;
+      border: 2px solid #111111;
+      border-radius: var(--radius-md);
+      box-shadow: 6px 6px 0 #111111;
+      padding: 12px;
+      max-width: 92vw;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+    .ad-lightbox-card img { max-width: 86vw; max-height: 76vh; object-fit: contain; border-radius: 6px; border: 1.5px solid #111111; }
     .brief-grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -675,21 +762,25 @@
     }
     .drawer-tabs {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 14px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 5px;
+      margin-bottom: 12px;
       border-bottom: 2px solid var(--border);
-      padding-bottom: 10px;
+      padding-bottom: 8px;
+      -webkit-overflow-scrolling: touch;
     }
     .drawer-tab {
       background: var(--bg-surface);
       color: var(--text-primary);
       border: 2px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 6px 12px;
+      padding: 5px 10px;
       font-family: var(--font-sans);
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
       cursor: pointer;
     }
     .drawer-tab.active {
@@ -1150,12 +1241,17 @@
           </div>
         </div>
         <div class="brief-header-actions">
-          <button id="brief-save-btn" class="btn primary" type="button">💾 حفظ التعديلات</button>
-          <button id="brief-copy-json-btn" class="btn indigo" type="button">📋 نسخ JSON لـ Agent 2</button>
-          <button id="brief-export-md-btn" class="btn" type="button">📝 تصدير Markdown</button>
-          <button id="brief-print-btn" class="btn" type="button">🖨️ طباعة التقرير</button>
+          <button id="brief-save-btn" class="btn primary" type="button">💾 حفظ</button>
+          <details id="brief-export-details" class="export-dropdown">
+            <summary class="btn indigo">📤 تصدير ▾</summary>
+            <div class="export-menu">
+              <button id="brief-copy-json-btn" class="btn indigo" type="button">📋 نسخ JSON لـ Agent 2</button>
+              <button id="brief-export-md-btn" class="btn" type="button">📝 تصدير Markdown</button>
+              <button id="brief-print-btn" class="btn" type="button">🖨️ طباعة التقرير</button>
+            </div>
+          </details>
           <button id="drawer-edit-btn" class="btn admin-only" type="button">✏️ إدارة</button>
-          <button id="drawer-close" class="btn" type="button">إغلاق</button>
+          <button id="drawer-close" class="btn" type="button">✕ إغلاق</button>
         </div>
       </div>
       <div id="brief-kpi-strip" class="brief-kpi-strip"></div>
@@ -1167,6 +1263,17 @@
         <button class="drawer-tab" data-dtab="runs" type="button">🕒 سجل التشغيلات</button>
       </div>
       <div id="drawer-body"></div>
+    </div>
+  </div>
+
+  <!-- Ad Creative Lightbox Modal -->
+  <div id="ad-lightbox" class="ad-lightbox-backdrop" role="dialog" aria-modal="true" aria-label="عرض صورة الإعلان">
+    <div class="ad-lightbox-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px">
+        <strong id="ad-lightbox-title" style="font-size:13px">صورة الإعلان</strong>
+        <button id="ad-lightbox-close" class="btn" type="button">✕ إغلاق</button>
+      </div>
+      <img id="ad-lightbox-img" src="" alt="صورة الإعلان بالحجم الكامل" />
     </div>
   </div>
 
@@ -2426,8 +2533,15 @@
     function buildDefaultBriefData(r) {
       const bp = r.bp || {};
       const me = r.me || {};
+      const ap = r.ap || {};
       const dna = r.dna || {};
-      const baseInsights = [
+      const syn = (ap.marketing_synthesis && typeof ap.marketing_synthesis === "object") ? ap.marketing_synthesis : null;
+      const synP1 = (syn && syn.persona_1) || {};
+      const synP2 = (syn && syn.persona_2) || {};
+      const synInsights = (syn && Array.isArray(syn.consumer_insights) && syn.consumer_insights.length)
+        ? syn.consumer_insights.map(ci => `• ${ci.insight} — [${ci.source || "داتا"}: "${ci.evidence_quote}"]`).join("\n")
+        : "";
+      const baseInsights = synInsights || [
         dna.customer_behavior_summary || "",
         (dna.top_praises || []).length ? `نقاط الإعجاب: ${(dna.top_praises || []).slice(0, 3).join(" • ")}` : "",
         (dna.top_pain_points || []).length ? `نقاط الألم: ${(dna.top_pain_points || []).slice(0, 3).join(" • ")}` : ""
@@ -2440,18 +2554,18 @@
         key_message: r.coverHero || me.positioning_usp || dna.value_proposition || "",
         tone_of_voice: toneOnly,
         persona_1: {
-          title: "العميل الأساسي (Persona 1)",
-          demographics: typeof dna.target_audience === "string" ? dna.target_audience : "",
-          psychographics: "",
-          buying_behaviour: "",
-          day_in_life: ""
+          title: synP1.title || "العميل الأساسي (Persona 1)",
+          demographics: synP1.demographics || (typeof dna.target_audience === "string" ? dna.target_audience : ""),
+          psychographics: synP1.psychographics || "",
+          buying_behaviour: synP1.buying_behaviour || "",
+          day_in_life: synP1.day_in_life || ""
         },
         persona_2: {
-          title: "الشريحة الثانوية (Persona 2)",
-          demographics: "",
-          psychographics: "",
-          buying_behaviour: "",
-          day_in_life: ""
+          title: synP2.title || "الشريحة الثانوية (Persona 2)",
+          demographics: synP2.demographics || "",
+          psychographics: synP2.psychographics || "",
+          buying_behaviour: synP2.buying_behaviour || "",
+          day_in_life: synP2.day_in_life || ""
         },
         consumer_insights: baseInsights,
         campaign: {
@@ -2802,7 +2916,7 @@
               <td class="mono" style="font-size:11px;white-space:nowrap">${escapeHtml(o.offer_id || "—")}</td>
               <td style="min-width:190px"><strong>${escapeHtml(o.title || "عرض")}</strong>${o.details_components && o.details_components !== o.title ? `<div class="panel-note" style="font-size:11px">${escapeHtml(o.details_components.slice(0, 140))}</div>` : ""}</td>
               <td class="mono" style="white-space:nowrap">${o.price_egp ? `${formatNumber(o.price_egp)} ج` : ""}${o.discount_pct ? ` <span class="chip rose">${o.discount_pct}%</span>` : ""}${!o.price_egp && !o.discount_pct ? "غير محدد" : ""}</td>
-              <td><span class="chip brass">${escapeHtml(o.offer_type || "عرض")}</span></td>
+              <td><span class="chip ${o.source_platform === "TikTok" ? "tiktok" : (o.source_platform === "Meta Ad" ? "rose" : "brass")}">${escapeHtml(o.source_platform || o.offer_type || "عرض")}</span></td>
               <td style="white-space:nowrap;font-size:11px">${escapeHtml(o.published_at ? formatShortDate(o.published_at) : "غير محدد")}</td>
               <td class="mono" style="white-space:nowrap;font-size:11px">👍 ${o.engagement?.likes ?? "—"} · 💬 ${o.engagement?.comments ?? "—"} · ↗ ${o.engagement?.shares ?? "—"} · 👁 ${o.engagement?.views ? formatCompact(o.engagement.views) : "—"}</td>
             </tr>`).join("")}</tbody></table></div>`
@@ -2814,7 +2928,7 @@
             <div class="reel-link-card" style="flex-direction:column;align-items:stretch;gap:6px">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
                 <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1">
-                  <span class="chip indigo">${escapeHtml(rl.platform || "Facebook")}</span>
+                  <span class="chip ${rl.platform === "TikTok" ? "tiktok" : "indigo"}">${escapeHtml(rl.platform || "Facebook")}</span>
                   <a href="${escapeHtml(rl.url || "#")}" target="_blank" style="color:var(--accent-teal);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml((rl.url || "").slice(0, 48))}...</a>
                 </div>
                 <div class="pill-row">
@@ -2874,13 +2988,19 @@
             </div>
             <div class="panel-note" data-ad-body="${idx}" style="white-space:pre-line;color:var(--text-primary);margin-top:4px">${escapeHtml(isLongAd ? intel.cleaned.slice(0, 240) + "..." : intel.cleaned)}</div>
             ${isLongAd ? `<button class="expand-toggle" data-expand-ad="${idx}" type="button">عرض النص كاملاً</button>` : ""}
-            ${a.ad_image_url ? `<a href="${escapeHtml(a.ad_image_url)}" target="_blank" rel="noopener" style="display:block;margin-top:8px"><img src="${escapeHtml(a.ad_image_url)}" loading="lazy" alt="صورة الإعلان" style="max-height:220px;width:100%;object-fit:contain;border:2px solid #111;border-radius:8px;background:#faf7f2" /></a>` : ""}
-            ${a.offer_details && (a.offer_details.offer_title || a.offer_details.price_egp || a.offer_details.discount_pct || a.offer_details.conditions) ? `<div class="pain-item" style="border-right-color:var(--accent-brass);margin-top:8px;font-size:12px">
-              <strong>تفاصيل العرض من التصميم (OCR):</strong> ${escapeHtml(a.offer_details.offer_title || a.target_offer || "عرض مرصود")}
-              ${a.offer_details.price_egp ? ` | <span class="mono">السعر: ${escapeHtml(String(a.offer_details.price_egp))} ج</span>` : ""}
-              ${a.offer_details.discount_pct ? ` | <span class="mono">خصم ${escapeHtml(String(a.offer_details.discount_pct))}%</span>` : ""}
-              ${a.offer_details.items_components ? `<div class="panel-note" style="font-size:11px;margin-top:2px">المكونات: ${escapeHtml(String(a.offer_details.items_components))}</div>` : ""}
-              ${a.offer_details.conditions ? `<div class="panel-note" style="font-size:11px;margin-top:2px">الشروط: ${escapeHtml(String(a.offer_details.conditions))}</div>` : ""}
+            ${a.ad_image_url ? `<div style="margin-top:8px">
+              <img class="ad-creative-thumb" data-lightbox-src="${escapeHtml(a.ad_image_url)}" data-lightbox-title="${escapeHtml(a.offer_details?.offer_title || intel.headline)}" src="${escapeHtml(a.ad_image_url)}" loading="lazy" alt="صورة الإعلان" style="max-height:240px;width:100%;object-fit:contain;border:2px solid #111;border-radius:8px;background:#faf7f2;cursor:zoom-in" />
+              <div class="pill-row" style="margin-top:5px">
+                <button class="expand-toggle" type="button" data-lightbox-src="${escapeHtml(a.ad_image_url)}" data-lightbox-title="${escapeHtml(a.offer_details?.offer_title || intel.headline)}">🔍 فتح الصورة بالحجم الكامل</button>
+                <a class="expand-toggle" href="${escapeHtml(a.ad_image_url)}" target="_blank" rel="noopener" style="text-decoration:none">↗ رابط دائم (Storage)</a>
+              </div>
+            </div>` : ""}
+            ${a.offer_details && (a.offer_details.offer_title || a.offer_details.price_egp || a.offer_details.discount_pct || a.offer_details.conditions || a.offer_details.items_components) ? `<div class="pain-item" style="border-right-color:var(--accent-brass);margin-top:8px;font-size:12px">
+              <strong>🎁 تفاصيل العرض من التصميم (OCR):</strong> ${escapeHtml(a.offer_details.offer_title || a.target_offer || "عرض مرصود")}
+              ${a.offer_details.price_egp ? ` | <span class="chip teal mono" style="padding:1px 6px;font-size:11px">السعر: ${escapeHtml(String(a.offer_details.price_egp))} ج</span>` : ""}
+              ${a.offer_details.discount_pct ? ` | <span class="chip rose mono" style="padding:1px 6px;font-size:11px">خصم ${escapeHtml(String(a.offer_details.discount_pct))}%</span>` : ""}
+              ${a.offer_details.items_components ? `<div class="panel-note" style="font-size:11.5px;margin-top:4px"><strong>المكونات:</strong> ${escapeHtml(String(a.offer_details.items_components))}</div>` : ""}
+              ${a.offer_details.conditions ? `<div class="panel-note" style="font-size:11.5px;margin-top:2px"><strong>الشروط:</strong> ${escapeHtml(String(a.offer_details.conditions))}</div>` : ""}
             </div>` : ""}
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;flex-wrap:wrap">
               <span class="panel-note mono" style="font-size:11px">ID: ${escapeHtml(a.ad_id || "—")}</span>
@@ -2898,31 +3018,67 @@
             const plat = isObj ? String(c.platform || "").trim() : "";
             const isBrandReply = isObj && Boolean(c.is_brand_reply);
             return `<div class="comment-item ${idx >= 5 ? "extra-comment-item" : ""}" style="${idx >= 5 ? "display:none" : ""}">
-              ${(author || plat || isBrandReply) ? `<div class="pill-row" style="margin-bottom:4px">
-                ${author ? `<strong style="font-size:11.5px;color:var(--text-primary)">${escapeHtml(author)}</strong>` : ""}
-                ${isBrandReply ? `<span class="chip teal" style="font-size:10px;padding:1px 6px">رد البراند</span>` : ""}
-                ${plat ? `<span class="chip indigo" style="font-size:10px;padding:1px 6px">${escapeHtml(plat)}</span>` : ""}
-              </div>` : ""}
+              <div class="pill-row" style="margin-bottom:4px">
+                <strong style="font-size:11.5px;color:var(--text-primary)">👤 ${escapeHtml(author || "حساب غير ظاهر الاسم")}</strong>
+                ${isBrandReply ? `<span class="chip teal" style="font-size:10px;padding:1px 6px">✅ رد البراند</span>` : ""}
+                ${plat ? `<span class="chip ${plat === "TikTok" ? "tiktok" : "indigo"}" style="font-size:10px;padding:1px 6px">${escapeHtml(plat)}</span>` : ""}
+              </div>
               <div>${escapeHtml(text || "—")}</div>
             </div>`;
           }).join("")}</div>${r.rawComments.length > 5 ? `<button class="expand-toggle" id="toggle-comments-btn" type="button">عرض المزيد (${r.rawComments.length - 5})</button>` : ""}`
         : `<div class="empty-state">لا توجد تعليقات خام مسجلة لهذا البراند.</div>`;
 
-      // Competitive Environment (same category peers)
+      // Visual Competitive Tiers Cards (same category peers — 100% real metrics)
       const peers = state.records
         .filter(x => x.id !== r.id && x.category === r.category)
         .sort((a, b) => (b.market_role === r.market_role ? 1 : 0) - (a.market_role === r.market_role ? 1 : 0) || b.powerScore - a.powerScore)
         .slice(0, 5);
-      const compRows = [r, ...peers].map((p, idx) => `
-        <tr class="${idx === 0 ? "peer-self" : ""}">
-          <td>${escapeHtml(p.brand_name.split("|")[0].trim())}${idx === 0 ? " (البراند)" : ""}</td>
-          <td>${p.market_role === "local_battlefield" ? "⚔️ الإسماعيلية" : "💡 إلهام"}</td>
-          <td class="mono">${formatCompact(p.totalFollowers)}</td>
-          <td class="mono">${p.activeAdsCount}</td>
-          <td class="mono">${p.rating !== null ? p.rating.toFixed(1) + "★" : "—"}</td>
-          <td>${escapeHtml(formatArabicValue(p.priceTransparency, "price_transparency"))}</td>
-          <td class="mono">${p.powerScore}</td>
-        </tr>`).join("");
+      const compGroup = [r, ...peers];
+      const maxPeerPower = Math.max(...compGroup.map(x => Number(x.powerScore || 0)), 1);
+      const compTierCardsHtml = compGroup.map((p, idx) => {
+        const pScore = Number(p.powerScore || 0);
+        const demandTier = (pScore >= 70 || (pScore === maxPeerPower && pScore >= 50))
+          ? { label: "👑 قائد السوق", cls: "teal" }
+          : (pScore >= 45 ? { label: "⚔️ منافس قوي", cls: "brass" } : { label: "🌱 صاعد", cls: "indigo" });
+        const trCls = p.priceTransparency === "public" ? "teal" : (p.priceTransparency === "mixed" ? "brass" : "rose");
+        const pOffers = Array.isArray(p.me?.offers_log) ? p.me.offers_log : [];
+        const pPrices = pOffers.map(o => Number(o.price_egp)).filter(n => Number.isFinite(n) && n >= 10 && n <= 2000);
+        const priceRangeLabel = pPrices.length ? `${Math.min(...pPrices)}–${Math.max(...pPrices)} ج` : (p.price_tier || "");
+        const barW = Math.max(8, Math.min(100, pScore));
+        return `<div class="comp-tier-card ${idx === 0 ? "is-self" : ""}">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
+            <strong style="font-size:12.5px;line-height:1.3">${escapeHtml(p.brand_name.split("|")[0].trim())}${idx === 0 ? ` <span class="chip brass" style="font-size:9.5px;padding:1px 5px">البراند</span>` : ""}</strong>
+            <span class="chip mono" style="font-size:10.5px;padding:1px 6px">Power ${pScore}</span>
+          </div>
+          <div class="pill-row">
+            <span class="chip ${demandTier.cls}" style="font-size:10px;padding:1px 6px">${demandTier.label}</span>
+            <span class="chip ${p.market_role === "local_battlefield" ? "brass" : "indigo"}" style="font-size:10px;padding:1px 6px">${p.market_role === "local_battlefield" ? "⚔️ الإسماعيلية" : "💡 إلهام"}</span>
+          </div>
+          <div class="power-bar-track"><div class="power-bar-fill" style="width:${barW}%"></div></div>
+          <div class="pill-row" style="font-size:10.5px">
+            <span class="chip ${trCls}" style="font-size:10px;padding:1px 6px">${escapeHtml(formatArabicValue(p.priceTransparency, "price_transparency"))}${priceRangeLabel ? ` · ${escapeHtml(priceRangeLabel)}` : ""}</span>
+          </div>
+          <div class="pill-row mono" style="font-size:10.5px;color:var(--text-secondary)">
+            <span>👥 ${formatCompact(p.totalFollowers)}</span>
+            <span>· ★ ${p.rating !== null ? p.rating.toFixed(1) : "—"}</span>
+            <span>· 📢 ${p.activeAdsCount}</span>
+            <span>· 🎁 ${pOffers.length}</span>
+          </div>
+        </div>`;
+      }).join("");
+
+      // Marketing Synthesizer Citation Contract helpers (Wing 3)
+      const syn = (r.ap.marketing_synthesis && typeof r.ap.marketing_synthesis === "object") ? r.ap.marketing_synthesis : null;
+      const renderQuotesBox = (quotes, emptyText) => {
+        const cleanQ = Array.isArray(quotes) ? quotes.filter(Boolean) : [];
+        if (!cleanQ.length) return `<div class="citation-box"><span class="panel-note">📌 ${escapeHtml(emptyText || "لا توجد اقتباسات حرفية مسجلة بعد — يُستكمل مع العميل.")}</span></div>`;
+        return `<div class="citation-box"><strong>📌 الأدلة والاقتباسات من الداتا (Citation Contract):</strong>${cleanQ.map(q => `<div class="citation-quote">«${escapeHtml(String(q))}»</div>`).join("")}</div>`;
+      };
+      const insightsQuotesHtml = (syn && Array.isArray(syn.consumer_insights) && syn.consumer_insights.length)
+        ? `<div class="citation-box"><strong>📌 الأدلة والمصادر الداعمة للرؤى (Citation Contract):</strong>${syn.consumer_insights.map(ci => `<div class="citation-quote">• <strong>${escapeHtml(ci.insight)}</strong><br/><span class="panel-note" style="font-size:11px">[${escapeHtml(ci.source || "داتا")}] «${escapeHtml(ci.evidence_quote)}»</span></div>`).join("")}</div>`
+        : renderQuotesBox([], "بانتظار تشغيل marketing_synthesizer ببيانات نظيفة.");
+      const rm = r.ap.reply_metrics || null;
+      const rmText = (rm && rm.audience_comments_count) ? ` (${rm.reply_rate_pct != null ? rm.reply_rate_pct + "% — " : ""}${rm.brand_replies_count || 0} ردود براند من ${rm.audience_comments_count} تعليق)` : "";
 
       // Brand Runs Log (Tab 5: snapshots + market events)
       const snaps = (state.snapshotsByBrand.get(r.id) || []).slice().sort((a, b) => new Date(b.captured_at || 0) - new Date(a.captured_at || 0));
@@ -3046,39 +3202,42 @@
           <div class="dna-section">
             <div class="brief-section-head"><h4>👥 الجمهور وسلوك التفاعل والتعليقات الخام</h4>${renderSourceBadge("auto")}</div>
             <div class="pill-row" style="margin:6px 0">
-              ${Object.entries(r.ap.followers_breakdown || {}).map(([plat, cnt]) => `<span class="chip teal mono">${escapeHtml(plat)}: ${formatCompact(cnt)}</span>`).join("")}
+              ${Object.entries(r.ap.followers_breakdown || {}).map(([plat, cnt]) => `<span class="chip ${plat === "TikTok" ? "tiktok" : "teal"} mono">${escapeHtml(plat)}: ${formatCompact(cnt)}</span>`).join("")}
             </div>
-            <p class="panel-note">سلوك الرد: <strong>${escapeHtml(formatArabicValue(r.ap.reply_behavior, "reply_behavior"))}</strong></p>
+            <p class="panel-note">سلوك الرد: <strong>${escapeHtml(formatArabicValue(r.ap.reply_behavior, "reply_behavior"))}</strong>${escapeHtml(rmText)}</p>
             <div class="pill-row" style="margin-top:6px">${(r.dna?.top_praises || []).map(p => `<span class="chip teal">${escapeHtml(p)}</span>`).join("")}</div>
             <div class="pill-row" style="margin-top:6px">${(r.dna?.top_pain_points || []).map(p => `<span class="chip rose">${escapeHtml(p)}</span>`).join("")}</div>
             <div style="margin-top:10px">${commentsHtml}</div>
           </div>
 
           <div class="dna-section">
-            <div class="brief-section-head"><h4>⚔️ البيئة التنافسية (Competitive Environment)</h4>${renderSourceBadge("auto")}</div>
-            <div class="brief-table-wrap"><table class="brief-table"><thead><tr><th>البراند</th><th>السوق</th><th>المتابعون</th><th>الإعلانات</th><th>التقييم</th><th>شفافية السعر</th><th>Power</th></tr></thead><tbody>${compRows}</tbody></table></div>
+            <div class="brief-section-head"><h4>⚔️ المستويات التنافسية (Competitive Tiers)</h4>${renderSourceBadge("auto")}</div>
+            <div class="comp-tiers-grid">${compTierCardsHtml}</div>
           </div>
 
           <div class="brief-grid-2">
             <div class="dna-section">
-              <div class="brief-section-head"><h4>🧑 Target Persona 1</h4>${confirmControlHtml("persona_1", fs)}</div>
-              <div class="brief-field"><label>البيانات الديموغرافية (Demographics)</label><input class="brief-input" data-brief-field="persona_1.demographics" value="${escapeHtml(bd.persona_1.demographics)}" placeholder="السن، النوع، المنطقة، الدخل..."></div>
-              <div class="brief-field"><label>النفسية والاهتمامات (Psychographics)</label><input class="brief-input" data-brief-field="persona_1.psychographics" value="${escapeHtml(bd.persona_1.psychographics)}" placeholder="القيم، الدوافع، المخاوف..."></div>
-              <div class="brief-field"><label>سلوك الشراء (Buying behaviour)</label><input class="brief-input" data-brief-field="persona_1.buying_behaviour" value="${escapeHtml(bd.persona_1.buying_behaviour)}" placeholder="متى وكيف يشتري؟ أونلاين أم محل؟"></div>
-              <div class="brief-field"><label>يوم في حياته (Day in life)</label><textarea class="brief-textarea" data-brief-field="persona_1.day_in_life" placeholder="روتين يومي يوضح لحظات الاحتياج للبراند...">${escapeHtml(bd.persona_1.day_in_life)}</textarea></div>
+              <div class="brief-section-head"><h4>🧑 ${escapeHtml(bd.persona_1.title || "Target Persona 1")}</h4>${confirmControlHtml("persona_1", fs)}</div>
+              <div class="brief-field"><label>البيانات الديموغرافية (Demographics)</label><input class="brief-input" data-brief-field="persona_1.demographics" value="${escapeHtml(bd.persona_1.demographics)}" placeholder="غير مرصود في الداتا — يُستكمل مع العميل"></div>
+              <div class="brief-field"><label>النفسية والاهتمامات (Psychographics)</label><input class="brief-input" data-brief-field="persona_1.psychographics" value="${escapeHtml(bd.persona_1.psychographics)}" placeholder="غير مرصود في الداتا — يُستكمل مع العميل"></div>
+              <div class="brief-field"><label>سلوك الشراء (Buying behaviour)</label><input class="brief-input" data-brief-field="persona_1.buying_behaviour" value="${escapeHtml(bd.persona_1.buying_behaviour)}" placeholder="غير مرصود في الداتا — يُستكمل مع العميل"></div>
+              <div class="brief-field"><label>يوم في حياته (Day in life)</label><textarea class="brief-textarea" data-brief-field="persona_1.day_in_life" placeholder="غير مرصود في الداتا — يُستكمل مع العميل">${escapeHtml(bd.persona_1.day_in_life)}</textarea></div>
+              ${renderQuotesBox(syn?.persona_1?.evidence_quotes, "لا توجد اقتباسات حرفية كافية لـ Persona 1 بعد.")}
             </div>
             <div class="dna-section">
-              <div class="brief-section-head"><h4>🧑 Target Persona 2</h4>${confirmControlHtml("persona_2", fs)}</div>
-              <div class="brief-field"><label>البيانات الديموغرافية (Demographics)</label><input class="brief-input" data-brief-field="persona_2.demographics" value="${escapeHtml(bd.persona_2.demographics)}" placeholder="السن، النوع، المنطقة، الدخل..."></div>
-              <div class="brief-field"><label>النفسية والاهتمامات (Psychographics)</label><input class="brief-input" data-brief-field="persona_2.psychographics" value="${escapeHtml(bd.persona_2.psychographics)}" placeholder="القيم، الدوافع، المخاوف..."></div>
-              <div class="brief-field"><label>سلوك الشراء (Buying behaviour)</label><input class="brief-input" data-brief-field="persona_2.buying_behaviour" value="${escapeHtml(bd.persona_2.buying_behaviour)}" placeholder="متى وكيف يشتري؟"></div>
-              <div class="brief-field"><label>يوم في حياته (Day in life)</label><textarea class="brief-textarea" data-brief-field="persona_2.day_in_life" placeholder="روتين يومي مختصر...">${escapeHtml(bd.persona_2.day_in_life)}</textarea></div>
+              <div class="brief-section-head"><h4>🧑 ${escapeHtml(bd.persona_2.title || "Target Persona 2")}</h4>${confirmControlHtml("persona_2", fs)}</div>
+              <div class="brief-field"><label>البيانات الديموغرافية (Demographics)</label><input class="brief-input" data-brief-field="persona_2.demographics" value="${escapeHtml(bd.persona_2.demographics)}" placeholder="غير مرصود في الداتا — يُستكمل مع العميل"></div>
+              <div class="brief-field"><label>النفسية والاهتمامات (Psychographics)</label><input class="brief-input" data-brief-field="persona_2.psychographics" value="${escapeHtml(bd.persona_2.psychographics)}" placeholder="غير مرصود في الداتا — يُستكمل مع العميل"></div>
+              <div class="brief-field"><label>سلوك الشراء (Buying behaviour)</label><input class="brief-input" data-brief-field="persona_2.buying_behaviour" value="${escapeHtml(bd.persona_2.buying_behaviour)}" placeholder="غير مرصود في الداتا — يُستكمل مع العميل"></div>
+              <div class="brief-field"><label>يوم في حياته (Day in life)</label><textarea class="brief-textarea" data-brief-field="persona_2.day_in_life" placeholder="غير مرصود في الداتا — يُستكمل مع العميل">${escapeHtml(bd.persona_2.day_in_life)}</textarea></div>
+              ${renderQuotesBox(syn?.persona_2?.evidence_quotes, "لا توجد أدلة كافية لشريحة ثانية — يُستكمل مع العميل.")}
             </div>
           </div>
 
           <div class="dna-section">
             <div class="brief-section-head"><h4>🔍 رؤى المستهلك (Consumer Insights)</h4>${confirmControlHtml("consumer_insights", fs)}</div>
             <div class="brief-field"><textarea class="brief-textarea" data-brief-field="consumer_insights" placeholder="ما الذي يحرك العميل فعلاً ولماذا يتردد أو يشتري؟">${escapeHtml(bd.consumer_insights)}</textarea></div>
+            ${insightsQuotesHtml}
           </div>
         </div>
 
@@ -3232,6 +3391,24 @@
           }
         });
       });
+
+      document.querySelectorAll("#drawer-body [data-lightbox-src]").forEach(el => {
+        el.addEventListener("click", () => {
+          const lb = document.getElementById("ad-lightbox");
+          const img = document.getElementById("ad-lightbox-img");
+          const ttl = document.getElementById("ad-lightbox-title");
+          if (lb && img) {
+            img.src = el.dataset.lightboxSrc;
+            if (ttl) ttl.textContent = el.dataset.lightboxTitle || "صورة الإعلان";
+            lb.classList.add("open");
+          }
+        });
+      });
+
+      const closeExport = () => { const d = document.getElementById("brief-export-details"); if (d) d.open = false; };
+      document.getElementById("brief-copy-json-btn").addEventListener("click", closeExport, { once: true });
+      document.getElementById("brief-export-md-btn").addEventListener("click", closeExport, { once: true });
+      document.getElementById("brief-print-btn").addEventListener("click", closeExport, { once: true });
 
       setDrawerTab(initialTab);
       document.getElementById("drawer-backdrop").classList.add("open");
@@ -3522,9 +3699,15 @@
     document.getElementById("download-ics-btn").addEventListener("click", downloadIcs);
     document.getElementById("refresh-btn").addEventListener("click", loadDashboardData);
     document.getElementById("drawer-close").addEventListener("click", closeDrawer);
+    const lbClose = document.getElementById("ad-lightbox-close");
+    if (lbClose) lbClose.addEventListener("click", () => document.getElementById("ad-lightbox").classList.remove("open"));
+    const lbBack = document.getElementById("ad-lightbox");
+    if (lbBack) lbBack.addEventListener("click", e => { if (e.target.id === "ad-lightbox") lbBack.classList.remove("open"); });
     document.getElementById("drawer-backdrop").addEventListener("click", e => { if (e.target.id === "drawer-backdrop") closeDrawer(); });
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") {
+        const lb = document.getElementById("ad-lightbox");
+        if (lb && lb.classList.contains("open")) { lb.classList.remove("open"); return; }
         closeDrawer();
         document.getElementById("report-backdrop").classList.remove("open");
         document.getElementById("admin-backdrop").classList.remove("open");

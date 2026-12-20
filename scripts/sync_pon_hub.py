@@ -196,6 +196,11 @@ _SCRIPT_BUSINESS_META: dict[str, dict[str, str]] = {
         "purpose_ar": "يحدّث بيانات الأكاديمية ويخدم مجلد pon-academy فقط بشكل مستقل على المنفذ 8091.",
         "status": "نشط",
     },
+    "agent_evaluator.py": {
+        "title_ar": "محرك التقييم المزدوج للوكلاء",
+        "purpose_ar": "يقيّم كل أيجنت بمسارين مستقلين (التشغيل Track A والقدرات الـ 6 Track B) مع بوابات الأمان وقاعدة الرفع التدريجي.",
+        "status": "نشط",
+    },
 }
 
 
@@ -585,11 +590,38 @@ def load_batch_missions() -> dict[str, Any]:
     }
 
 
+def load_agent_eval_log() -> dict[str, Any]:
+    eval_path = _ROOT_DIR / "data" / "agent_eval_log.json"
+    doc: dict[str, Any] = {}
+    if eval_path.exists():
+        try:
+            loaded = json.loads(_read_text(eval_path))
+            if isinstance(loaded, dict):
+                doc = loaded
+        except Exception:
+            doc = {}
+    agents_map = doc.get("agents") if isinstance(doc.get("agents"), dict) else {}
+    batches = doc.get("batch_evaluations") if isinstance(doc.get("batch_evaluations"), list) else []
+    run_events = doc.get("run_events") if isinstance(doc.get("run_events"), list) else []
+    return {
+        "schema_version": doc.get("schema_version", "1.0"),
+        "updated_at": doc.get("updated_at"),
+        "agents": agents_map,
+        "recent_batches": list(reversed(batches[-10:])),
+        "summary": {
+            "agents_count": len(agents_map),
+            "batch_evaluations_count": len(batches),
+            "run_events_count": len(run_events),
+        },
+    }
+
+
 def collect_docs_bundle() -> list[dict[str, str]]:
     doc_paths = [
         (_ROOT_DIR / "AGENTS.md", "غرفة التحكم والأوامر (AGENTS.md)"),
         (_ROOT_DIR / "README.md", "واجهة المشروع (README.md)"),
         (_ROOT_DIR / "docs" / "AGENT_1_PROGRESS.md", "متابعة التقدم والمهام"),
+        (_ROOT_DIR / "docs" / "AGENT_EVAL_MATRIX.md", "مصفوفة التقييم المزدوج للوكلاء"),
         (_ROOT_DIR / "docs" / "DECISIONS_AND_SOLUTIONS.md", "سجل القرارات والمشاكل وحلولها"),
         (_ROOT_DIR / "docs" / "BACKLOG_IDEAS.md", "الأفكار المستقبلية (Parking Lot)"),
         (_ROOT_DIR / "docs" / "03-outputs-and-usage" / "DASHBOARD_AND_COMMANDS.md", "دليل التشغيل والداشبورد والأوامر"),
@@ -619,6 +651,7 @@ def build_hub_payload() -> dict[str, Any]:
     tech = collect_technical_inventory()
     ops = load_ops_telemetry()
     batch_missions = load_batch_missions()
+    agent_eval = load_agent_eval_log()
     docs_bundle = collect_docs_bundle()
 
     return {
@@ -676,6 +709,7 @@ def build_hub_payload() -> dict[str, Any]:
         "git_log": git_commits,
         "ops_telemetry": ops,
         "batch_missions": batch_missions,
+        "agent_eval": agent_eval,
         "technical_inventory": tech,
         "docs_bundle": docs_bundle,
     }
@@ -699,6 +733,7 @@ def sync_pon_hub(out_js: Path | None = None) -> dict[str, Any]:
         "gaps_count": len(payload["gaps_solutions"]),
         "ops_runs": payload["ops_telemetry"]["summary"]["total_runs"],
         "missions_count": payload["batch_missions"]["summary"]["total_missions"],
+        "eval_agents": payload["agent_eval"]["summary"]["agents_count"],
         "output_file": str(target),
     }
 

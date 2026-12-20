@@ -639,6 +639,98 @@
       }).join("") || `<div class="empty-state">لا توجد مهارات مطابقة للبحث الحالي.</div>`;
     }
 
+    function renderAgentEvalPanel() {
+      const ev = D.agent_eval || {};
+      const agentsObj = ev.agents || {};
+      const agentList = Object.values(agentsObj);
+      if (!agentList.length) {
+        return `<div class="panel" id="agent-eval-panel"><div class="panel-head"><h2 class="panel-title">بطاقة التقييم المزدوج للوكلاء (Dual-Track Evaluation)</h2></div><div class="empty-state">لم يُسجّل أي تقييم بعد — شغّل agent_evaluator.py لتوليد السجل.</div></div>`;
+      }
+      const lvlTone = lvl => lvl === "L3" ? "mint" : (lvl === "L2" ? "yellow" : "coral");
+      return `
+        <div class="panel" id="agent-eval-panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">بطاقة التقييم المزدوج للوكلاء (Dual-Track Agent Evaluation)</h2>
+              <p class="panel-note">مساران مستقلان بدون متوسط مدمج: كفاءة التشغيل (Track A) + القدرات الـ 6 (Track B) + بوابات الأمان وقاعدة الرفع التدريجي (دفعتين متتاليتين).</p>
+            </div>
+            <span class="badge lavender">${agentList.length} وكلاء مسجّلين</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            ${agentList.map(ag => {
+              const ta = ag.track_a || {};
+              const tm = ta.metrics || {};
+              const tb = ag.track_b || {};
+              const caps = Object.entries(tb.capabilities || {});
+              const wf = ag.weakest_focus || {};
+              const gatesOk = Boolean(ag.hard_gates_ok);
+              const isPlanned = ag.status === "planned";
+              return `
+                <article class="card soft" data-eval-agent="${esc(ag.agent_id)}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                    <div class="pill-row">
+                      <span class="badge mono">${esc(ag.agent_id)}</span>
+                      <strong style="font-size:15px">${esc(ag.name_ar || ag.agent_id)}</strong>
+                      <span class="badge ${isPlanned ? "lavender" : "mint"}">${isPlanned ? "مخطط / جاهز للربط" : "نشط"}</span>
+                    </div>
+                    <div class="pill-row">
+                      <span class="badge ${gatesOk ? "mint" : "coral"}">${gatesOk ? "🔒 بوابات الأمان: ناجحة" : "⛔ بوابة أمان متعثرة — الترقية موقوفة"}</span>
+                      <span class="badge yellow">الإشراف: ${esc(ag.supervision_mode || "مراجعة كاملة")}</span>
+                    </div>
+                  </div>
+
+                  <div class="grid-2">
+                    <div class="card">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                        <strong>المسار الأول (Track A) — كفاءة التشغيل</strong>
+                        <span class="badge ${lvlTone(ta.level)}">${esc(ta.level || "L1")} • Ratchet ${esc(ta.consecutive_passes ?? 0)}/2</span>
+                      </div>
+                      <div class="pill-row">
+                        <span class="badge mono">📊 الاكتمال: ${esc(tm.completeness_pct ?? 0)}%</span>
+                        <span class="badge mono">⏱ الزمن/براند: ${esc(tm.duration_per_brand_s ?? 0)}s</span>
+                        <span class="badge mono">💰 التكلفة/براند: $${Number(tm.cost_per_brand_usd || 0).toFixed(5)}</span>
+                        <span class="badge mono">⚠️ الأخطاء: ${esc(tm.error_retry_rate_pct ?? 0)}%</span>
+                        <span class="badge mono">✨ نظافة المخرجات: ${esc(tm.output_cleanliness_pct ?? 0)}%</span>
+                      </div>
+                      <p class="panel-note">العينة: ${esc(tm.sample_size ?? 0)} براند • الصعوبة: ${esc(ag.difficulty_tier || "Standard")} • آخر دفعة: ${esc(ag.last_evaluated_mission || "—")}</p>
+                    </div>
+
+                    <div class="card" style="background:var(--yellow)">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                        <strong>🎯 أضعف نقطة للتركيز عليها</strong>
+                        <span class="badge mono">${esc(wf.track || "Track B")} • ${esc(wf.level || "L1")}</span>
+                      </div>
+                      <strong style="font-size:14px">${formatInlineText(wf.label_ar || "—")}</strong>
+                      <p class="panel-note" style="color:#111111">${formatInlineText(wf.note_ar || "—")}</p>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                      <strong>المسار الثاني (Track B) — القدرات الـ 6 المستقلة</strong>
+                      <span class="badge ${lvlTone(tb.level)}">${esc(tb.level || "L1")} • Ratchet ${esc(tb.consecutive_passes ?? 0)}/2</span>
+                    </div>
+                    <div class="grid-auto">
+                      ${caps.map(([k, cap]) => `
+                        <div class="card soft" data-eval-cap="${esc(k)}" style="padding:10px 12px;gap:5px">
+                          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                            <strong style="font-size:12.5px">${esc(cap.name_ar || k)}</strong>
+                            <span class="badge ${lvlTone(cap.level)} mono" style="font-size:10.5px">${esc(cap.level || "L1")} • ${esc(cap.score ?? 0)}</span>
+                          </div>
+                          <span class="panel-note mono" style="font-size:10.5px">${esc(cap.name_en || k)} • سلسلة الترقية ${esc(cap.consecutive_passes ?? 0)}/2</span>
+                          <p class="panel-note" style="font-size:11.5px;color:var(--text-primary)">${formatInlineText(cap.note_ar || "—")}</p>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
     function renderTab2AgentsAndSkills() {
       const box = document.getElementById("tab-agents");
       const agents = D.project?.agents || [];
@@ -666,6 +758,8 @@
             `).join("")}
           </div>
         </div>
+
+        ${renderAgentEvalPanel()}
 
         <div class="panel">
           <div class="panel-head">

@@ -29,7 +29,7 @@ When the owner speaks casually without a command, **do NOT guess or output heavy
 | Scope / Command | Active Wing & Skills | Scripts / Checks | Skipped Overhead |
 |---|---|---|---|
 | `HELP` / `STATUS` / `RESUME` / Casual Q&A | Orchestrator only | Read `docs/AGENT_1_PROGRESS.md` / `git log -n 5` | Full QA, scraper runs, `sync_pon_hub.py` |
-| `RUN AGENT 1` / `RUN BATCH` | Wing 3 (`power-of-now-marketing-rules.md`) | `scripts/scrapers.py`, `scripts/deep_scraper_v5.py`, `scripts/ops_validator.py`, `scripts/sync_pon_hub.py` | UI skills, `docs/01-inventory/` edits |
+| `RUN AGENT 1` / `RUN BATCH` | Wing 3 (`power-of-now-marketing-rules.md`) | `scripts/scrapers.py`, `scripts/deep_scraper_v5.py`, `scripts/ops_validator.py`, `scripts/agent_evaluator.py`, `scripts/sync_pon_hub.py` | UI skills, `docs/01-inventory/` edits |
 | `ADD SCREENSHOTS` | Wing 3 + Vision | `scripts/ingest_screenshots.py`, Supabase non-destructive check, `scripts/sync_pon_hub.py` | Full scraper re-run, UI edits |
 | `FIX UI` | Wing 2 (`frontend-design`, `web-design-guidelines`, `power-of-now-ui-rules.md`) | UI render/syntax check, Doc-Sync, `scripts/sync_pon_hub.py` | Python scrapers, Marketing skills |
 | `QUICK FIX` | Wing 1 (`systematic-debugging`, `verification-before-completion`) | Targeted test on changed module + Doc-Sync if behavior changed | Brainstorming, unrelated wings |
@@ -60,6 +60,12 @@ When the owner speaks casually without a command, **do NOT guess or output heavy
      3. **Evidence Completeness %:** Field coverage + exact diagnosis for empty fields (`No Account` vs `Session Expired / Needs REFRESH LOGIN` vs `Scrape Error`).
      4. **Skills & Modules Invoked (`Skills Used`):** Exact `.agent/skills/` and pipeline modules executed vs. skipped by Conditional Routing.
      5. **Verdict:** `✅ PASS` / `⚠️ PARTIAL` / `❌ FAIL`.
+3. **Dual-Track Agent Evaluation ([`docs/AGENT_EVAL_MATRIX.md`](docs/AGENT_EVAL_MATRIX.md) & `data/agent_eval_log.json`):**
+   - Separate grades per `agent_id` (`agent_1`, future `agent_2`) — **never one blended average**: **`Track A`** (Operational KPIs: completeness, time/cost, error/retry rate, output cleanliness) and **`Track B`** (6 Capabilities: `Disambiguation`, `Comprehension`, `Structured Extraction`, `Evidence Reasoning`, `Calibration & Honesty`, `Synthesis & Handoff`).
+   - **Post-`Run`:** lightweight operational telemetry + behavioral alert check in `run_events`.
+   - **Post-`Batch`:** full Dual-Track Evaluation Card assigning `L1` / `L2` / `L3` per track & per capability plus supervision mode (`L1`: Full Review, `L2`: Spot-check, `L3`: Exception-only).
+   - **Hard Gates:** Failure in secret safety, brand data isolation, or preserving confirmed `client_briefs` edits immediately freezes promotion regardless of score.
+   - **Ratchet Rule:** Promotion requires passing across **2 consecutive comparable-difficulty batches** (tightening thresholds + harder scenarios); any regression resets the streak and opens a `Gap` in `docs/DECISIONS_AND_SOLUTIONS.md` without loosening criteria.
 
 ## Permanent Core Rules
 - **Strict Market Role:** `market_role = 'local_battlefield'` **ONLY** when `governorate == 'Ismailia'`; all other governorates = `'inspiration_lab'`.

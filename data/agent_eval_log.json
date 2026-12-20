@@ -1,0 +1,258 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-20T11:29:32.753305+00:00",
+  "agents": {
+    "agent_1": {
+      "agent_id": "agent_1",
+      "name_ar": "Agent 1 — جامع استخبارات السوق والمنافسين",
+      "status": "active",
+      "supervision_mode": "مراجعة كاملة (Full Review)",
+      "difficulty_tier": "Standard",
+      "track_a": {
+        "level": "L1",
+        "consecutive_passes": 0,
+        "metrics": {
+          "sample_size": 9,
+          "completeness_pct": 92.9,
+          "duration_per_brand_s": 214.6,
+          "cost_per_brand_usd": 0.00074,
+          "error_retry_rate_pct": 0.0,
+          "output_cleanliness_pct": 88.0
+        }
+      },
+      "track_b": {
+        "level": "L1",
+        "consecutive_passes": 0,
+        "capabilities": {
+          "disambiguation": {
+            "name_ar": "التمييز والتحقق",
+            "name_en": "Disambiguation",
+            "level": "L1",
+            "score": 68,
+            "consecutive_passes": 0,
+            "note_ar": "رُصد اختيار صفحة فرعية قبل T16 (Burger House) — بانتظار التحقق في Baseline Batch الجديدة."
+          },
+          "comprehension": {
+            "name_ar": "الإدراك والفهم",
+            "name_en": "Comprehension",
+            "level": "L1",
+            "score": 70,
+            "consecutive_passes": 0,
+            "note_ar": "رُصدت هلوسة لغة غريبة في ريلز موسيقية قبل T17 — بانتظار قياس الإصلاح على الدفعة النظيفة."
+          },
+          "structured_extraction": {
+            "name_ar": "الاستخراج المنظّم",
+            "name_en": "Structured Extraction",
+            "level": "L2",
+            "score": 82,
+            "consecutive_passes": 0,
+            "note_ar": "استخراج قوي للبيانات والألوان مع إضافة Offer Tracker في T21."
+          },
+          "evidence_reasoning": {
+            "name_ar": "التفكير بالدليل",
+            "name_en": "Evidence Reasoning",
+            "level": "L1",
+            "score": 65,
+            "consecutive_passes": 0,
+            "note_ar": "أضعف نقطة في M01 (جملة قالب مكررة في why_it_worked قبل T18) — الأولوية الأولى في التقييم القادم."
+          },
+          "calibration_honesty": {
+            "name_ar": "معرفة الحدود وعدم الهلوسة",
+            "name_en": "Calibration & Honesty",
+            "level": "L2",
+            "score": 80,
+            "consecutive_passes": 0,
+            "note_ar": "يصرّح بـ No Account / Session Expired ويعرّب القيم غير المرصودة بعد T19."
+          },
+          "synthesis_handoff": {
+            "name_ar": "التركيب والتسليم",
+            "name_en": "Synthesis & Handoff",
+            "level": "L2",
+            "score": 84,
+            "consecutive_passes": 0,
+            "note_ar": "حزمة Client Brief بـ 5 تبويبات جاهزة وتفصل بين الداتا التلقائية والمؤكدة (T24)."
+          }
+        }
+      },
+      "hard_gates": {
+        "secret_safety": true,
+        "brand_data_isolation": true,
+        "client_briefs_preservation": true
+      },
+      "hard_gates_ok": true,
+      "weakest_focus": {
+        "track": "Track B",
+        "key": "evidence_reasoning",
+        "label_ar": "التفكير بالدليل",
+        "level": "L1",
+        "note_ar": "التحقق من استبدال الجمل القالبية في why_it_worked بتحليل حقيقي لمحتوى الريل في أول Baseline Batch بعد التصفير (T27)."
+      },
+      "last_evaluated_mission": "M01"
+    },
+    "agent_2": {
+      "agent_id": "agent_2",
+      "name_ar": "Agent 2 — استراتيجي المحتوى والإعلانات",
+      "status": "planned",
+      "supervision_mode": "مراجعة كاملة (Full Review)",
+      "difficulty_tier": "Standard",
+      "track_a": {
+        "level": "L1",
+        "consecutive_passes": 0,
+        "metrics": {
+          "sample_size": 0,
+          "completeness_pct": 0.0,
+          "duration_per_brand_s": 0.0,
+          "cost_per_brand_usd": 0.0,
+          "error_retry_rate_pct": 0.0,
+          "output_cleanliness_pct": 0.0
+        }
+      },
+      "track_b": {
+        "level": "L1",
+        "consecutive_passes": 0,
+        "capabilities": {
+          "disambiguation": {
+            "name_ar": "التمييز والتحقق",
+            "name_en": "Disambiguation",
+            "level": "L1",
+            "score": 0,
+            "consecutive_passes": 0,
+            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+          },
+          "comprehension": {
+            "name_ar": "الإدراك والفهم",
+            "name_en": "Comprehension",
+            "level": "L1",
+            "score": 0,
+            "consecutive_passes": 0,
+            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+          },
+          "structured_extraction": {
+            "name_ar": "الاستخراج المنظّم",
+            "name_en": "Structured Extraction",
+            "level": "L1",
+            "score": 0,
+            "consecutive_passes": 0,
+            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+          },
+          "evidence_reasoning": {
+            "name_ar": "التفكير بالدليل",
+            "name_en": "Evidence Reasoning",
+            "level": "L1",
+            "score": 0,
+            "consecutive_passes": 0,
+            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+          },
+          "calibration_honesty": {
+            "name_ar": "معرفة الحدود وعدم الهلوسة",
+            "name_en": "Calibration & Honesty",
+            "level": "L1",
+            "score": 0,
+            "consecutive_passes": 0,
+            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+          },
+          "synthesis_handoff": {
+            "name_ar": "التركيب والتسليم",
+            "name_en": "Synthesis & Handoff",
+            "level": "L1",
+            "score": 0,
+            "consecutive_passes": 0,
+            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+          }
+        }
+      },
+      "hard_gates": {
+        "secret_safety": true,
+        "brand_data_isolation": true,
+        "client_briefs_preservation": true
+      },
+      "hard_gates_ok": true,
+      "weakest_focus": {
+        "track": "Track B",
+        "key": "synthesis_handoff",
+        "label_ar": "جاهز للربط",
+        "level": "L1",
+        "note_ar": "بانتظار إطلاق Agent 2 وتسجيل أول دفعة تقييم."
+      },
+      "last_evaluated_mission": null
+    }
+  },
+  "run_events": [],
+  "batch_evaluations": [
+    {
+      "evaluated_at": "2026-12-20T11:30:00+00:00",
+      "agent_id": "agent_1",
+      "mission_id": "M01",
+      "difficulty": "Standard",
+      "comparable_difficulty": true,
+      "hard_gates_ok": true,
+      "failed_hard_gates": [],
+      "track_a": {
+        "achieved_level": "L1",
+        "resulting_level": "L1",
+        "consecutive_passes": 0,
+        "promoted": false,
+        "regressed": false,
+        "blocked_by_hard_gate": false,
+        "metrics": {
+          "sample_size": 9,
+          "completeness_pct": 92.9,
+          "duration_per_brand_s": 214.6,
+          "cost_per_brand_usd": 0.00074,
+          "error_retry_rate_pct": 0.0,
+          "output_cleanliness_pct": 88.0
+        }
+      },
+      "track_b": {
+        "achieved_level": "L1",
+        "resulting_level": "L1",
+        "consecutive_passes": 0,
+        "promoted": false,
+        "regressed": false,
+        "blocked_by_hard_gate": false,
+        "capabilities": {
+          "disambiguation": {
+            "level": "L1",
+            "achieved_level": "L1",
+            "score": 68
+          },
+          "comprehension": {
+            "level": "L1",
+            "achieved_level": "L1",
+            "score": 70
+          },
+          "structured_extraction": {
+            "level": "L2",
+            "achieved_level": "L2",
+            "score": 82
+          },
+          "evidence_reasoning": {
+            "level": "L1",
+            "achieved_level": "L1",
+            "score": 65
+          },
+          "calibration_honesty": {
+            "level": "L2",
+            "achieved_level": "L2",
+            "score": 80
+          },
+          "synthesis_handoff": {
+            "level": "L2",
+            "achieved_level": "L2",
+            "score": 84
+          }
+        }
+      },
+      "supervision_mode": "مراجعة كاملة (Full Review)",
+      "gap_required": false,
+      "weakest_focus": {
+        "track": "Track B",
+        "key": "evidence_reasoning",
+        "label_ar": "التفكير بالدليل",
+        "level": "L1",
+        "note_ar": "تقييم تأسيسي صادق مبني على نتائج M01 قبل إصلاحات T16–T24 — بانتظار الـ Baseline Batch بعد التصفير (T27)."
+      },
+      "notes": "Baseline seed from historical Mission M01 telemetry (no blended score)."
+    }
+  ]
+}

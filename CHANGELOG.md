@@ -6,6 +6,7 @@ All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documente
 
 ### Added / Changed
 - **Full System Decoupling (`T29` — Owner Confirmed Option أ):** Completely decoupled `dashboard/` (`8080`), `pon-hub/` (`8090`), and `pon-academy/` (`8091`) — removed all cross-app buttons, `../` paths, `?brand=` links in `Batch Missions Log`, and `agent1_dashboard_url`; created standalone `pon-academy/academy-data.js`, `scripts/sync_pon_academy.py`, `scripts/serve_pon_academy.py`, and `start_pon_academy.bat`; restored single-folder serving in `scripts/serve_pon_hub.py`; verified all 3 folders standalone in isolated temp directories (`0` 404s, `0` errors).
+- **Dual-Track Agent Evaluation System (`T26`):** Added `docs/AGENT_EVAL_MATRIX.md`, `scripts/agent_evaluator.py`, and multi-agent `data/agent_eval_log.json` (`agent_1` seeded honestly from `M01` + `agent_2` ready slot) separating `Track A` (Operational KPIs) from `Track B` (6 individual capabilities) with `L1`/`L2`/`L3` supervision levels, 3 non-negotiable `Hard Gates`, and the 2-batch `Ratchet` rule; updated `AGENTS.md`, synced into `scripts/sync_pon_hub.py`, and rendered the link-free Dual-Track Evaluation panel in `pon-hub/` Tab 2.
 
 ## [v1.1.0-agent-1] - 2026-12-19
 

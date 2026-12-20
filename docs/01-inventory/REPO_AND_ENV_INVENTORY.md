@@ -21,6 +21,7 @@
 | `scripts/video_analyzer.py` | محرك تحليل محتوى الفيديو والريلز (إطارات بصرية + تفريغ صوتي VAD مضاد للهلوسة + `view_to_follower_pct` + `why_it_worked` حقيقي) | ✅ نشط |
 | `scripts/offer_tracker.py` | محرك استخراج وتتبع العروض والأسعار (`OFF-XXXXXXXX`) وتحديث التفاعل غير المدمّر (`T21`) | ✅ نشط |
 | `scripts/ops_validator.py` | مدقق التشغيل المغلق (حساب المدة، التوكنز والتكلفة، نسبة الاكتمال، `Skills Used`، وحفظ `data/ops_telemetry.json`) | ✅ نشط |
+| `scripts/agent_evaluator.py` | محرك التقييم المزدوج للوكلاء بصيغة `agent_id` (`Track A` التشغيل + `Track B` القدرات الـ 6 + `Hard Gates` + قاعدة `Ratchet` -> `data/agent_eval_log.json`) | ✅ نشط |
 | `scripts/run_batch.py` | مشغّل السحب المتسلسل المعزول للأخطاء (`RUN BATCH`) بفترات راحة بشرية وتسجيل المهام تلقائياً في `data/batch_missions.json` (`T20`) | ✅ نشط |
 | `scripts/sync_pon_hub.py` | محرك المزامنة التلقائي الذي يمسح المستودع ويبني `pon-hub/hub-data.js` (متضمن `batch_missions`) بدون تكرار يدوي | ✅ نشط |
 | `scripts/serve_pon_hub.py` | خادم HTTP محلي ومزامن تلقائي يخدم مجلد `pon-hub/` فقط بشكل مستقل على `127.0.0.1:8090` | ✅ نشط |
@@ -31,6 +32,8 @@
 | `scripts/serve_dashboard.py` | خادم HTTP محلي لفتح `dashboard/index.html` على `127.0.0.1:8080` | ✅ نشط |
 | `dashboard/index.html` | لوحة Agent 1 التفاعلية (`v7.0`, RTL، ملف واحد Pure HTML/CSS/JS مع دعم deep-link `?brand=<id>`) | ✅ نشط |
 | `data/batch_missions.json` | سجل مهام الدفعات التشغيلية (`M01` فأعلى — شروط البحث والنتائج والتكلفة وروابط البراندات) | ✅ نشط |
+| `data/agent_eval_log.json` | سجل التقييم المزدوج لكل وكيل (`agent_1`, `agent_2`) — المسارين مستقلين + سجل التشغيلات والدفعات | ✅ نشط |
+| `docs/AGENT_EVAL_MATRIX.md` | مصفوفة قواعد التقييم المزدوج (`L1`/`L2`/`L3`، القدرات الـ 6، `Hard Gates`، قاعدة `Ratchet`) | ✅ نشط |
 | `.agent/skills/` | مهارات الأجنحة الـ 3 (18 مهارة شاملة قواعد المشروع الموحّدة) | ✅ نشط |
 | `.agent/workflows/run-agent-1.md` | تدفق تشغيل `RUN AGENT 1` | ✅ نشط |
 | `docs/` | شجرة التوثيق الموحدة (`01-inventory/`, `02-architecture/`, `03-outputs-and-usage/`, التقدم، القرارات، الأفكار) | ✅ نشط |

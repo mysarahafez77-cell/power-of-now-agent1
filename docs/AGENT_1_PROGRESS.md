@@ -5,7 +5,7 @@
 ## ملخص التقدم
 - **الإنجاز الكلي:** `25 / 29` (`86%`)
 - **المرحلة النشطة:** `v1.2 — التقييم المزدوج، التصفير النظيف، مكتبة التصميم، والفصل الكامل`
-- **المهمة التالية:** `T26 — نظام التقييم المزدوج للـ Orchestrator — كفاءة التشغيل وقدرات الأيجنت (Dual-Track Agent Evaluation)`
+- **المهمة التالية:** `T29 — الفصل الكامل بين الأنظمة الثلاثة (بانتظار قرار المالك: الخيار أ أم ب)`
 - **الإصدار المستهدف:** `v1.2.0` (تم إطلاق `v1.1.0-agent-1`)
 
 ## شروط المالك المعتمدة للتنفيذ
@@ -47,10 +47,10 @@
 | `T24` | Wave 3 | تطوير ملف البراند في `dashboard/index.html` (`Centered Full Client Brief + Runs Log`): تحويل الـ Side Drawer لنافذة وسطية واسعة (`Centered Modal`) بأنيميشن ناعم، وبناء `Client Brief` كامل جاهز للعميل و`Agent 2` وفق هيكل معتمد + سجل تشغيلات البراند بالتواريخ (`Brand Runs Log`) | UI / UX | P1 | Wing 2 + Wing 3 | ✅ DONE | `3854a60` |
 | `T20` | Wave 4 | سجل ومسار الدفعات والمهام التشغيلية (`Batch Missions Log`) في `pon-hub`: حفظ كل `RUN BATCH` كمهمة مستقلة باسم ومسار وشروط البحث وملخص النتيجة/الوقت/التكلفة وربط البراندات المسحوبة بالداشبورد | pon-hub / Data | P1 | Wing 1 + Wing 2 | ✅ DONE | `43ff414` |
 | `T22` | Wave 4 | أكاديمية المنظومة التفاعلية (`pon-academy/`): مجلد معزول بالكامل (`HTML/CSS/JS` منفصلة عن `dashboard/` و`pon-hub/`) مربوط بزر تنقل من `pon-hub` ويقرأ ديناميكياً من `hub-data.js` بـ 3 أوضاع تفاعلية (خريطة Workflow حية، لعبة "أنت الـ Orchestrator"، لعبة "اقفش الغلطة" من `ops_telemetry.json`) | pon-academy / UI | P1 | Wing 2 + Wing 1 | ✅ DONE | `39ebe0b` |
+| `T29` | v1.2 | الفصل الكامل بين الأنظمة الثلاثة — كود، ملفات، بيانات، ولينكات (`Full Decoupling`): تدقيق وإزالة كل الروابط والتداخلات بين `dashboard/` و`pon-hub/` و`pon-academy/` وفصل نسخ البيانات وعرض قرار الفصل الفيزيائي (أ أو ب) على المالك قبل النقل | Architecture / Isolation | P0 | Wing 1 | 🟡 AWAITING DECISION (أ/ب) | `PENDING_SHA` |
 | `T26` | v1.2 | نظام التقييم المزدوج للـ Orchestrator — كفاءة التشغيل وقدرات الأيجنت (`Dual-Track Agent Evaluation`) بدرجتين مستقلتين (`Track A: Operational KPIs` و`Track B: 6 Agent Capabilities`) و`Hard Gates` وقاعدة الرفع التدريجي (`Ratchet`) بصيغة `agent_id` | Governance / Evaluation | P1 | Wing 1 (Orchestrator) | ⏳ PENDING | — |
 | `T27` | v1.2 | تصفير بيانات الداشبورد لبدء الـ Baseline Batch على نظيف (`Dashboard Data Reset — No Backup`): تفريغ صفوف جداول البراندات والداشبورد في Supabase إلى `0` بدون حذف الهيكل أو `RLS` وبدون باك أب مع الإبقاء على `docs/` و`pon-hub/` و`ops_telemetry.json` و`agent_eval_log.json` (تُنفَّذ بعد `T26`) | Data Hygiene / Testing Prep | P1 | Wing 1 | ⏳ PENDING | — |
 | `T28` | v1.2 | مكتبة تصاميم وباليتات ألوان للداشبوردات والمواقع — تبويب داخلي جوه `pon-hub/`: أنماط تصميم (`Design Presets`)، باليتات `60-30-10` بفحص تباين `WCAG`، حِزم خطوط RTL/EN، معاينة ونسخ `CSS/JSON`، وتتبع الاستخدام `used_in` مع منع التكرار المتتالي في `power-of-now-ui-rules.md` | UI / UX & Design System | P1 | Wing 2 + Wing 1 | ⏳ PENDING | — |
-| `T29` | v1.2 | الفصل الكامل بين الأنظمة الثلاثة — كود، ملفات، بيانات، ولينكات (`Full Decoupling`): تدقيق وإزالة كل الروابط والتداخلات بين `dashboard/` و`pon-hub/` و`pon-academy/` وفصل نسخ البيانات وعرض قرار الفصل الفيزيائي (أ أو ب) على المالك قبل النقل | Architecture / Isolation | P0 | Wing 1 | ⏳ PENDING | — |
 
 ---
 

@@ -255,7 +255,7 @@
       grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
       gap: 8px;
     }
-    .brand-link-chip {
+    .brand-info-chip {
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -263,14 +263,7 @@
       border: 1.5px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 8px 10px;
-      text-decoration: none;
       color: var(--text-primary);
-      transition: transform 120ms ease, box-shadow 120ms ease, background-color 140ms ease;
-    }
-    .brand-link-chip:hover {
-      transform: translate(-1px, -1px);
-      box-shadow: 2px 2px 0 #111111;
-      background: var(--yellow);
     }
 
     .btn {
@@ -435,8 +428,7 @@
         </div>
         <div class="pill-row">
           <span class="badge mint" id="sync-badge">متزامن تلقائياً</span>
-          <a class="btn lavender" id="open-academy-link" href="../pon-academy/index.html">🎓 الأكاديمية التفاعلية</a>
-          <a class="btn yellow" id="open-agent1-link" href="http://127.0.0.1:8080/" target="_blank">📊 فتح لوحة Agent 1</a>
+          <span class="badge lavender">نظام مستقل — pon-hub</span>
         </div>
       </div>
 
@@ -521,7 +513,6 @@
     function renderHeaderKPIs() {
       if (!D) return;
       document.getElementById("sync-badge").textContent = "آخر تحديث: " + formatShortDate(D.generated_at);
-      document.getElementById("open-agent1-link").href = D.project?.agent1_dashboard_url || "http://127.0.0.1:8080/";
       const prog = D.progress || {};
       const opsSum = D.ops_telemetry?.summary || {};
       document.getElementById("top-kpis").innerHTML = `
@@ -905,7 +896,6 @@
       const bm = D.batch_missions || {};
       const bmSum = bm.summary || {};
       const missions = bm.missions || [];
-      const agent1BaseUrl = String(D.project?.agent1_dashboard_url || "http://127.0.0.1:8080/").replace(/\/+$/, "/");
       const docs = D.docs_bundle || [];
       if (!state.selectedDocPath && docs.length) state.selectedDocPath = docs[0].path;
       const activeDoc = docs.find(d => d.path === state.selectedDocPath) || docs[0];
@@ -938,7 +928,7 @@
           <div class="panel-head">
             <div>
               <h2 class="panel-title">سجل ومهام الدفعات التشغيلية (Batch Missions Log)</h2>
-              <p class="panel-note">كل دفعة RUN BATCH محفوظة ككيان مستقل بشروط البحث والنتائج وروابط مباشرة لملف كل براند في داشبورد Agent 1</p>
+              <p class="panel-note">كل دفعة RUN BATCH محفوظة ككيان مستقل بشروط البحث والنتائج وسجل البراندات المسحوبة بمعرّفاتها (نص فقط — معزول عن الداشبورد)</p>
             </div>
             <div class="pill-row">
               <span class="badge mint">${bmSum.total_missions ?? missions.length} مهام</span>
@@ -981,20 +971,20 @@
                       </div>
                     ` : ""}
                     <div>
-                      <strong style="font-size:12.5px;display:block;margin-bottom:6px">البراندات المسحوبة (اضغط لفتح ملف العميل في Agent 1):</strong>
+                      <strong style="font-size:12.5px;display:block;margin-bottom:6px">البراندات المسحوبة (أسماء ومعرّفات نصية مستقلة):</strong>
                       <div class="mission-brands">
                         ${(m.brands || []).map(b => {
                           const vTone = b.verdict === "PASS" ? "mint" : (b.verdict === "PARTIAL" ? "yellow" : "coral");
-                          const href = b.brand_id ? `${agent1BaseUrl}?brand=${encodeURIComponent(b.brand_id)}` : agent1BaseUrl;
+                          const shortId = b.brand_id ? String(b.brand_id).slice(0, 8) : "—";
                           return `
-                            <a class="brand-link-chip" href="${esc(href)}" target="_blank" rel="noopener">
+                            <div class="brand-info-chip">
                               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                                 <strong style="font-size:12.5px">${esc(b.brand_name)}</strong>
                                 <span class="badge ${vTone}" style="font-size:10px;padding:1px 7px">${esc(b.verdict)}</span>
                               </div>
                               <span class="panel-note" style="font-size:11px">${esc(b.group || b.category || "—")}</span>
-                              <span class="panel-note mono" style="font-size:10.5px">📊 ${esc(b.completeness_pct ?? 0)}% • ⏱ ${esc(b.duration_s ?? 0)}s • ↗ فتح الملف</span>
-                            </a>
+                              <span class="panel-note mono" style="font-size:10.5px">📊 ${esc(b.completeness_pct ?? 0)}% • ⏱ ${esc(b.duration_s ?? 0)}s • ID: ${esc(shortId)}</span>
+                            </div>
                           `;
                         }).join("")}
                       </div>

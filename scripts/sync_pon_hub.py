@@ -183,7 +183,17 @@ _SCRIPT_BUSINESS_META: dict[str, dict[str, str]] = {
     },
     "serve_pon_hub.py": {
         "title_ar": "مشغّل لوحة المؤسس pon-hub",
-        "purpose_ar": "يحدّث البيانات تلقائياً ويفتح لوحة قيادة المؤسس محلياً على متصفحك.",
+        "purpose_ar": "يحدّث البيانات تلقائياً ويخدم مجلد pon-hub فقط بشكل مستقل على المنفذ 8090.",
+        "status": "نشط",
+    },
+    "sync_pon_academy.py": {
+        "title_ar": "محرك التحديث المستقل للأكاديمية",
+        "purpose_ar": "يبني ملف البيانات المستقل pon-academy/academy-data.js دون أي اعتماد على pon-hub/hub-data.js.",
+        "status": "نشط",
+    },
+    "serve_pon_academy.py": {
+        "title_ar": "مشغّل أكاديمية المنظومة المستقل",
+        "purpose_ar": "يحدّث بيانات الأكاديمية ويخدم مجلد pon-academy فقط بشكل مستقل على المنفذ 8091.",
         "status": "نشط",
     },
 }
@@ -616,8 +626,7 @@ def build_hub_payload() -> dict[str, Any]:
         "project": {
             "name": "Power of Now OS",
             "subtitle": "منظومة ذكاء السوق المصري وتحليل المنافسين — لوحة قيادة المؤسس",
-            "target_release": "v1.1.0-agent-1",
-            "agent1_dashboard_url": "http://127.0.0.1:8080/",
+            "target_release": "v1.2.0",
             "supabase_ref": "rgxpoeslvulyhrpztfwv",
             "agents": [
                 {

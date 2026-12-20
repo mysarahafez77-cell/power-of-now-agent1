@@ -1,13 +1,13 @@
-/* Power of Now OS — Isolated Interactive Core Academy (pon-academy)
- * Dynamically powered by ../pon-hub/hub-data.js (window.PON_HUB_DATA).
- * Zero hardcoded inventories: any new skill, command, script, routing rule,
- * agent, telemetry run, or gap logged in pon-hub reflects here automatically.
+/* Power of Now OS — Standalone Interactive Core Academy (pon-academy)
+ * Dynamically powered by local ./academy-data.js (window.PON_ACADEMY_DATA).
+ * Zero cross-folder dependencies: any new skill, command, script, routing rule,
+ * agent, telemetry run, or gap updated via scripts/sync_pon_academy.py reflects here.
  */
 
 (function () {
   "use strict";
 
-  const D = window.PON_HUB_DATA || null;
+  const D = window.PON_ACADEMY_DATA || null;
   const SCORE_KEY = "pon_academy_score_v1";
 
   function loadScore() {
@@ -101,9 +101,7 @@
   function renderHeader() {
     if (!D) return;
     const badge = document.getElementById("academy-sync-badge");
-    const agent1Link = document.getElementById("open-agent1-link");
     if (badge) badge.textContent = "مزامنة حية: " + formatShortDate(D.generated_at);
-    if (agent1Link) agent1Link.href = D.project?.agent1_dashboard_url || "http://127.0.0.1:8080/";
 
     const wings = D.wings || [];
     const skills = D.skills || [];
@@ -119,7 +117,7 @@
       <div class="kpi-box mint">
         <div class="kpi-label">الأجنحة والمهارات المتصلة</div>
         <div class="kpi-val">${wings.length} أجنحة • ${skills.length}</div>
-        <div class="kpi-foot">مقروءة مباشرة من hub-data.js</div>
+        <div class="kpi-foot">مقروءة مباشرة من academy-data.js</div>
       </div>
       <div class="kpi-box yellow">
         <div class="kpi-label">الأوامر وقواعد التوجيه</div>
@@ -176,7 +174,7 @@
         <div class="panel-head">
           <div>
             <h2 class="panel-title">مسار النظام الكامل (من طلب المالك حتى التسليم إلى Agent 2)</h2>
-            <p class="panel-note">مبني ديناميكياً من <span class="inline-code">window.PON_HUB_DATA.project</span> — أي تعديل في المعمارية يظهر هنا فوراً.</p>
+            <p class="panel-note">مبني ديناميكياً من <span class="inline-code">window.PON_ACADEMY_DATA.project</span> — أي تعديل في المعمارية يظهر هنا فوراً.</p>
           </div>
           <span class="badge mint">${steps.length} مراحل • ${agents.length} وكلاء</span>
         </div>
@@ -491,7 +489,7 @@
     }
     const list = state.orchScenarios;
     if (!list.length) {
-      box.innerHTML = `<div class="panel"><div class="empty-state">لم يتم العثور على سيناريوهات كافية داخل hub-data.js.</div></div>`;
+      box.innerHTML = `<div class="panel"><div class="empty-state">لم يتم العثور على سيناريوهات كافية داخل academy-data.js.</div></div>`;
       return;
     }
 
@@ -753,7 +751,7 @@
     }
     const list = state.dbgCases;
     if (!list.length) {
-      box.innerHTML = `<div class="panel"><div class="empty-state">لا توجد تشغيلات أو فجوات مسجلة بعد في hub-data.js.</div></div>`;
+      box.innerHTML = `<div class="panel"><div class="empty-state">لا توجد تشغيلات أو فجوات مسجلة بعد في academy-data.js.</div></div>`;
       return;
     }
 
@@ -865,7 +863,7 @@
       document.getElementById("academy-shell").innerHTML = `
         <div class="panel">
           <h2>تعذر تحميل بيانات الأكاديمية</h2>
-          <p class="panel-note">تأكد من وجود ملف <span class="inline-code">pon-hub/hub-data.js</span> بتشغيل <span class="inline-code">scripts/sync_pon_hub.py</span>.</p>
+          <p class="panel-note">تأكد من وجود ملف <span class="inline-code">academy-data.js</span> بتشغيل <span class="inline-code">scripts/sync_pon_academy.py</span>.</p>
         </div>
       `;
       return;

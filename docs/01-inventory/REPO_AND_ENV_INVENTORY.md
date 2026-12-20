@@ -13,7 +13,8 @@
 | `CHANGELOG.md` | سجل التغييرات والإصدارات | ✅ نشط |
 | `requirements.txt` | حزم Python الأساسية لبيئة `.venv` | ✅ نشط |
 | `start_dashboard.bat` | مشغّل محلي بضغطة واحدة للوحة Agent 1 (`127.0.0.1:8080`) | ✅ نشط |
-| `start_pon_hub.bat` | مشغّل محلي بضغطة واحدة للوحة المؤسس `pon-hub` (`127.0.0.1:8090` مع مزامنة تلقائية) | ✅ نشط |
+| `start_pon_hub.bat` | مشغّل محلي بضغطة واحدة للوحة المؤسس `pon-hub` المستقلة (`127.0.0.1:8090`) | ✅ نشط |
+| `start_pon_academy.bat` | مشغّل محلي بضغطة واحدة لأكاديمية المنظومة `pon-academy` المستقلة (`127.0.0.1:8091`) | ✅ نشط |
 | `scripts/scrapers.py` | واجهة CLI الموحدة لأدوات السحب، الخرائط، الفيديو، الألوان، والـ `--url` | ✅ نشط |
 | `scripts/deep_scraper_v5.py` | محرك السحب متعدد المنصات v5.0 (FB + IG + TikTok + Vision + Ads + Maps + Supabase) | ✅ نشط |
 | `scripts/ingest_screenshots.py` | محرك استقبال وتحليل سكرين شوتس المالك (`ADD SCREENSHOTS`) ودمجها بدون حذف البيانات الحالية | ✅ نشط |
@@ -22,7 +23,9 @@
 | `scripts/ops_validator.py` | مدقق التشغيل المغلق (حساب المدة، التوكنز والتكلفة، نسبة الاكتمال، `Skills Used`، وحفظ `data/ops_telemetry.json`) | ✅ نشط |
 | `scripts/run_batch.py` | مشغّل السحب المتسلسل المعزول للأخطاء (`RUN BATCH`) بفترات راحة بشرية وتسجيل المهام تلقائياً في `data/batch_missions.json` (`T20`) | ✅ نشط |
 | `scripts/sync_pon_hub.py` | محرك المزامنة التلقائي الذي يمسح المستودع ويبني `pon-hub/hub-data.js` (متضمن `batch_missions`) بدون تكرار يدوي | ✅ نشط |
-| `scripts/serve_pon_hub.py` | خادم HTTP محلي ومزامن تلقائي يخدم جذر المشروع لفتح `/pon-hub/index.html` و`/pon-academy/index.html` بسلاسة على `127.0.0.1:8090` | ✅ نشط |
+| `scripts/serve_pon_hub.py` | خادم HTTP محلي ومزامن تلقائي يخدم مجلد `pon-hub/` فقط بشكل مستقل على `127.0.0.1:8090` | ✅ نشط |
+| `scripts/sync_pon_academy.py` | محرك المزامنة المستقل للأكاديمية الذي يبني `pon-academy/academy-data.js` بدون أي اعتماد على `pon-hub/` | ✅ نشط |
+| `scripts/serve_pon_academy.py` | خادم HTTP محلي ومزامن تلقائي يخدم مجلد `pon-academy/` فقط بشكل مستقل على `127.0.0.1:8091` | ✅ نشط |
 | `scripts/watchlist_reminders.py` | ماسح إشارات المتابعة ومولّد أحداث تقويم Google وملفات `.ics` | ✅ نشط |
 | `scripts/backup_supabase.py` | تصدير نسخة احتياطية فورية لجميع جداول Supabase الـ 8 إلى ملف JSON محلي مؤرخ (`backups/`) | ✅ نشط |
 | `scripts/serve_dashboard.py` | خادم HTTP محلي لفتح `dashboard/index.html` على `127.0.0.1:8080` | ✅ نشط |
@@ -31,8 +34,8 @@
 | `.agent/skills/` | مهارات الأجنحة الـ 3 (18 مهارة شاملة قواعد المشروع الموحّدة) | ✅ نشط |
 | `.agent/workflows/run-agent-1.md` | تدفق تشغيل `RUN AGENT 1` | ✅ نشط |
 | `docs/` | شجرة التوثيق الموحدة (`01-inventory/`, `02-architecture/`, `03-outputs-and-usage/`, التقدم، القرارات، الأفكار) | ✅ نشط |
-| `pon-hub/` | لوحة المؤسس الشاملة (`pon-hub/index.html` + `hub-data.js` — 5 تبويبات + `Batch Missions Log` + زر الأكاديمية) | ✅ نشط |
-| `pon-academy/` | أكاديمية المنظومة التفاعلية المعزولة (`index.html`, `academy.css`, `academy.js` — تقرأ ديناميكياً من `../pon-hub/hub-data.js` بـ 3 أوضاع) | ✅ نشط |
+| `pon-hub/` | لوحة المؤسس المستقلة (`pon-hub/index.html` + `hub-data.js` — 5 تبويبات + `Batch Missions Log` بدون أي روابط لأنظمة أخرى) | ✅ نشط |
+| `pon-academy/` | أكاديمية المنظومة المستقلة تماماً (`index.html`, `academy.css`, `academy.js`, `academy-data.js` — صفر روابط متبادلة وصفر `../`) | ✅ نشط |
 
 ---
 

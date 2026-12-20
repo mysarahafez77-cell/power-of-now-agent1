@@ -2,6 +2,11 @@
 
 All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documented here.
 
+## [Unreleased] — v1.2.0
+
+### Added / Changed
+- **Full System Decoupling (`T29` — Owner Confirmed Option أ):** Completely decoupled `dashboard/` (`8080`), `pon-hub/` (`8090`), and `pon-academy/` (`8091`) — removed all cross-app buttons, `../` paths, `?brand=` links in `Batch Missions Log`, and `agent1_dashboard_url`; created standalone `pon-academy/academy-data.js`, `scripts/sync_pon_academy.py`, `scripts/serve_pon_academy.py`, and `start_pon_academy.bat`; restored single-folder serving in `scripts/serve_pon_hub.py`; verified all 3 folders standalone in isolated temp directories (`0` 404s, `0` errors).
+
 ## [v1.1.0-agent-1] - 2026-12-19
 
 ### Added

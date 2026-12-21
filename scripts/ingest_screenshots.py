@@ -4,16 +4,14 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
 import sys
 from datetime import datetime, timezone
-from io import BytesIO
 from pathlib import Path
 from typing import Any
-
-import requests
 
 _SCRIPT_DIR = Path(__file__).resolve().parent
 if str(_SCRIPT_DIR) not in sys.path:
@@ -25,9 +23,12 @@ from deep_scraper_v5 import (  # noqa: E402
     _load_dotenv_if_present,
     _quantize_pil_image,
     _supa_request,
+    clean_comment_text,
     find_existing_brand_id,
     merge_non_destructive,
 )
+from gemini_client import call_gemini_json, compress_image_to_jpeg  # noqa: E402
+from offer_tracker import _build_offer_record, merge_offers_log  # noqa: E402
 
 SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".jfif"}
 
@@ -42,9 +43,10 @@ def _configure_utf8_stdio() -> None:
                 pass
 
 
-def discover_image_files(raw_path: str, max_images: int = 6) -> list[Path]:
+def discover_image_files(raw_path: str, max_images: int = 24) -> list[Path]:
     """Discover supported screenshot files from a folder or comma-separated file paths."""
     found: list[Path] = []
+    seen_hashes: set[str] = set()
     seen: set[Path] = set()
     for token in (raw_path or "").split(","):
         cleaned = token.strip().strip('"').strip("'")
@@ -53,33 +55,34 @@ def discover_image_files(raw_path: str, max_images: int = 6) -> list[Path]:
         p = Path(cleaned)
         if not p.exists():
             continue
-        if p.is_dir():
-            for child in sorted(p.iterdir()):
-                if child.is_file() and child.suffix.lower() in SUPPORTED_EXTENSIONS:
-                    resolved = child.resolve()
-                    if resolved not in seen:
-                        seen.add(resolved)
-                        found.append(child)
-        elif p.is_file() and p.suffix.lower() in SUPPORTED_EXTENSIONS:
-            resolved = p.resolve()
-            if resolved not in seen:
+        candidates = sorted(p.iterdir()) if p.is_dir() else [p]
+        for child in candidates:
+            if child.is_file() and child.suffix.lower() in SUPPORTED_EXTENSIONS:
+                resolved = child.resolve()
+                if resolved in seen:
+                    continue
                 seen.add(resolved)
-                found.append(p)
+                try:
+                    digest = hashlib.sha256(child.read_bytes()).hexdigest()
+                except OSError:
+                    continue
+                if digest in seen_hashes:
+                    continue
+                seen_hashes.add(digest)
+                found.append(child)
+                if len(found) >= max_images:
+                    break
         if len(found) >= max_images:
             break
     return found[:max_images]
 
 
 def _image_to_jpeg_bytes(image_path: Path) -> bytes:
-    """Normalize PNG/JPG/WEBP/JFIF into compact RGB JPEG bytes for fast Gemini Vision upload."""
-    from PIL import Image
-
-    with Image.open(image_path) as img:
-        rgb = img.convert("RGB")
-        rgb.thumbnail((1024, 1024))
-        buf = BytesIO()
-        rgb.save(buf, format="JPEG", quality=80)
-        return buf.getvalue()
+    """Normalize PNG/JPG/WEBP/JFIF into high-clarity RGB JPEG bytes (1600px max) for menu/offer OCR."""
+    jpg = compress_image_to_jpeg(image_path, max_dim=1600, quality=84)
+    if not jpg:
+        raise ValueError(f"Unreadable image: {image_path}")
+    return jpg
 
 
 def extract_colors_from_screenshots(image_paths: list[Path], limit: int = 4) -> list[str]:
@@ -99,52 +102,39 @@ def extract_colors_from_screenshots(image_paths: list[Path], limit: int = 4) -> 
     return _filter_and_dedupe_hex_colors(collected, limit=limit)
 
 
-def analyze_owner_screenshots_with_gemini(
-    image_paths: list[Path],
+def _analyze_screenshot_chunk(
+    chunk_paths: list[Path],
     brand_name: str,
     notes: str = "",
 ) -> dict[str, Any]:
-    """Run Gemini Vision strictly under the 100% Evidence Rule on owner screenshots."""
-    _load_dotenv_if_present()
-    api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-    if not api_key:
-        return {
-            "vision_status": "skipped_no_api_key",
-            "token_usage": {},
-            "cover_hero_message": None,
-            "visual_dna": {"logo_colors": [], "primary_colors": []},
-            "core_products_pricing": [],
-            "active_offer_mechanics": [],
-            "raw_comments_sample": [],
-            "phones": [],
-            "meta_ads_visible": [],
-            "price_transparency": "unknown",
-        }
-
+    """Analyze a batch of up to 4 screenshots via shared gemini_client with strict Brand Isolation."""
     parts: list[dict[str, Any]] = [
         {
             "text": (
                 f"You are extracting 100% evidence-only intelligence from owner-provided screenshots for Egyptian brand '{brand_name}'.\n"
                 f"Owner field notes (if any): {notes or 'None'}\n"
-                "CRITICAL 100% EVIDENCE RULE: Extract ONLY what is explicitly visible in the screenshots. NEVER invent or extrapolate missing prices, comments, offers, or ads.\n"
+                "CRITICAL 100% EVIDENCE RULE: Extract ONLY what is explicitly legible in the screenshots. NEVER invent or extrapolate missing prices, comments, offers, or ads.\n"
+                f"CRITICAL BRAND ISOLATION HARD GATE: Verify the page header, logo, or watermark in EVERY screenshot. If ANY screenshot belongs to a DIFFERENT brand than '{brand_name}', DO NOT extract anything from that screenshot and list its exact filename in 'skipped_wrong_brand_images'.\n"
                 "Return ONLY valid JSON with these exact keys:\n"
-                "1. cover_hero_message: exact verbatim headline/slogan printed in banner/cover screenshots (null if none).\n"
-                "2. visual_dna: { logo_colors: [hex], primary_colors: [hex], photography_quality: 'high'|'medium'|'low', style: string }. Exclude white (#FFFFFF), gray UI, and Facebook blue (#1877F2).\n"
-                "3. core_products_pricing: array of visible menu/post items & prices e.g. [{\"item\": \"...\", \"price\": \"250 EGP\", \"original_price\": null}]. Return [] if no prices appear.\n"
-                "4. active_offer_mechanics: array of visible promo/discount mechanics (e.g. ['خصم 20%', 'توصيل مجاني']).\n"
-                "5. raw_comments_sample: array of verbatim customer comments/questions visible in comment screenshots (empty [] if none).\n"
-                "6. phones: array of visible Egyptian phone numbers.\n"
-                "7. meta_ads_visible: array of visible ad screenshots [{headline, ad_text, cta, media_type}] (empty [] if none).\n"
-                "8. price_transparency: 'public' | 'mixed' | 'hidden_dm' | 'unknown'."
+                "1. skipped_wrong_brand_images: array of filenames that belong to a different brand ([] if all match).\n"
+                "2. cover_hero_message: exact verbatim headline/slogan printed in banner/cover screenshots (null if none).\n"
+                "3. visual_dna: { logo_colors: [hex], primary_colors: [hex], photography_quality: 'high'|'medium'|'low', style: string }. Exclude white (#FFFFFF), gray UI, and Facebook blue (#1877F2).\n"
+                "4. core_products_pricing: array of legible menu items & single product prices [{\"item\": \"...\", \"price\": \"80 EGP\", \"original_price\": null, \"note\": \"optional date/section\"}]. Extract up to 40 clear menu items per batch if a menu table is visible. Return [] if no legible item prices appear.\n"
+                "5. offers_visible: array of visible promotional combo/offer cards [{\"title\": \"عرض الباشا\", \"components\": \"2 برجر جامبو + 2 حواوشي + 2 طحينة + 2 مخلل\", \"price_egp\": 220, \"source_image\": \"filename.jpeg\"}]. Return [] if none.\n"
+                "6. active_offer_mechanics: array of short Arabic offer headlines/mechanics (e.g. ['عرض كل تلات: 2 بيتزا + نجرسكو وكول سلو مجاناً', 'عرض الباشا 220 جنيه']).\n"
+                "7. raw_comments_sample: array of verbatim customer comments/replies visible in comment screenshots [{\"author\": \"Name or null\", \"text\": \"exact comment\", \"is_brand_reply\": false}]. Return [] if none.\n"
+                "8. phones: array of visible Egyptian phone/landline numbers belonging ONLY to the target brand.\n"
+                "9. meta_ads_visible: array of visible sponsored ad screenshots [{\"headline\": \"...\", \"ad_text\": \"...\", \"cta\": null, \"media_type\": \"image\"}] (ONLY if 'Sponsored'/'مُموَّل' is visible, else []).\n"
+                "10. price_transparency: 'public' | 'mixed' | 'hidden_dm' | 'unknown'."
             )
         }
     ]
 
     loaded = 0
-    for idx, img_path in enumerate(image_paths[:4], start=1):
+    for idx, img_path in enumerate(chunk_paths, start=1):
         try:
             jpg_bytes = _image_to_jpeg_bytes(img_path)
-            parts.append({"text": f"Owner Screenshot {idx} ({img_path.name}):"})
+            parts.append({"text": f"Owner Screenshot {idx} (filename={img_path.name}):"})
             parts.append({
                 "inline_data": {
                     "mime_type": "image/jpeg",
@@ -156,57 +146,103 @@ def analyze_owner_screenshots_with_gemini(
             continue
 
     if loaded == 0:
-        return {"vision_status": "no_readable_images", "token_usage": {}}
+        return {"ok": False, "error": "no_readable_images", "parsed": {}, "token_usage": {}}
 
-    models_to_try = ("gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-3-flash-preview")
-    last_err: Exception | None = None
-    for model_name in models_to_try:
-        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-        try:
-            resp = requests.post(
-                endpoint,
-                headers={"x-goog-api-key": api_key},
-                json={
-                    "contents": [{"parts": parts}],
-                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
-                },
-                timeout=(10, 25),
-            )
-            if resp.status_code in (404, 429, 503):
-                last_err = requests.HTTPError(f"{resp.status_code} for {model_name}")
-                continue
-            resp.raise_for_status()
-            data = resp.json()
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
-            parsed = json.loads(text)
-            usage = data.get("usageMetadata") or {}
-            parsed["vision_status"] = f"analyzed ({model_name})"
-            parsed["token_usage"] = {
-                "model": model_name,
-                "prompt_tokens": usage.get("promptTokenCount", 0),
-                "output_tokens": usage.get("candidatesTokenCount", 0),
-                "total_tokens": usage.get("totalTokenCount", 0),
-            }
-            return parsed
-        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
-            last_err = exc
-            break
-        except Exception as exc:
-            last_err = exc
-            continue
+    return call_gemini_json(parts, task_type="vision", timeout=(10, 60))
 
-    return {
-        "vision_status": f"error: {last_err}",
-        "token_usage": {},
+
+def analyze_owner_screenshots_with_gemini(
+    image_paths: list[Path],
+    brand_name: str,
+    notes: str = "",
+    chunk_size: int = 4,
+) -> dict[str, Any]:
+    """Run Gemini Vision in chunks across ALL discovered screenshots under 100% Evidence & Brand Isolation."""
+    _load_dotenv_if_present()
+    if not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
+        return {
+            "vision_status": "skipped_no_api_key",
+            "token_usage": {},
+            "skipped_wrong_brand_images": [],
+            "cover_hero_message": None,
+            "visual_dna": {"logo_colors": [], "primary_colors": []},
+            "core_products_pricing": [],
+            "offers_visible": [],
+            "active_offer_mechanics": [],
+            "raw_comments_sample": [],
+            "phones": [],
+            "meta_ads_visible": [],
+            "price_transparency": "unknown",
+        }
+
+    agg: dict[str, Any] = {
+        "vision_status": "pending",
+        "token_usage": {"model": None, "prompt_tokens": 0, "output_tokens": 0, "total_tokens": 0, "chunks": 0},
+        "skipped_wrong_brand_images": [],
         "cover_hero_message": None,
-        "visual_dna": {"logo_colors": [], "primary_colors": []},
+        "visual_dna": {"logo_colors": [], "primary_colors": [], "photography_quality": None, "style": None},
         "core_products_pricing": [],
+        "offers_visible": [],
         "active_offer_mechanics": [],
         "raw_comments_sample": [],
         "phones": [],
         "meta_ads_visible": [],
         "price_transparency": "unknown",
     }
+
+    errors: list[str] = []
+    models_used: list[str] = []
+    transparency_rank = {"unknown": 0, "hidden_dm": 1, "mixed": 2, "public": 3}
+
+    for start in range(0, len(image_paths), max(1, chunk_size)):
+        chunk = image_paths[start : start + max(1, chunk_size)]
+        res = _analyze_screenshot_chunk(chunk, brand_name=brand_name, notes=notes)
+        if not res.get("ok") or not isinstance(res.get("parsed"), dict):
+            errors.append(str(res.get("error") or "invalid_json"))
+            continue
+
+        parsed = res["parsed"]
+        usage = res.get("token_usage") or {}
+        if res.get("model") and res["model"] not in models_used:
+            models_used.append(res["model"])
+        agg["token_usage"]["model"] = ",".join(models_used) if models_used else None
+        agg["token_usage"]["prompt_tokens"] += int(usage.get("prompt_tokens") or 0)
+        agg["token_usage"]["output_tokens"] += int(usage.get("output_tokens") or 0)
+        agg["token_usage"]["total_tokens"] += int(usage.get("total_tokens") or 0)
+        agg["token_usage"]["chunks"] += 1
+
+        for fn in parsed.get("skipped_wrong_brand_images") or []:
+            s_fn = str(fn).strip()
+            if s_fn and s_fn not in agg["skipped_wrong_brand_images"]:
+                agg["skipped_wrong_brand_images"].append(s_fn)
+
+        if not agg["cover_hero_message"] and parsed.get("cover_hero_message"):
+            agg["cover_hero_message"] = str(parsed["cover_hero_message"]).strip()
+
+        vdna = parsed.get("visual_dna") or {}
+        if isinstance(vdna, dict):
+            agg["visual_dna"]["logo_colors"].extend(vdna.get("logo_colors") or [])
+            agg["visual_dna"]["primary_colors"].extend(vdna.get("primary_colors") or [])
+            if not agg["visual_dna"].get("photography_quality") and vdna.get("photography_quality"):
+                agg["visual_dna"]["photography_quality"] = vdna["photography_quality"]
+            if not agg["visual_dna"].get("style") and vdna.get("style"):
+                agg["visual_dna"]["style"] = vdna["style"]
+
+        for key in ("core_products_pricing", "offers_visible", "active_offer_mechanics", "raw_comments_sample", "phones", "meta_ads_visible"):
+            vals = parsed.get(key) or []
+            if isinstance(vals, list):
+                agg[key].extend(vals)
+
+        pt = str(parsed.get("price_transparency") or "unknown").strip().lower()
+        if transparency_rank.get(pt, 0) > transparency_rank.get(agg["price_transparency"], 0):
+            agg["price_transparency"] = pt
+
+    if agg["token_usage"]["chunks"] > 0:
+        agg["vision_status"] = f"analyzed ({agg['token_usage']['model']}, {agg['token_usage']['chunks']} chunks)"
+    else:
+        agg["vision_status"] = f"error: {'; '.join(errors) or 'no_chunks_succeeded'}"
+
+    return agg
 
 
 def ingest_screenshots(
@@ -220,7 +256,7 @@ def ingest_screenshots(
     skip_vision: bool = False,
 ) -> dict[str, Any]:
     """Ingest owner screenshots via Pillow + Vision and merge non-destructively into Supabase."""
-    images = discover_image_files(raw_path, max_images=6)
+    images = discover_image_files(raw_path, max_images=24)
     if not images:
         return {
             "status": "no_images_found",
@@ -229,14 +265,15 @@ def ingest_screenshots(
             "images": [],
         }
 
-    pillow_colors = extract_colors_from_screenshots(images, limit=4)
     if skip_vision:
         vision: dict[str, Any] = {
             "vision_status": "skipped_by_flag",
             "token_usage": {},
+            "skipped_wrong_brand_images": [],
             "cover_hero_message": None,
             "visual_dna": {"logo_colors": [], "primary_colors": []},
             "core_products_pricing": [],
+            "offers_visible": [],
             "active_offer_mechanics": [],
             "raw_comments_sample": [],
             "phones": [],
@@ -245,6 +282,10 @@ def ingest_screenshots(
         }
     else:
         vision = analyze_owner_screenshots_with_gemini(images, brand_name=brand_name, notes=notes)
+
+    skipped_names = {str(x).strip() for x in (vision.get("skipped_wrong_brand_images") or []) if str(x).strip()}
+    valid_color_images = [p for p in images if p.name not in skipped_names] or images
+    pillow_colors = extract_colors_from_screenshots(valid_color_images, limit=4)
 
     raw_vdna = dict(vision.get("visual_dna") or {})
     merged_logo_colors = _filter_and_dedupe_hex_colors(
@@ -258,44 +299,128 @@ def ingest_screenshots(
     raw_vdna["logo_colors"] = merged_logo_colors
     raw_vdna["primary_colors"] = merged_primary_colors
 
-    cleaned_comments = [
-        re.sub(r"\s+", " ", str(c)).strip()[:220]
-        for c in (vision.get("raw_comments_sample") or [])
-        if _is_valid_comment_line(c)
-    ]
+    cleaned_comments: list[dict[str, Any]] = []
+    seen_comment_texts: set[str] = set()
+    for c in vision.get("raw_comments_sample") or []:
+        if isinstance(c, dict):
+            raw_txt = clean_comment_text(str(c.get("text") or ""))
+            author = str(c.get("author") or "").strip() or None
+            is_reply = bool(c.get("is_brand_reply"))
+        else:
+            raw_txt = clean_comment_text(str(c or ""))
+            author = None
+            is_reply = False
+        if not raw_txt or not _is_valid_comment_line(raw_txt):
+            continue
+        tk = raw_txt.lower()
+        if tk in seen_comment_texts:
+            continue
+        seen_comment_texts.add(tk)
+        cleaned_comments.append({
+            "author": author,
+            "text": raw_txt[:240],
+            "platform": "Screenshot",
+            "timestamp": None,
+            "is_brand_reply": is_reply,
+        })
+
+    deduped_pricing: list[dict[str, Any]] = []
+    seen_pricing: set[tuple[str, str]] = set()
+    for p_item in vision.get("core_products_pricing") or []:
+        if not isinstance(p_item, dict):
+            continue
+        iname = str(p_item.get("item") or "").strip()
+        iprice = str(p_item.get("price") or "").strip()
+        if not iname or not iprice:
+            continue
+        pk = (iname.lower(), iprice.lower())
+        if pk in seen_pricing:
+            continue
+        seen_pricing.add(pk)
+        entry: dict[str, Any] = {"item": iname, "price": iprice, "original_price": p_item.get("original_price")}
+        if p_item.get("note"):
+            entry["note"] = str(p_item["note"]).strip()[:80]
+        deduped_pricing.append(entry)
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    screenshot_offers: list[dict[str, Any]] = []
+    for idx, off in enumerate(vision.get("offers_visible") or [], start=1):
+        if not isinstance(off, dict):
+            continue
+        otitle = str(off.get("title") or "").strip()
+        ocomp = str(off.get("components") or "").strip()
+        oprice = off.get("price_egp")
+        src_img = str(off.get("source_image") or f"screenshot_{idx}").strip()
+        price_str = f"{int(oprice)} جنيه" if isinstance(oprice, (int, float)) and int(oprice) > 0 else ""
+        combined_txt = " | ".join(part for part in (otitle, ocomp, price_str) if part)
+        norm_title_slug = re.sub(r"[^\w\u0600-\u06FF]+", "_", (otitle or combined_txt[:40]).lower()).strip("_")
+        rec = _build_offer_record(
+            brand_name=brand_name,
+            text=combined_txt,
+            source_platform="Owner Screenshot",
+            source_url=f"screenshot://owner/{norm_title_slug}/{int(oprice) if isinstance(oprice, (int, float)) else 0}",
+            now_iso=now_iso,
+        )
+        if rec:
+            if otitle:
+                rec["title"] = otitle[:110]
+            screenshot_offers.append(rec)
+    screenshot_offers = merge_offers_log([], screenshot_offers)
+
+    deduped_mechanics: list[str] = []
+    for m in list(vision.get("active_offer_mechanics") or []) + [o["title"] for o in screenshot_offers]:
+        sm = str(m or "").strip()
+        if sm and sm not in deduped_mechanics:
+            deduped_mechanics.append(sm)
+
+    deduped_phones: list[str] = []
+    for ph in vision.get("phones") or []:
+        sph = str(ph or "").strip()
+        if sph and sph not in deduped_phones:
+            deduped_phones.append(sph)
+
+    resolved_pt = vision.get("price_transparency") or "unknown"
+    if (deduped_pricing or any(o.get("price_egp") for o in screenshot_offers)) and resolved_pt in ("unknown", "hidden_dm"):
+        resolved_pt = "public"
 
     incoming_bp: dict[str, Any] = {
-        "price_transparency": vision.get("price_transparency") or "unknown",
-        "core_products_pricing": vision.get("core_products_pricing") or [],
-        "active_offer_mechanics": vision.get("active_offer_mechanics") or [],
+        "price_transparency": resolved_pt,
+        "core_products_pricing": deduped_pricing,
+        "active_offer_mechanics": deduped_mechanics[:25],
     }
-    if vision.get("phones"):
-        incoming_bp["sales_channels"] = {"phones": vision["phones"]}
+    if deduped_phones:
+        incoming_bp["sales_channels"] = {"phones": deduped_phones}
 
     incoming_me: dict[str, Any] = {
         "visual_dna": raw_vdna,
     }
+    if screenshot_offers:
+        incoming_me["offers_log"] = screenshot_offers
     if vision.get("cover_hero_message"):
         incoming_me["cover_hero_message"] = vision["cover_hero_message"]
 
     incoming_ap: dict[str, Any] = {}
     if cleaned_comments:
-        incoming_ap["raw_comments_sample"] = cleaned_comments[:20]
+        incoming_ap["raw_comments_sample"] = cleaned_comments[:25]
 
     summary: dict[str, Any] = {
         "status": "dry_run" if (dry_run or not save_db) else "saved",
         "brand_name": brand_name,
         "images_processed": [str(p) for p in images],
+        "skipped_wrong_brand_images": sorted(skipped_names),
         "pillow_colors": pillow_colors,
         "vision_status": vision.get("vision_status"),
         "token_usage": vision.get("token_usage") or {},
         "extracted_preview": {
             "primary_colors": merged_primary_colors,
-            "core_products_pricing_count": len(incoming_bp["core_products_pricing"]),
+            "core_products_pricing_count": len(deduped_pricing),
+            "offers_visible_count": len(screenshot_offers),
             "active_offer_mechanics": incoming_bp["active_offer_mechanics"],
             "raw_comments_count": len(cleaned_comments),
+            "phones": deduped_phones,
             "meta_ads_visible_count": len(vision.get("meta_ads_visible") or []),
             "cover_hero_message": vision.get("cover_hero_message"),
+            "price_transparency": resolved_pt,
         },
         "merged_layers_preview": {
             "business_profile": incoming_bp,
@@ -400,6 +525,44 @@ def ingest_screenshots(
     summary["brand_id"] = brand_id
     summary["market_role"] = enforced_role
     summary["ads_inserted"] = ads_inserted
+
+    existing_snaps = _supa_request(
+        "GET",
+        f"brand_snapshots?brand_id=eq.{brand_id}&order=captured_at.desc&select=id,captured_at,followers_count,active_ads_count,price_transparency,payload",
+    ) or []
+    prev_snap = existing_snaps[0] if existing_snaps else {}
+    prev_pl = (prev_snap.get("payload") or {}) if isinstance(prev_snap, dict) else {}
+    run_number = len(existing_snaps) + 1
+    snap_payload = {
+        "run_number": run_number,
+        "evidence_mode": "auto_plus_screenshots",
+        "fb_followers": prev_pl.get("fb_followers") or prev_snap.get("followers_count"),
+        "ig_followers": prev_pl.get("ig_followers"),
+        "tt_followers": prev_pl.get("tt_followers"),
+        "posts_count": prev_pl.get("posts_count"),
+        "reels_count": len(merged_me.get("top_reels") or []),
+        "offers_count": len(merged_me.get("offers_log") or []),
+        "menu_items_count": len(merged_bp.get("core_products_pricing") or []),
+        "comments_count": len(merged_ap.get("raw_comments_sample") or []),
+        "active_offer_mechanics": merged_bp.get("active_offer_mechanics") or [],
+        "screenshots_ingested": len(images) - len(skipped_names),
+        "skipped_wrong_brand_images": sorted(skipped_names),
+        "verdict": "PASS",
+    }
+    snap_hash = hashlib.md5(json.dumps(snap_payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    _supa_request(
+        "POST",
+        "brand_snapshots",
+        payload={
+            "brand_id": brand_id,
+            "snapshot_hash": snap_hash,
+            "followers_count": prev_snap.get("followers_count"),
+            "active_ads_count": (prev_snap.get("active_ads_count") or 0) + ads_inserted,
+            "price_transparency": merged_bp.get("price_transparency") or "unknown",
+            "payload": snap_payload,
+        },
+    )
+    summary["snapshot_run_number"] = run_number
     return summary
 
 

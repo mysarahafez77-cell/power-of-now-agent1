@@ -17,7 +17,7 @@
 | `start_pon_academy.bat` | مشغّل محلي بضغطة واحدة لأكاديمية المنظومة `pon-academy` المستقلة (`127.0.0.1:8091`) | ✅ نشط |
 | `scripts/scrapers.py` | واجهة CLI الموحدة لأدوات السحب، الخرائط، الفيديو، الألوان، والـ `--url` | ✅ نشط |
 | `scripts/deep_scraper_v5.py` | محرك السحب متعدد المنصات v5.0 (FB + IG + TikTok + Vision + Ads + Maps + Supabase) | ✅ نشط |
-| `scripts/ingest_screenshots.py` | محرك استقبال وتحليل سكرين شوتس المالك (`ADD SCREENSHOTS`) ودمجها بدون حذف البيانات الحالية | ✅ نشط |
+| `scripts/ingest_screenshots.py` | محرك استقبال وتحليل سكرين شوتس المالك (`ADD SCREENSHOTS` — حتى 24 صورة على دفعات عبر `gemini_client.py` مع فلتر عزل البراندات `Brand Isolation` ودمج `offers_log` وتسجيل لقطة `auto_plus_screenshots` في `brand_snapshots`) | ✅ نشط |
 | `scripts/gemini_client.py` | عميل Gemini REST موحد ومحصّن (ضغط JPEG، فاصل زمني `pacing`، إعادة محاولة `backoff`، وموديلات حيّة `gemini-flash-lite-latest` / `3.1-flash-lite-preview` / `3-flash-preview` مع تشخيص `HTTP status` كامل) | ✅ نشط |
 | `scripts/video_analyzer.py` | محرك تحليل محتوى الفيديو والريلز (إطارات بصرية + تفريغ صوتي VAD مضاد للهلوسة + `view_to_follower_pct` + `why_it_worked` حقيقي عبر `gemini_client.py`) | ✅ نشط |
 | `scripts/offer_tracker.py` | محرك استخراج وتتبع العروض والأسعار (`OFF-XXXXXXXX`) من FB/IG/Reels/**Meta Ads (OCR)**/**TikTok** وتحديث التفاعل غير المدمّر (`T21`) | ✅ نشط |

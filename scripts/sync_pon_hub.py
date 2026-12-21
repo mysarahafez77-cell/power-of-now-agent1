@@ -137,8 +137,8 @@ _SCRIPT_BUSINESS_META: dict[str, dict[str, str]] = {
         "status": "نشط",
     },
     "ingest_screenshots.py": {
-        "title_ar": "محرك تحليل سكرين شوتس المالك",
-        "purpose_ar": "يستقبل صور المنيو والأسعار والتعليقات منك ويقرأها بالرؤية الذكية ويدمجها بدون حذف البيانات السابقة.",
+        "title_ar": "محرك تحليل سكرين شوتس المالك (ADD SCREENSHOTS)",
+        "purpose_ar": "يقرأ حتى 24 سكرين شوت على دفعات عبر gemini_client مع عزل تلقائي لأي صور تخص براند مختلف، ويدمج المنيو والعروض والتعليقات ولقطة auto_plus_screenshots بدون حذف البيانات السابقة.",
         "status": "نشط",
     },
     "video_analyzer.py": {
@@ -388,6 +388,7 @@ def parse_progress_md() -> dict[str, Any]:
     for r in rows:
         status_raw = r.get("الحالة", "")
         is_done = "DONE" in status_raw or "✅" in status_raw
+        is_deferred = ("DEFERRED" in status_raw.upper() or "📦" in status_raw) and not is_done
         tasks.append({
             "id": r.get("ID", ""),
             "stage": r.get("Stage", ""),
@@ -397,18 +398,27 @@ def parse_progress_md() -> dict[str, Any]:
             "wing": r.get("الجناح", ""),
             "status_raw": status_raw,
             "done": is_done,
+            "deferred": is_deferred,
             "commit": r.get("Commit", "—"),
         })
-    done_cnt = sum(1 for t in tasks if t["done"])
-    total_cnt = len(tasks)
+    active_tasks = [t for t in tasks if not t["deferred"]]
+    deferred_tasks = [t for t in tasks if t["deferred"]]
+    done_cnt = sum(1 for t in active_tasks if t["done"])
+    total_cnt = len(active_tasks)
     pct = round((done_cnt / total_cnt) * 100) if total_cnt else 0
-    next_pending = next((t for t in tasks if not t["done"]), None)
+    next_pending = next((t for t in active_tasks if not t["done"]), None)
+    deferred_note = f" (+ {len(deferred_tasks)} مؤجلة لـ Agent 2 / v2)" if deferred_tasks else ""
     return {
         "completed": done_cnt,
         "total": total_cnt,
+        "deferred_count": len(deferred_tasks),
         "pct": pct,
-        "active_stage": next_pending["stage"] if next_pending else "Stage 5 — مكتمل ومُغلق",
-        "next_task": f"{next_pending['id']} — {next_pending['title']}" if next_pending else "تم إغلاق جميع المهام بنجاح",
+        "active_stage": next_pending["stage"] if next_pending else f"Agent 1 (v1) — مكتمل ومُغلق ({done_cnt}/{total_cnt} نشطة{deferred_note})",
+        "next_task": (
+            f"{next_pending['id']} — {next_pending['title']}"
+            if next_pending
+            else "تم إغلاق Agent 1 (v1) بالكامل — جاهز لجلسة Product Management وAgent 2"
+        ),
         "tasks": tasks,
     }
 
@@ -672,7 +682,7 @@ def build_hub_payload() -> dict[str, Any]:
         "project": {
             "name": "Power of Now OS",
             "subtitle": "منظومة ذكاء السوق المصري وتحليل المنافسين — لوحة قيادة المؤسس",
-            "target_release": "v1.2.0",
+            "target_release": "v1.2.0-agent-1",
             "supabase_ref": "rgxpoeslvulyhrpztfwv",
             "agents": [
                 {

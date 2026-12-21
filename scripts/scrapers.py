@@ -203,11 +203,29 @@ def _parse_rating(text: str | None) -> float | None:
         return None
 
 
+_AR_DIGITS_MAPS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
 def _parse_reviews_count(text: str | None) -> int | None:
     if not text:
         return None
-    cleaned = text.replace(",", "").replace("،", "")
-    match = re.search(r"(\d+)", cleaned)
+    norm = str(text).translate(_AR_DIGITS_MAPS).replace(",", "").replace("،", "").replace("\u200e", "").replace("\u200f", "").strip()
+    m_compact = re.search(r"([\d.]+)\s*(K|M|ألف|مليون)\b", norm, re.IGNORECASE)
+    if m_compact:
+        try:
+            val = float(m_compact.group(1))
+            unit = m_compact.group(2).lower()
+            mult = 1_000_000 if unit in ("m", "مليون") else 1_000
+            return int(round(val * mult))
+        except ValueError:
+            pass
+    m_paren = re.search(r"\(([\d.]+)\)", norm)
+    if m_paren:
+        try:
+            return int(round(float(m_paren.group(1))))
+        except ValueError:
+            pass
+    match = re.search(r"(\d+)", norm)
     if not match:
         return None
     try:
@@ -307,9 +325,25 @@ def scrape_maps(
                     if rating_loc.count() > 0:
                         rating_text = rating_loc.inner_text()
 
-                    reviews_loc = page.locator("div.F7nice span[aria-label*='review'], div.F7nice span[aria-label*='مراجعة']").first
+                    reviews_loc = page.locator(
+                        "div.F7nice button[aria-label*='review' i], div.F7nice span[aria-label*='review' i], "
+                        "div.F7nice button[aria-label*='مراجع'], div.F7nice span[aria-label*='مراجع'], "
+                        "div.F7nice span[aria-label*='تقييم'], div.F7nice span[aria-label*='تعليق']"
+                    ).first
                     if reviews_loc.count() > 0:
                         reviews_text = reviews_loc.get_attribute("aria-label") or reviews_loc.inner_text()
+                    if not _parse_reviews_count(reviews_text):
+                        f7_loc = page.locator("div.F7nice").first
+                        if f7_loc.count() > 0:
+                            f7_txt = (f7_loc.inner_text() or "").strip()
+                            m_p = re.search(r"\(([\d,،٠-٩.]+(?:\s*(?:K|M|ألف|مليون))?)\)", f7_txt, re.IGNORECASE)
+                            if m_p:
+                                reviews_text = m_p.group(1)
+                            else:
+                                norm_f7 = f7_txt.translate(_AR_DIGITS_MAPS)
+                                nums = re.findall(r"\d[\d.,]*", norm_f7)
+                                if len(nums) >= 2:
+                                    reviews_text = nums[1]
 
                     address = None
                     addr_loc = page.locator("button[data-item-id='address']").first

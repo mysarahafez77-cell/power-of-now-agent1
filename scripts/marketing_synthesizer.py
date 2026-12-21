@@ -249,7 +249,7 @@ def synthesize_personas_and_insights(
         f"البيانات الحقيقية المنقاة:\n{json.dumps(packet, ensure_ascii=False)}"
     )
 
-    res = call_gemini_json([{"text": prompt}], timeout=(10, 45), max_retries_per_model=2, min_interval_s=1.5)
+    res = call_gemini_json([{"text": prompt}], timeout=(10, 45), max_retries_per_model=2, min_interval_s=1.5, task_type="synthesis")
     diag = {
         "stage": "marketing_synthesizer",
         "ok": bool(res.get("ok")),

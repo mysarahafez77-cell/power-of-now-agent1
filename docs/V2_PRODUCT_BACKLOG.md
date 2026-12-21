@@ -1,0 +1,25 @@
+# مؤجل لـ `v2` — Product Management Backlog (`V2_PRODUCT_BACKLOG.md`)
+
+> المرجع الرسمي للبنود المؤجلة من مراجعة المرجعين (`Agent 1 — 20 محور` و`Market Intelligence Dashboard — Phase 0–12`) لجلسة **Product Management** بعد إغلاق **`Agent 1 (v1)`**.
+
+---
+
+## البنود المعمارية والمنتجية الـ 6 (`v2` Backlog)
+
+| # | البند | المرجع المرتبط | سبب التأجيل عن `v1` |
+|---|---|---|---|
+| 1 | **Backend / Worker مستقل (API + Job Queue)** | Dashboard Phase 1, 5, 6, 8 | الداشبورد الحالية Static HTML على Vercel والسكرابر Python/Playwright محلي — بدون Worker مستقل لا يمكن تشغيل `Agent 1 Run` أو `Live Observability` أو `Automatic Recovery` أو الجدولة التلقائية من الواجهة. |
+| 2 | **Supabase Auth + عزل عملاء Multi-Tenant (`RLS` حقيقية)** | Agent 1 #15 + Dashboard Phase 12 | `v1` أزال `DELETE` والسياسات المكررة عن `anon` ويعتمد على Vercel Auth داخلياً؛ قبل أي مستخدم خارجي أو عميل، يلزم حسابات مستخدمين وصلاحيات `authenticated` معزولة لكل عميل. |
+| 3 | **أرشيف Raw Data دائم (`Raw Data Archive`)** | Agent 1 #03 | حالياً صور إعلانات Meta فقط محفوظة بـ Storage دائم (`ad-creatives`). تخزين كامل payloads (`API/DOM`) بـ `Raw IDs` وRetrieval API وسياسة Retention يحتاج تصميم تخزين وحوكمة `v2`. |
+| 4 | **Structured Evidence Architecture & Cross-Verification** | Agent 1 #04, #08, #12 | `v1` يحتوي `OFF-XXXXXXXX` و`Citation Contract`. بناء نموذج `Evidence ID` موحد لكل Claim مع `Confidence` وكشف التعارض (`Conflicting`) وتاريخ التحقق يؤجّل لـ `v2`. |
+| 5 | **Hybrid Discovery + Alert System + Investigations Workspace** | Dashboard Phase 9, 10, 11 | اقتراح منافسين (`Accept/Reject/Exclude`)، نظام تنبيهات بقواعد مخصصة وإشعارات خارجية، ومساحة تحقيقات تفاعلية تمثل ميزات منتج `v2`. |
+| 6 | **Integration Test Suite تلقائية للـ Core** | Agent 1 #13, #18 | اختبارات `False Pass/Fail` و`Benchmarking Fairness` و`Traceability` و`RLS Unauthorized Access` الآلية الشاملة تُبنى مع طبقة الـ Backend في `v2`. |
+
+---
+
+## مهام مؤجلة رسمياً لبداية `Agent 2 / v2`
+
+- **`T34` — المرحلة 3: تطوير تاب خطة الحملة لتعدد الحملات (`public.brand_campaigns`):**
+  - قرار المالك (2026-12-21): مؤجلة رسمياً لبداية بناء **`Agent 2`**، بحيث يُجمع تاب 4 في كارت حملة واحد متكامل يدعم أكثر من حملة لنفس البراند (مع قراءة تلقائية لأي بيانات قديمة من `client_briefs`).
+- **نقل `scripts/marketing_synthesizer.py` إلى `Agent 2` (`D17`):**
+  - تبقى في `v1` مؤقتاً كمسودة **`draft_for_client_confirmation`** داخل تاب 3، ثم تنتقل رسمياً إلى مسؤولية **`Agent 2`** عند بنائه لتثبيت **`Agent 1`** كـ Pure Intelligence Agent.

@@ -418,7 +418,7 @@ def _call_gemini_video_analysis(
             }
         })
 
-    res = call_gemini_json(parts, timeout=(10, 45), max_retries_per_model=2, min_interval_s=1.5)
+    res = call_gemini_json(parts, timeout=(10, 45), max_retries_per_model=2, min_interval_s=1.5, task_type="vision")
     diag = {
         "stage": "video_analyzer",
         "url": reel.get("url"),

@@ -1313,7 +1313,7 @@ def analyze_screenshots_with_gemini(image_paths: list[str], brand_name: str) -> 
             "screenshots": image_paths,
         }
 
-    res = call_gemini_json(parts, timeout=(10, 45), max_retries_per_model=2, min_interval_s=1.5)
+    res = call_gemini_json(parts, timeout=(10, 45), max_retries_per_model=2, min_interval_s=1.5, task_type="vision")
     if res.get("ok") and isinstance(res.get("parsed"), dict):
         parsed = dict(res["parsed"])
         parsed["vision_status"] = f"analyzed ({res.get('model')})"
@@ -1499,7 +1499,7 @@ def _ocr_meta_ad_creative(jpeg_bytes: bytes, brand_name: str, ad_id: str) -> tup
             }
         },
     ]
-    res = call_gemini_json(parts, timeout=(10, 40), max_retries_per_model=1, min_interval_s=1.5)
+    res = call_gemini_json(parts, timeout=(10, 40), max_retries_per_model=1, min_interval_s=1.5, task_type="light")
     diag = {
         "stage": f"meta_ad_ocr:{ad_id}",
         "ok": bool(res.get("ok")),

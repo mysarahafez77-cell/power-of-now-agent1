@@ -53,7 +53,7 @@
 | `public.market_events` | `id` (`uuid`) | `brand_id -> brands.id` | `event_type`, `severity`, `title`, `details`, `detected_at` | تنبيهات الرادار التلقائية (إعلان جديد، توقف إعلانات، عرض جديد، ريل متفجر) |
 | `public.client_briefs` | `id` (`uuid`) | `brand_id -> brands.id` (UNIQUE) | `brief_status`, `brief_data` (`jsonb`), `field_statuses` (`jsonb`), `updated_by`, `created_at`, `updated_at` | تعديلات العميل اليدوية وحالات التأكيد وبيانات الحملة منفصلة عن بيانات السحب التلقائية (`T24`) |
 
-> **ملاحظة أمان RLS:** الـ RLS مفعّل على الجداول الـ 8. زر `Reset DB` في `dashboard/index.html` مقفول ومخفي تلقائياً خارج `localhost` / `127.0.0.1` لحماية البيانات على Vercel، وbucket `ad-creatives` عام للقراءة ومحصور بـ `jpeg/png/webp` بحد أقصى `2MB`.
+> **ملاحظة أمان RLS (محدّث `T30`):** الـ RLS مفعّل على الجداول الـ 8. تم حذف جميع سياسات `Local full CRUD (public)` المكررة وجميع سياسات `Allow anon DELETE` من الجداول الـ 8 (لا يوجد `SUPABASE_SERVICE_ROLE_KEY` في `.env` محلياً — لذا تبقى صلاحيات `SELECT/INSERT/UPDATE` اللازمة لـ `client_briefs` و`watchlist` والسكربت المحلي، وممنوع كلياً الـ `DELETE` عبر `anon`). الإغلاق الكامل بـ Supabase Auth مؤجّل لـ `v2` (`docs/V2_PRODUCT_BACKLOG.md`). زر `Reset DB` مخفي ومعطّل خارج `localhost` / `127.0.0.1`، وbucket `ad-creatives` عام للقراءة ومحصور بـ `jpeg/png/webp` بحد أقصى `2MB`.
 
 ---
 

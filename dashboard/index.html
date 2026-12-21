@@ -268,7 +268,52 @@
       gap: 16px;
       margin-bottom: 20px;
     }
+    .hunter-2grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
     @media (max-width: 1120px) { .hunter-3grid { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { .hunter-2grid { grid-template-columns: 1fr; } }
+    .brands-mobile-list { display: none; }
+    .brand-mobile-card {
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      width: 100%;
+      min-width: 0;
+      text-align: right;
+    }
+    .brand-mobile-card:active { transform: translate(1px, 1px); box-shadow: none; }
+    @media (max-width: 768px) {
+      .brands-desktop-wrap { display: none !important; }
+      .brands-mobile-list { display: flex; flex-direction: column; gap: 10px; }
+    }
+    @media (max-width: 640px) {
+      .app-shell { padding: 10px 10px 36px; }
+      .mode-nav {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+        overflow: visible;
+      }
+      .mode-nav-btn {
+        font-size: 11px;
+        padding: 6px 4px;
+        white-space: normal;
+        line-height: 1.25;
+        text-align: center;
+      }
+      #bridge-brand-select { min-width: 0 !important; width: 100% !important; max-width: 100% !important; }
+      .search-input { min-width: 0; width: 100%; }
+    }
 
     .panel {
       background: var(--bg-surface);
@@ -1064,7 +1109,7 @@
       </section>
 
       <!-- C. Market Pulse & Pain Radar -->
-      <div class="hunter-3grid" style="grid-template-columns:1fr 1fr;margin-bottom:16px">
+      <div class="hunter-2grid">
         <div class="panel">
           <div class="panel-header">
             <h2 class="panel-title">⚡ بنك الـ Hooks الكاسبة ونبض الـ Reels</h2>
@@ -1195,7 +1240,7 @@
         <h2 class="panel-title">📊 دليل العلامات التجارية الكامل (Master Data Table)</h2>
         <span id="table-count-note" class="panel-note">—</span>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap brands-desktop-wrap">
         <table>
           <thead>
             <tr>
@@ -1212,6 +1257,7 @@
           <tbody id="brands-tbody"></tbody>
         </table>
       </div>
+      <div id="brands-mobile-list" class="brands-mobile-list"></div>
     </section>
 
     <footer style="margin-top:20px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -1652,7 +1698,7 @@
       if (kind === "price_transparency") {
         if (low === "public") return "أسعار معلنة";
         if (low === "mixed") return "شفافية جزئية";
-        if (low === "hidden") return "أسعار مخفية";
+        if (low === "hidden" || low === "hidden_dm") return "أسعار مخفية (DM)";
         return "غير مرصود";
       }
       if (kind === "reply_behavior") {
@@ -1878,9 +1924,36 @@
       });
     }
 
+    function getCommentText(c) {
+      return (c && typeof c === "object") ? String(c.text || "") : String(c || "");
+    }
+
+    function computeObservedPricing(r) {
+      const prices = [];
+      const pushNum = v => {
+        const n = Number(v);
+        if (Number.isFinite(n) && n >= 10 && n <= 50000) prices.push(Math.round(n));
+      };
+      (r.me?.offers_log || []).forEach(o => {
+        if (o?.price_egp != null) pushNum(o.price_egp);
+        if (Array.isArray(o?.all_prices_egp)) o.all_prices_egp.forEach(pushNum);
+      });
+      (r.bp?.core_products_pricing || []).forEach(item => {
+        const m = String(item?.price || "").match(/\d{2,5}/);
+        if (m) pushNum(Number(m[0]));
+      });
+      prices.sort((a, b) => a - b);
+      const min = prices.length ? prices[0] : null;
+      const max = prices.length ? prices[prices.length - 1] : null;
+      const avg = prices.length ? prices.reduce((s, x) => s + x, 0) / prices.length : null;
+      const rangeLabel = min !== null ? (min === max ? `${min} ج` : `${min}–${max} ج`) : "";
+      const effectiveTier = r.price_tier || (avg !== null ? (avg <= 150 ? "$" : (avg <= 350 ? "$$" : "$$$")) : null);
+      return { pricesCount: prices.length, min, max, avg, rangeLabel, effectiveTier };
+    }
+
     function scoreByAngle(r, angle) {
-      const commentsText = (r.rawComments || []).join(" ") + " " +
-        r.socials.flatMap(s => (s.recent_posts || []).map(p => (p.caption || "") + " " + (p.sample_comments || []).join(" "))).join(" ");
+      const commentsText = (r.rawComments || []).map(getCommentText).join(" ") + " " +
+        r.socials.flatMap(s => (s.recent_posts || []).map(p => (p.caption || "") + " " + (p.sample_comments || []).map(getCommentText).join(" "))).join(" ");
       const hasInquiry = /بكام|السعر|سعره|منيو|how much|what is the price|price\?/i.test(commentsText);
       const reelsPct = r.me.media_mix_ratio?.reels_pct ?? (r.socials[0]?.media_mix?.reels_pct ?? null);
       const pains = (r.dna?.top_pain_points || []).concat(r.ap.operational_pain_points || []);
@@ -2076,18 +2149,19 @@
             }
           });
         }
-        const inquiryComment = (r.rawComments || []).find(c => priceFrictionRe.test(c));
+        const inquiryCommentObj = (r.rawComments || []).find(c => priceFrictionRe.test(getCommentText(c)));
+        const inquiryComment = inquiryCommentObj ? getCommentText(inquiryCommentObj) : "";
         if (inquiryComment) {
           realPains.push({
             brand: r.brand_name.split("|")[0].trim(),
-            text: `تسريب مبيعات (${r.priceTransparency}): "${inquiryComment.slice(0, 85)}"`,
+            text: `تسريب مبيعات (${formatArabicValue(r.priceTransparency, "price_transparency")}): "${inquiryComment.slice(0, 85)}"`,
             id: r.id,
             tag: "بكام؟"
           });
         } else if (r.priceTransparency === "hidden_dm") {
           realPains.push({
             brand: r.brand_name.split("|")[0].trim(),
-            text: "تسعير مخفي (hidden_dm) بدون أسعار واضحة على المنشورات",
+            text: "تسعير مخفي (DM) بدون أسعار واضحة على المنشورات",
             id: r.id,
             tag: "DM"
           });
@@ -2096,6 +2170,7 @@
 
       const totalAds = state.records.reduce((s, r) => s + r.activeAdsCount, 0);
       const adsBrandsCount = state.records.filter(r => r.activeAdsCount > 0).length;
+      const pricedBrandsCount = state.records.filter(r => computeObservedPricing(r).pricesCount > 0).length;
       const zeroAdsBrands = state.records
         .filter(r => r.activeAdsCount === 0)
         .sort((a, b) => b.totalFollowers - a.totalFollowers)
@@ -2106,7 +2181,7 @@
           ${realPains.slice(0, 6).map(p => `<div class="pain-item" style="cursor:pointer" data-open-id="${escapeHtml(p.id)}"><strong>${escapeHtml(p.brand)}</strong> <span class="chip rose">${escapeHtml(p.tag)}</span>: ${escapeHtml(p.text)}</div>`).join("") || `<div class="panel-note">لا توجد شكاوى أو فجوات تسعير مرصودة.</div>`}
         </div>
         <div class="vacuum-banner">
-          <strong>📢 رادار الفراغ الإعلاني:</strong> تم رصد <strong>${formatNumber(totalAds)}</strong> إعلان نشط عبر <strong>${adsBrandsCount}</strong> براندات، مقابل <strong>${zeroAdsBrands.length}</strong> فرص Blue-Ocean بـ <strong>0</strong> إعلانات (${escapeHtml(zeroAdsBrands.slice(0, 4).join("، "))}).
+          <strong>📢 رادار الفراغ الإعلاني والأسعار:</strong> <strong>${formatNumber(totalAds)}</strong> إعلان نشط عبر <strong>${adsBrandsCount}</strong> براندات، مقابل <strong>${zeroAdsBrands.length}</strong> فرص Blue-Ocean بـ <strong>0</strong> إعلانات (${escapeHtml(zeroAdsBrands.slice(0, 4).join("، "))}) · <strong>${pricedBrandsCount}</strong> من <strong>${state.records.length}</strong> براندات لديها أسعار مرصودة في <code>offers_log</code>.
         </div>
       `;
       document.querySelectorAll("#pain-radar-box [data-open-id]").forEach(el => el.addEventListener("click", () => openDrawer(el.dataset.openId, "audience")));
@@ -2156,7 +2231,10 @@
       document.querySelectorAll(".admin-only-th").forEach(el => { el.style.display = state.adminMode ? "" : "none"; });
 
       const tbody = document.getElementById("brands-tbody");
-      tbody.innerHTML = filtered.map(r => `
+      tbody.innerHTML = filtered.map(r => {
+        const op = computeObservedPricing(r);
+        const priceBadge = op.rangeLabel || op.effectiveTier || "—";
+        return `
         <tr data-row-id="${escapeHtml(r.id)}">
           <td>
             <div style="font-weight:700">${escapeHtml(r.brand_name)}</div>
@@ -2166,9 +2244,9 @@
             </div>
           </td>
           <td><div>${escapeHtml(sectorLabel(r.category))}</div><div class="panel-note">${escapeHtml(govLabel(r.governorate))}</div></td>
-          <td class="mono">${r.rating !== null ? `${r.rating.toFixed(1)} ★ (${formatNumber(r.reviews_count)})` : "—"}</td>
+          <td class="mono">${r.rating !== null ? `${r.rating.toFixed(1)} ★ (${r.reviews_count > 0 ? formatNumber(r.reviews_count) : "غير متاح"})` : "—"}</td>
           <td class="mono">${r.totalFollowers > 0 ? formatCompact(r.totalFollowers) : "—"}</td>
-          <td><span class="chip brass mono">${escapeHtml(r.price_tier || "—")}</span> <span class="chip teal mono">Power ${r.powerScore}</span></td>
+          <td><span class="chip brass mono">${escapeHtml(priceBadge)}</span> <span class="chip teal mono">Power ${r.powerScore}</span></td>
           <td>
             <div class="pill-row">
               ${r.human_verified ? `<span class="chip teal">✓ موثق</span>` : ""}
@@ -2185,7 +2263,41 @@
             </div>
           </td>
         </tr>
-      `).join("");
+      `;
+      }).join("");
+
+      const mobileList = document.getElementById("brands-mobile-list");
+      if (mobileList) {
+        mobileList.innerHTML = filtered.map(r => {
+          const op = computeObservedPricing(r);
+          const priceLabel = op.rangeLabel || formatArabicValue(r.priceTransparency, "price_transparency");
+          return `
+          <div class="brand-mobile-card" role="button" tabindex="0" data-row-id="${escapeHtml(r.id)}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+              <strong style="font-size:14px;line-height:1.3">${escapeHtml(r.brand_name)}</strong>
+              <span class="chip teal mono" style="flex-shrink:0">Power ${r.powerScore}</span>
+            </div>
+            <div class="pill-row">
+              <span class="chip ${r.market_role === "inspiration_lab" ? "brass" : "teal"}">${r.market_role === "inspiration_lab" ? "💡 " + escapeHtml(govLabel(r.governorate || "Cairo")) : "⚔️ " + escapeHtml(govLabel(r.governorate))}</span>
+              <span class="chip">${escapeHtml(sectorLabel(r.category))}</span>
+            </div>
+            <div class="pill-row mono" style="font-size:11.5px;color:var(--text-secondary)">
+              <span>👥 ${r.totalFollowers > 0 ? formatCompact(r.totalFollowers) : "—"}</span>
+              <span>· ⭐ ${r.rating !== null ? r.rating.toFixed(1) : "—"} (${r.reviews_count > 0 ? formatNumber(r.reviews_count) : "غير متاح"})</span>
+              <span>· 🏷️ ${escapeHtml(priceLabel)}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px;border-top:1px dashed var(--border-subtle)">
+              <span style="font-size:11.5px;font-weight:700;color:var(--accent-teal)">اضغط لفتح ملف البراند الكامل ◀</span>
+              <button class="btn indigo" style="padding:4px 9px;font-size:11px" data-bridge-id="${escapeHtml(r.id)}" type="button" onclick="event.stopPropagation()">⚡ Agent 2</button>
+            </div>
+          </div>`;
+        }).join("") || `<div class="empty-state">لا توجد علامات مطابقة للفلاتر.</div>`;
+        mobileList.querySelectorAll(".brand-mobile-card[data-row-id]").forEach(card => {
+          card.addEventListener("click", () => openDrawer(card.dataset.rowId));
+          card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDrawer(card.dataset.rowId); } });
+        });
+        mobileList.querySelectorAll("[data-bridge-id]").forEach(b => b.addEventListener("click", () => openBridgeForBrand(b.dataset.bridgeId)));
+      }
 
       tbody.querySelectorAll("tr[data-row-id]").forEach(tr => tr.addEventListener("click", () => openDrawer(tr.dataset.rowId)));
       tbody.querySelectorAll("[data-bridge-id]").forEach(b => b.addEventListener("click", () => openBridgeForBrand(b.dataset.bridgeId)));
@@ -2205,14 +2317,16 @@
         if (r.rating === null) return;
         const xVal = Math.max(100, r.totalFollowers || (r.reviews_count * 20));
         if (xVal > maxX) maxX = xVal;
+        const op = computeObservedPricing(r);
         const pt = {
           x: xVal,
           y: Number(r.rating.toFixed(2)),
-          r: tierSize[r.price_tier] || 10,
+          r: tierSize[op.effectiveTier] || 10,
           brandId: r.id,
           label: r.brand_name.split("|")[0].trim(),
           followers: r.totalFollowers,
-          reviews: r.reviews_count
+          reviews: r.reviews_count,
+          priceLabel: op.rangeLabel || "غير مرصود"
         };
         const g = (r.governorate || "").toLowerCase();
         if (g === "ismailia") ismailiaPts.push(pt);
@@ -2240,7 +2354,7 @@
           },
           plugins: {
             legend: { labels: { color: "#111111", font: { family: "Cairo", weight: "700" } } },
-            tooltip: { callbacks: { label: c => `${c.raw.label}: ${c.raw.y}★ | ${formatCompact(c.raw.followers)} متابع` } }
+            tooltip: { callbacks: { label: c => `${c.raw.label}: ${c.raw.y}★ | ${formatCompact(c.raw.followers)} متابع | السعر: ${c.raw.priceLabel}` } }
           },
           scales: {
             x: {

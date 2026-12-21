@@ -19,10 +19,55 @@ DEFAULT_GEMINI_MODELS: tuple[str, ...] = (
     "gemini-3-flash-preview",
 )
 
+# Smart Model Routing profiles by task type (T31 — cheapest reliable tier first)
+TASK_MODEL_PROFILES: dict[str, tuple[str, ...]] = {
+    "light": ("gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"),
+    "vision": ("gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"),
+    "synthesis": ("gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"),
+}
+
 _RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 _BACKOFF_SECONDS: tuple[float, ...] = (2.0, 6.0, 15.0)
+_COOLDOWN_SECONDS: float = 120.0
 _LAST_CALL_TS: float = 0.0
+_MODEL_COOLDOWN_UNTIL: dict[str, float] = {}
+_SESSION_USAGE: dict[str, Any] = {
+    "calls": 0,
+    "prompt_tokens": 0,
+    "output_tokens": 0,
+    "fallbacks": 0,
+    "by_model": {},
+}
 _ROOT_DIR = Path(__file__).resolve().parent.parent
+
+
+def resolve_models_for_task(task_type: str = "light", explicit_models: tuple[str, ...] | None = None) -> tuple[str, ...]:
+    """Return ordered models for task_type, deprioritizing models currently in quota/overload cooldown."""
+    base = explicit_models or TASK_MODEL_PROFILES.get((task_type or "light").lower(), DEFAULT_GEMINI_MODELS)
+    now = time.monotonic()
+    healthy = [m for m in base if _MODEL_COOLDOWN_UNTIL.get(m, 0.0) <= now]
+    cooling = sorted([m for m in base if m not in healthy], key=lambda m: _MODEL_COOLDOWN_UNTIL.get(m, 0.0))
+    return tuple(healthy + cooling)
+
+
+def mark_model_cooldown(model_name: str, seconds: float = _COOLDOWN_SECONDS) -> None:
+    """Temporarily cool down a model after 429/503 quota pressure so subsequent calls jump to a healthy backup."""
+    _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + max(1.0, float(seconds))
+
+
+def get_session_usage_summary() -> dict[str, Any]:
+    """Return session token usage, fallback count, and active model cooldown state."""
+    now = time.monotonic()
+    active_cooldowns = {m: round(ts - now, 1) for m, ts in _MODEL_COOLDOWN_UNTIL.items() if ts > now}
+    return {
+        "calls": int(_SESSION_USAGE["calls"]),
+        "prompt_tokens": int(_SESSION_USAGE["prompt_tokens"]),
+        "output_tokens": int(_SESSION_USAGE["output_tokens"]),
+        "total_tokens": int(_SESSION_USAGE["prompt_tokens"]) + int(_SESSION_USAGE["output_tokens"]),
+        "fallbacks": int(_SESSION_USAGE["fallbacks"]),
+        "by_model": dict(_SESSION_USAGE["by_model"]),
+        "active_cooldowns_s": active_cooldowns,
+    }
 
 
 def load_gemini_api_key() -> str:
@@ -109,13 +154,14 @@ def _extract_error_message(resp: requests.Response) -> str:
 
 def call_gemini_json(
     parts: list[dict[str, Any]],
-    models: tuple[str, ...] = DEFAULT_GEMINI_MODELS,
+    models: tuple[str, ...] | None = None,
     timeout: tuple[int, int] = (10, 45),
     max_retries_per_model: int = 2,
     min_interval_s: float = 1.5,
     temperature: float = 0.1,
+    task_type: str = "light",
 ) -> dict[str, Any]:
-    """Call Gemini REST generateContent expecting JSON, with pacing, retry/backoff, and full diagnostics."""
+    """Call Gemini REST generateContent expecting JSON, with task routing, cooldown circuit breaker, pacing, and diagnostics."""
     global _LAST_CALL_TS
 
     api_key = load_gemini_api_key()
@@ -127,14 +173,16 @@ def call_gemini_json(
             "token_usage": None,
             "http_status": None,
             "error": "missing_api_key",
+            "task_type": task_type,
             "attempts": [{"model": None, "http_status": None, "error": "missing_api_key"}],
         }
 
+    ordered_models = resolve_models_for_task(task_type=task_type, explicit_models=models)
     attempts: list[dict[str, Any]] = []
     last_status: int | None = None
     last_error: str | None = None
 
-    for model_name in models:
+    for model_idx, model_name in enumerate(ordered_models):
         endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
         for attempt_idx in range(max_retries_per_model + 1):
             now = time.monotonic()
@@ -161,10 +209,16 @@ def call_gemini_json(
                     err_msg = _extract_error_message(resp)
                     last_error = f"HTTP {resp.status_code}: {err_msg}"
                     attempts.append({"model": model_name, "http_status": resp.status_code, "error": err_msg})
+                    if resp.status_code == 429:
+                        mark_model_cooldown(model_name, _COOLDOWN_SECONDS)
+                        _SESSION_USAGE["fallbacks"] += 1
+                        break
                     if attempt_idx < max_retries_per_model:
                         backoff = _BACKOFF_SECONDS[min(attempt_idx, len(_BACKOFF_SECONDS) - 1)]
                         time.sleep(backoff)
                         continue
+                    mark_model_cooldown(model_name, _COOLDOWN_SECONDS / 2.0)
+                    _SESSION_USAGE["fallbacks"] += 1
                     break
 
                 if not resp.ok:
@@ -187,7 +241,14 @@ def call_gemini_json(
                     "prompt_tokens": int(usage.get("promptTokenCount") or 0),
                     "output_tokens": int(usage.get("candidatesTokenCount") or 0),
                     "total_tokens": int(usage.get("totalTokenCount") or 0),
+                    "task_type": task_type,
                 }
+                _SESSION_USAGE["calls"] += 1
+                _SESSION_USAGE["prompt_tokens"] += token_usage["prompt_tokens"]
+                _SESSION_USAGE["output_tokens"] += token_usage["output_tokens"]
+                _SESSION_USAGE["by_model"][model_name] = int(_SESSION_USAGE["by_model"].get(model_name, 0)) + 1
+                if model_idx > 0:
+                    _SESSION_USAGE["fallbacks"] += 1
                 attempts.append({"model": model_name, "http_status": 200, "error": ""})
                 return {
                     "ok": True,
@@ -196,6 +257,7 @@ def call_gemini_json(
                     "token_usage": token_usage,
                     "http_status": 200,
                     "error": None,
+                    "task_type": task_type,
                     "attempts": attempts,
                 }
             except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:

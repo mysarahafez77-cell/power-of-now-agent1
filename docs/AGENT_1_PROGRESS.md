@@ -3,9 +3,9 @@
 > المرجع الحي لنسبة الإنجاز. يتم تحديث الحالة الرسمية (`✅ DONE` + رقم Commit SHA) بواسطة المنسق فقط بعد اجتياز بوابة الجودة (`Zero-Drift Audit`).
 
 ## ملخص التقدم
-- **الإنجاز الكلي:** `31 / 33` نشطة (`94%`) + `1` مؤجلة لـ `Agent 2 / v2` (`T34`)
-- **المرحلة النشطة:** `✅ تم إغلاق T30 وT31 وتنظيف RLS وتأكيد الموبايل — جاهز لمراجعة الرابطين ثم T32`
-- **المهمة التالية:** `T32 — إعادة سحب الـ 8 براندات على دفعتين (4 + 4) بعد مراجعة الموبايل`
+- **الإنجاز الكلي:** `32 / 33` نشطة (`97%`) + `1` مؤجلة لـ `Agent 2 / v2` (`T34`)
+- **المرحلة النشطة:** `✅ تم إغلاق T32 (8/8 PASS — 50 عرض، 8/8 marketing_synthesis، \$0.01805) — جاهز لـ T33`
+- **المهمة التالية:** `T33 — بوابة الخطوة (3): مقارنة السحب الآلي (Auto-Only) بسكرين شوتس المالك على 2–3 براندات`
 - **الإصدار المستهدف:** `v1.2.0` (تم إطلاق `v1.1.0-agent-1` — المؤجل موثق في `docs/V2_PRODUCT_BACKLOG.md`)
 
 ## شروط المالك المعتمدة للتنفيذ
@@ -53,7 +53,7 @@
 | `T28` | v1.2 | مكتبة تصاميم وباليتات ألوان للداشبوردات والمواقع — تبويب داخلي جوه `pon-hub/`: أنماط تصميم (`Design Presets`)، باليتات `60-30-10` بفحص تباين `WCAG`، حِزم خطوط RTL/EN، معاينة ونسخ `CSS/JSON`، وتتبع الاستخدام `used_in` مع منع التكرار المتتالي في `power-of-now-ui-rules.md` | UI / UX & Design System | P1 | Wing 2 + Wing 1 | ✅ DONE | `5a106e5` |
 | `T30` | v1-close | تأكيد فتح صفحة البراند على الموبايل (بطاقات `390×844` بلا overflow)، إصلاح `reviews_count` في `scrapers.py`، تصحيح `hidden_dm` + أسعار `offers_log`، وحذف سياسات `RLS` المكررة و`DELETE` عن `anon` | UI / UX & QA & Security | P0 | Wing 2 + Wing 1 | ✅ DONE | `HEAD` |
 | `T31` | v1-close | توجيه ذكي للموديلات وحماية الرصيد (قاعدة إرشادية في `AGENTS.md` + `TASK_MODEL_PROFILES` و`120s cooldown circuit breaker` وعداد جلسة في `scripts/gemini_client.py`) | Governance / Cost | P1 | Wing 1 | ✅ DONE | `HEAD` |
-| `T32` | v1-close | إعادة سحب الـ 8 براندات على دفعتين (`4 + 4`) بعد اعتماد المرحلة 2 لتوحيد الأرقام و`reviews_count` وبطاقات `Competitive Tiers` | Operations / Data | P1 | Wing 3 + Wing 1 | ⏳ PENDING | — |
+| `T32` | v1-close | إعادة سحب الـ 8 براندات على دفعتين (`4 + 4`) بعد اعتماد المرحلة 2 لتوحيد الأرقام و`reviews_count` وبطاقات `Competitive Tiers` | Operations / Data | P1 | Wing 3 + Wing 1 | ✅ DONE | `HEAD` |
 | `T33` | v1-close | تنفيذ بوابة الخطوة (3) — مقارنة السحب الآلي (`Auto-Only`) بسكرين شوتس المالك (`ADD SCREENSHOTS`) على 2–3 براندات | Operations / Evidence | P1 | Wing 3 + Wing 1 | ⏳ PENDING | — |
 | `T34` | v2 / Agent 2 | المرحلة 3 — تطوير تاب خطة الحملة لكارت واحد متكامل يدعم أكثر من حملة لنفس البراند (`public.brand_campaigns`) وتجهيزه لـ `Agent 2` | Architecture / UI | P1 | Wing 2 + Wing 1 | 📦 DEFERRED (v2) | — |
 

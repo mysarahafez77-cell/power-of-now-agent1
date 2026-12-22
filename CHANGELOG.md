@@ -2,6 +2,19 @@
 
 All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documented here.
 
+## [v1.5.0-active-investigator] - 2026-12-21
+
+### Added / Changed
+- **`T35` — `v1.5 Active Investigator Upgrade` (`D20`):** Created `scripts/active_investigator.py` and wired all 5 rules into `scripts/deep_scraper_v5.py`, `scripts/offer_tracker.py`, and `dashboard/index.html`:
+  1. **Carousel & Album Expansion:** Opens multi-photo `set=pcb.` posts and high-signal offer posts at full resolution via Facebook's photo viewer.
+  2. **Targeted Discovery Pass:** Prioritizes Pinned Posts, discovers numeric `profile_id` for in-page `/profile/<id>/search/?q=menu|منيو|عروض`, and scans up to 60 `/reels/` tiles for top 3–5 historical viral outliers alongside recent reels.
+  3. **Cross-Signal Graphic Mining:** Unified single-pass Flash-Lite schema extracting `offers`, `menu_items`, `phone_numbers`, `branches`, and `delivery_platforms`, auto-upgrading `price_transparency` to `public` when clear graphic prices exist.
+  4. **Reply-Signal Check:** Inspects official brand replies under price/menu inquiries for numeric prices, menu links, and reply-attached images.
+  5. **Triage + Staleness Guardrail:** Hard cap of `<= 12` investigator images per brand, mandatory SSR `published_at` extraction, and `archived_price=True` tagging for >12-month-old items excluded from current competitive `price_tier` calculation in `dashboard/index.html` (rendered with red `أرشيفي` badge).
+- **Live Pure `Auto-Only` Verification (`0` local screenshots, `0` HTTP `429`):**
+  - `Burger House برجر هاوس`: **`100% PASS`** (`12/12`), `437.26s`, `33,627` tokens (`$0.00429`), `12` images expanded (`3` carousels), `offers_log`: `14 → 27` (`17` priced, `0` archived), `price_transparency`: `hidden_dm → public`, top reel `12K → 74K`.
+  - `Lemo's`: **`100% PASS`** (`11/11`), `426.40s`, `33,643` tokens (`$0.00549`), `9` images (`5` archived, `1` reply image), `core_products_pricing`: `0 → 60` items (all tagged `2020-12-31` + `archived_price: true`), `phones`: `1 → 2`, `offers_log`: `2 → 6` (`1` priced), `price_transparency`: `hidden_dm → public`, top reel `11.7K → 174K`.
+
 ## [v1.2.0-agent-1] - 2026-12-21
 
 ### Added / Changed

@@ -318,6 +318,11 @@ def expand_captions_and_comments(page: Any, max_clicks: int = 10) -> int:
         "span[role='button']:has-text('عرض المزيد')",
         "div[role='button']:has-text('View more comments')",
         "div[role='button']:has-text('عرض المزيد من التعليقات')",
+        "div[role='button']:has-text('replied')",
+        "div[role='button']:has-text('replies')",
+        "div[role='button']:has-text('1 reply')",
+        "div[role='button']:has-text('رد')",
+        "div[role='button']:has-text('ردود')",
     ]
     for sel in selectors:
         try:
@@ -1036,24 +1041,25 @@ def _is_valid_reel_url(url: str | None) -> bool:
 
 
 def crawl_reels_tab(page: Any, base_url: str, interceptor: GraphQLInterceptor) -> list[dict[str, Any]]:
-    """Visit /reels tab to capture Reel views and top outlier videos."""
+    """Visit /reels tab to capture both recent Reels AND top 3-5 historical highest-viewed Reels."""
     clean = base_url.rstrip("/").split("?")[0]
     reels_url = f"{clean}/reels"
     reels: list[dict[str, Any]] = []
+    recent_dom_reels: list[dict[str, Any]] = []
     try:
         page.goto(reels_url, wait_until="domcontentloaded", timeout=25000)
-        human_pause(page, 2.2, 4.0)
-        human_scroll(page, steps=2)
+        human_pause(page, 2.0, 3.5)
+        human_scroll(page, steps=6)
 
         # Merge GraphQL-captured reels first
-        for gr in interceptor.reels[:12]:
+        for gr in interceptor.reels[:20]:
             if _is_valid_reel_url(gr.get("url")):
                 reels.append(gr)
 
-        # DOM fallback for Reel links & view counts (e.g. 12.5K views)
+        # Deep DOM scan across up to 60 Reel tiles to capture historical viral ceiling (e.g. 174K / 86K outliers)
         anchors = page.locator("a[href*='/reel/']")
         seen_urls = {r.get("url") for r in reels if r.get("url")}
-        for i in range(min(anchors.count(), 16)):
+        for i in range(min(anchors.count(), 60)):
             try:
                 href = anchors.nth(i).get_attribute("href") or ""
                 if href.startswith("/"):
@@ -1073,12 +1079,26 @@ def crawl_reels_tab(page: Any, base_url: str, interceptor: GraphQLInterceptor) -
                         views = int(float(raw) * mult)
                     except ValueError:
                         pass
-                reels.append({"url": href, "views": views, "label": txt[:80], "source": "dom_reels_tab"})
+                item = {"url": href, "views": views, "label": txt[:80], "source": "dom_reels_tab", "grid_rank": i}
+                reels.append(item)
+                if len(recent_dom_reels) < 4:
+                    recent_dom_reels.append(item)
             except Exception:
                 continue
     except Exception:
         pass
-    return sorted(reels, key=lambda x: x.get("views") or 0, reverse=True)[:8]
+
+    top_historical = sorted(reels, key=lambda x: x.get("views") or 0, reverse=True)[:5]
+    combined: list[dict[str, Any]] = []
+    seen_comb: set[str] = set()
+    for r in top_historical + recent_dom_reels + sorted(reels, key=lambda x: x.get("views") or 0, reverse=True):
+        u = str(r.get("url") or "")
+        if u and u not in seen_comb:
+            seen_comb.add(u)
+            combined.append(r)
+        if len(combined) >= 10:
+            break
+    return sorted(combined, key=lambda x: x.get("views") or 0, reverse=True)
 
 
 # ---------------------------------------------------------------------------
@@ -1358,18 +1378,30 @@ def _infer_local_visual_style(
     return " ".join(bits) if bits else None
 
 
-def compute_smart_price_transparency(vision: dict[str, Any], posts: list[dict[str, Any]]) -> str:
-    """Combine Vision/caption prices + comment price-inquiries into public | mixed | hidden_dm | unknown."""
+def compute_smart_price_transparency(
+    vision: dict[str, Any],
+    posts: list[dict[str, Any]],
+    investigator: dict[str, Any] | None = None,
+    offers_log: list[dict[str, Any]] | None = None,
+) -> str:
+    """Rule 3: Combine Vision/album/menu prices + caption prices + comment inquiries into public | mixed | hidden_dm | unknown."""
     vision_prices = vision.get("core_products_pricing") or []
-    price_re = re.compile(r"(?:\d{2,5}\s*(?:جنيه|ج\.م|جم|egp|le|l\.e)|\b(?:egp|le)\s*\d{2,5})", re.IGNORECASE)
+    inv = investigator or {}
+    inv_has_prices = bool(inv.get("has_any_clear_prices") or inv.get("menu_items") or any(o.get("price_egp") for o in (inv.get("offers") or [])))
+    offers_have_prices = any(isinstance(o, dict) and o.get("price_egp") for o in (offers_log or []))
+    price_re = re.compile(r"(?:\d{2,5}\s*(?:جنيه|جنية|ج\.?م|جم|ج(?![\u0600-\u06FF])|egp|le|l\.e)|\b(?:egp|le)\s*\d{2,5})", re.IGNORECASE)
     inquiry_re = re.compile(r"(?:بكام|السعر|سعره|سعرها|how much|what is the price|price\?)", re.IGNORECASE)
 
     caption_has_price = any(price_re.search(_normalize_digits(p.get("caption") or "")) for p in posts)
-    has_prices = bool(vision_prices) or caption_has_price
+    # Rule 3: If clear prices exist inside album graphics or menu sheets, upgrade automatically to 'public'
+    if inv_has_prices or bool(vision_prices) or offers_have_prices:
+        return "public"
 
+    has_prices = caption_has_price
     inquiry_hits = 0
     for p in posts:
-        text_blob = (p.get("caption") or "") + " " + " ".join(p.get("sample_comments") or [])
+        c_texts = [c.get("text") if isinstance(c, dict) else str(c) for c in (p.get("sample_comments") or [])]
+        text_blob = (p.get("caption") or "") + " " + " ".join(t for t in c_texts if t)
         if inquiry_re.search(text_blob):
             inquiry_hits += 1
 
@@ -1696,38 +1728,73 @@ def scrape_meta_ads_v5(
 
 
 def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Structure raw scrape + Vision output into the 3 Raw Intelligence Layers."""
+    """Structure raw scrape + Vision + Active Investigator v1.5 output into the 3 Raw Intelligence Layers."""
     about = scrape_result.get("about") or {}
     vision = scrape_result.get("vision") or {}
+    inv = scrape_result.get("active_investigator") or {}
+    rep_sig = scrape_result.get("reply_signals") or {}
     posts = scrape_result.get("posts") or []
     reels = scrape_result.get("reels") or []
     ads = scrape_result.get("meta_ads") or {}
-    smart_transparency = compute_smart_price_transparency(vision, posts)
 
     from offer_tracker import extract_offers_from_scrape
 
     offers_log = extract_offers_from_scrape(scrape_result, brand_name=str(scrape_result.get("brand_name") or ""))
+    smart_transparency = compute_smart_price_transparency(vision, posts, investigator=inv, offers_log=offers_log)
+
     merged_mechanics = list(vision.get("active_offer_mechanics") or [])
-    for off in offers_log[:6]:
+    for off in offers_log[:12]:
         t = off.get("title")
         if t and t not in merged_mechanics:
             merged_mechanics.append(t)
 
+    # Merge Vision + Active Investigator menu_items (preserving published_at & archived_price)
+    combined_menu: list[dict[str, Any]] = []
+    seen_menu_keys: dict[tuple[str, str], int] = {}
+    for src_item in list(inv.get("menu_items") or []) + list(vision.get("core_products_pricing") or []):
+        if not isinstance(src_item, dict):
+            continue
+        iname = str(src_item.get("item") or "").strip()
+        iprice = str(src_item.get("price") or "").strip()
+        if not iname or not iprice:
+            continue
+        num_m = re.search(r"\d+", _normalize_digits(iprice))
+        p_norm = num_m.group(0) if num_m else iprice.lower()
+        mk = (iname.lower(), p_norm)
+        if mk not in seen_menu_keys:
+            seen_menu_keys[mk] = len(combined_menu)
+            combined_menu.append(dict(src_item))
+        else:
+            ex_it = combined_menu[seen_menu_keys[mk]]
+            if src_item.get("published_at") and not ex_it.get("published_at"):
+                ex_it["published_at"] = src_item["published_at"]
+            if src_item.get("archived_price"):
+                ex_it["archived_price"] = True
+
+    merged_branches = list(dict.fromkeys(list(about.get("branches_mentioned") or []) + list(inv.get("branches") or [])))
+    merged_websites = list(dict.fromkeys(list(about.get("websites") or []) + list(rep_sig.get("menu_links_in_replies") or [])))
+    merged_phones = list(dict.fromkeys(
+        list(scrape_result.get("phones") or [])
+        + list(inv.get("phone_numbers") or [])
+        + list(rep_sig.get("phones_in_replies") or [])
+    ))
+
     business_profile = {
         "page_id": scrape_result.get("page_id"),
         "business_model": scrape_result.get("business_model") or "B2C",
-        "branches": about.get("branches_mentioned") or [],
+        "branches": merged_branches,
         "founded_date": about.get("founded_date") or scrape_result.get("founded_date"),
         "page_age_months": about.get("page_age_months") or scrape_result.get("page_age_months"),
         "operating_hours": about.get("operating_hours"),
         "address": about.get("address") or scrape_result.get("address"),
         "price_tier": scrape_result.get("price_tier"),
         "price_transparency": smart_transparency,
-        "core_products_pricing": vision.get("core_products_pricing") or [],
-        "active_offer_mechanics": merged_mechanics,
+        "core_products_pricing": combined_menu[:60],
+        "active_offer_mechanics": merged_mechanics[:25],
         "sales_channels": {
-            "phones": scrape_result.get("phones") or [],
-            "websites": about.get("websites") or [],
+            "phones": merged_phones,
+            "websites": merged_websites,
+            "delivery_platforms": list(inv.get("delivery_platforms") or []),
             "social_url": scrape_result.get("url"),
             "social_handles": about.get("social_handles") or scrape_result.get("social_handles") or {},
         },
@@ -1870,6 +1937,7 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
         "marketing_ux_leaks": [],
         "buying_objections": [],
         "love_triggers": [],
+        "reply_signals": rep_sig or {},
         "raw_comments_sample": raw_comments[:25],
     }
     if isinstance(scrape_result.get("marketing_synthesis"), dict) and scrape_result["marketing_synthesis"]:
@@ -2073,10 +2141,21 @@ def _merge_lists_non_destructive(existing: list[Any], incoming: list[Any], key_n
         seen_keys: dict[tuple[str, str], dict[str, Any]] = {}
         for item in existing + incoming:
             if isinstance(item, dict):
-                k = (str(item.get("item") or "").strip().lower(), str(item.get("price") or "").strip().lower())
+                raw_name = str(item.get("item") or "").strip().lower()
+                raw_p = str(item.get("price") or "").strip().lower()
+                num_m = re.search(r"\d+", _normalize_digits(raw_p))
+                norm_p = num_m.group(0) if num_m else raw_p
+                k = (raw_name, norm_p)
                 if k not in seen_keys:
-                    seen_keys[k] = item
-        return list(seen_keys.values())[:30]
+                    seen_keys[k] = dict(item)
+                else:
+                    cur_it = seen_keys[k]
+                    for fld in ("published_at", "section", "note", "price_egp"):
+                        if cur_it.get(fld) in (None, "") and item.get(fld) not in (None, ""):
+                            cur_it[fld] = item[fld]
+                    if item.get("archived_price"):
+                        cur_it["archived_price"] = True
+        return list(seen_keys.values())[:60]
 
     if key_name == "raw_comments_sample":
         by_text: dict[str, dict[str, Any]] = {}
@@ -3252,13 +3331,42 @@ def scrape_single_url_v5(
             dom_posts = _extract_fb_dom_posts(page, base_url=target_url, max_posts=max_posts) if platform == "Facebook" else []
             fb_dom_comments = _extract_fb_dom_comments(page, brand_name=brand_name, limit=20) if platform == "Facebook" else []
 
-            # 3. Capture up to 3 post/offer screenshots & run Gemini Vision
+            # 3. Capture up to 2 post/offer screenshots & run Gemini Vision (+ v1.5 Active Investigator <= 12 high-signal images)
             t_vis = time.perf_counter()
-            post_shots = capture_post_screenshots(page, brand_name, max_posts=3)
+            post_shots = capture_post_screenshots(page, brand_name, max_posts=2)
             all_shots = ([header_shot] if header_shot else []) + post_shots
             result["vision"] = analyze_screenshots_with_gemini(all_shots, brand_name)
-            timings["vision_s"] = round(time.perf_counter() - t_vis, 2)
             modules_executed.append("gemini_vision")
+
+            if platform == "Facebook":
+                try:
+                    from active_investigator import (
+                        MAX_INVESTIGATOR_IMAGES,
+                        analyze_investigator_graphics_with_gemini,
+                        collect_active_investigator_images,
+                    )
+
+                    inv_bundle = collect_active_investigator_images(
+                        ctx=ctx,
+                        main_page=page,
+                        primary_url=primary_url,
+                        max_total_images=MAX_INVESTIGATOR_IMAGES,
+                    )
+                    inv_mining = analyze_investigator_graphics_with_gemini(
+                        items=inv_bundle.get("items") or [],
+                        brand_name=brand_name,
+                        phone_extractor=phone_extractor,
+                    )
+                    result["active_investigator"] = {
+                        "stats": inv_bundle.get("stats") or {},
+                        **inv_mining,
+                    }
+                    if inv_mining.get("phone_numbers"):
+                        result["phones"] = list(dict.fromkeys(result["phones"] + inv_mining["phone_numbers"]))
+                    modules_executed.append("active_investigator_v1_5")
+                except Exception as inv_exc:
+                    result["active_investigator"] = {"ok": False, "error": str(inv_exc)[:180], "offers": [], "menu_items": []}
+            timings["vision_s"] = round(time.perf_counter() - t_vis, 2)
 
             # 4. Extract Page ID & Deep Tab Crawling (FB About + Transparency + Reviews + Reels)
             page_id = _extract_facebook_page_id(page, primary_url, interceptor) if platform == "Facebook" else None
@@ -3334,6 +3442,19 @@ def scrape_single_url_v5(
                 seen_c_keys.add(ck)
                 collected_comments.append(norm_c)
             result["raw_comments_collected"] = collected_comments[:25]
+            try:
+                from active_investigator import inspect_reply_signals
+
+                rep_signals = inspect_reply_signals(
+                    comments=result["raw_comments_collected"],
+                    brand_name=brand_name,
+                    phone_extractor=phone_extractor,
+                )
+                result["reply_signals"] = rep_signals
+                if rep_signals.get("phones_in_replies"):
+                    result["phones"] = list(dict.fromkeys(result["phones"] + rep_signals["phones_in_replies"]))
+            except Exception:
+                result["reply_signals"] = {}
         except Exception as exc:
             result["error"] = str(exc)
         finally:
@@ -3413,6 +3534,7 @@ def scrape_single_url_v5(
     vis_tok = (result.get("vision") or {}).get("token_usage")
     if isinstance(vis_tok, dict) and vis_tok:
         token_entries.append(vis_tok)
+    token_entries.extend((result.get("active_investigator") or {}).get("token_usage_entries") or [])
     token_entries.extend((result.get("meta_ads") or {}).get("token_usage_entries") or [])
     token_entries.extend(result.get("video_token_usage") or [])
     result["token_usage_entries"] = token_entries

@@ -140,6 +140,21 @@ def _make_offer_id(brand_name: str, source_url: str, title: str, price_egp: int 
     return f"OFF-{digest}"
 
 
+def _is_published_stale(published_at: str | None, max_age_days: int = 365) -> bool:
+    if not published_at:
+        return False
+    try:
+        dt = datetime.fromisoformat(str(published_at).replace("Z", "+00:00"))
+        if not dt.tzinfo:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return (datetime.now(timezone.utc) - dt).total_seconds() / 86400.0 > max_age_days
+    except ValueError:
+        ym = re.search(r"\b(20\d{2})\b", str(published_at))
+        if ym:
+            return (datetime.now(timezone.utc).year - int(ym.group(1))) > 1
+        return False
+
+
 def _build_offer_record(
     *,
     brand_name: str,
@@ -147,6 +162,7 @@ def _build_offer_record(
     source_platform: str,
     source_url: str,
     published_at: str | None = None,
+    archived_price: bool | None = None,
     engagement: dict[str, Any] | None = None,
     now_iso: str,
 ) -> dict[str, Any] | None:
@@ -182,6 +198,7 @@ def _build_offer_record(
         "discount_pct": discount_pct,
         "offer_type": offer_type,
         "published_at": published_at,
+        "archived_price": bool(archived_price) if archived_price is not None else _is_published_stale(published_at),
         "source_platform": source_platform,
         "source_url": source_url or None,
         "engagement": {
@@ -350,6 +367,54 @@ def extract_offers_from_scrape(scrape_result: dict[str, Any], brand_name: str = 
                 now_iso=now_iso,
             ))
 
+    # 7. Active Investigator v1.5 — Carousel / Album / Menu Graphic Mining
+    inv = scrape_result.get("active_investigator") or {}
+    for g_idx, g_off in enumerate(inv.get("offers") or [], start=1):
+        if not isinstance(g_off, dict):
+            continue
+        otitle = str(g_off.get("title") or "").strip()
+        ocomp = str(g_off.get("components") or "").strip()
+        oprice = g_off.get("price_egp")
+        orig_p = g_off.get("original_price_egp")
+        cond = str(g_off.get("conditions") or "").strip()
+        price_seg = f"{int(oprice)} جنيه" if isinstance(oprice, (int, float)) and int(oprice) > 0 else ""
+        orig_seg = f"بدل {int(orig_p)} جنيه" if isinstance(orig_p, (int, float)) and int(orig_p) > 0 else ""
+        blob = " | ".join(s for s in (otitle, ocomp, price_seg, orig_seg, cond) if s)
+        norm_slug = re.sub(r"[^\w\u0600-\u06FF]+", "_", (otitle or blob[:36]).lower()).strip("_")
+        src_u = str(g_off.get("source_url") or f"{scrape_result.get('url') or ''}#graphic_{norm_slug}_{oprice or g_idx}")
+        rec = _build_offer_record(
+            brand_name=b_name,
+            text=blob,
+            source_platform="Album Vision",
+            source_url=f"{src_u}#{norm_slug}_{oprice or 0}",
+            published_at=g_off.get("published_at"),
+            archived_price=bool(g_off.get("archived_price")),
+            engagement={},
+            now_iso=now_iso,
+        )
+        if rec:
+            if otitle:
+                rec["title"] = otitle[:110]
+            _add(rec)
+
+    # 8. Active Investigator v1.5 — Official Brand Reply Price Signals
+    rep_sig = scrape_result.get("reply_signals") or {}
+    for r_idx, r_off in enumerate(rep_sig.get("brand_replies_with_prices") or [], start=1):
+        if not isinstance(r_off, dict):
+            continue
+        inq = str(r_off.get("inquiry") or "").strip()
+        rep_txt = str(r_off.get("reply_text") or "").strip()
+        blob = f"{inq} — {rep_txt}" if inq else rep_txt
+        _add(_build_offer_record(
+            brand_name=b_name,
+            text=blob,
+            source_platform="Brand Reply",
+            source_url=f"{scrape_result.get('url') or ''}#reply_{r_idx}",
+            published_at=r_off.get("timestamp"),
+            engagement={},
+            now_iso=now_iso,
+        ))
+
     # Deduplicate by offer_id using non-destructive merge
     return merge_offers_log([], candidates)
 
@@ -357,7 +422,7 @@ def extract_offers_from_scrape(scrape_result: dict[str, Any], brand_name: str = 
 def merge_offers_log(
     existing: list[dict[str, Any]],
     incoming: list[dict[str, Any]],
-    cap: int = 25,
+    cap: int = 35,
 ) -> list[dict[str, Any]]:
     """Merge Offer Tracker entries by offer_id without losing history or higher observed engagement."""
     by_id: dict[str, dict[str, Any]] = {}
@@ -391,6 +456,8 @@ def merge_offers_log(
         for k in ("price_egp", "discount_pct", "published_at", "source_url", "details_components", "offer_type"):
             if cur.get(k) in (None, "", []) and row.get(k) not in (None, "", []):
                 cur[k] = row[k]
+        if row.get("archived_price"):
+            cur["archived_price"] = True
         if row.get("all_prices_egp"):
             merged_p = list(dict.fromkeys(list(cur.get("all_prices_egp") or []) + list(row.get("all_prices_egp") or [])))
             cur["all_prices_egp"] = merged_p[:6]

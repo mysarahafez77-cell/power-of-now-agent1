@@ -3,10 +3,10 @@
 > المرجع الحي لنسبة الإنجاز. يتم تحديث الحالة الرسمية (`✅ DONE` + رقم Commit SHA) بواسطة المنسق فقط بعد اجتياز بوابة الجودة (`Zero-Drift Audit`).
 
 ## ملخص التقدم
-- **الإنجاز الكلي:** `33 / 33` نشطة (`100%`) + `1` مؤجلة لـ `Agent 2 / v2` (`T34`)
-- **المرحلة النشطة:** `✅ مكتمل — تم إغلاق T33 وتقفيل Agent 1 (v1) بالكامل (33 / 33 نشطة)`
+- **الإنجاز الكلي:** `34 / 34` نشطة (`100%`) + `1` مؤجلة لـ `Agent 2 / v2` (`T34`)
+- **المرحلة النشطة:** `✅ مكتمل — تم إغلاق ترقية v1.5 Active Investigator (T35) بنجاح 100%`
 - **المهمة التالية:** `جلسة Product Management (تحويل Agent 1 لمنتج + بدء Agent 2 / T34)`
-- **الإصدار المستهدف:** `v1.2.0-agent-1` (`Agent 1 v1 Closed` — المؤجل ونقاط التحسين موثقة في `docs/V2_PRODUCT_BACKLOG.md`)
+- **الإصدار المستهدف:** `v1.5.0-active-investigator` (`Agent 1 v1.5 Active Investigator Verified` — المؤجل موثق في `docs/V2_PRODUCT_BACKLOG.md`)
 
 ## شروط المالك المعتمدة للتنفيذ
 1. حذف ملفات v3.0 القديمة واعتماد `docs/` كمرجع وحيد يتحدث أوتوماتيكياً (`T01` — نُفذ).
@@ -54,7 +54,8 @@
 | `T30` | v1-close | تأكيد فتح صفحة البراند على الموبايل (بطاقات `390×844` بلا overflow)، إصلاح `reviews_count` في `scrapers.py`، تصحيح `hidden_dm` + أسعار `offers_log`، وحذف سياسات `RLS` المكررة و`DELETE` عن `anon` | UI / UX & QA & Security | P0 | Wing 2 + Wing 1 | ✅ DONE | `17613c0` |
 | `T31` | v1-close | توجيه ذكي للموديلات وحماية الرصيد (قاعدة إرشادية في `AGENTS.md` + `TASK_MODEL_PROFILES` و`120s cooldown circuit breaker` وعداد جلسة في `scripts/gemini_client.py`) | Governance / Cost | P1 | Wing 1 | ✅ DONE | `17613c0` |
 | `T32` | v1-close | إعادة سحب الـ 8 براندات على دفعتين (`4 + 4`) بعد اعتماد المرحلة 2 لتوحيد الأرقام و`reviews_count` وبطاقات `Competitive Tiers` | Operations / Data | P1 | Wing 3 + Wing 1 | ✅ DONE | `0bd7994` |
-| `T33` | v1-close | تنفيذ بوابة الخطوة (3) — مقارنة السحب الآلي (`Auto-Only`) بسكرين شوتس المالك (`ADD SCREENSHOTS`) على `Burger House` و`Lemo's` وتوثيق تقرير الفجوة الكمّي والسياسة الهجينة (`D19`) | Operations / Evidence | P1 | Wing 3 + Wing 1 | ✅ DONE | `HEAD` |
+| `T33` | v1-close | تنفيذ بوابة الخطوة (3) — مقارنة السحب الآلي (`Auto-Only`) بسكرين شوتس المالك (`ADD SCREENSHOTS`) على `Burger House` و`Lemo's` وتوثيق تقرير الفجوة الكمّي والسياسة الهجينة (`D19`) | Operations / Evidence | P1 | Wing 3 + Wing 1 | ✅ DONE | `a9289aa` |
+| `T35` | v1.5 | ترقية محرك السحب `v1.5 — Active Investigator` (القواعد الـ 5: فتح الألبومات، البحث الموجّه + أعلى الريلز تاريخياً، استخراج الإشارات الموحّد + `public` تلقائياً، تتبع ردود الصفحة، وسقف 12 صورة + وسم `archived_price`) واختبار `Auto-Only` الحي على `Burger House` و`Lemo's` (`D20`) | Coding / Evidence | P1 | Wing 3 + Wing 1 | ✅ DONE | `HEAD` |
 | `T34` | v2 / Agent 2 | المرحلة 3 — تطوير تاب خطة الحملة لكارت واحد متكامل يدعم أكثر من حملة لنفس البراند (`public.brand_campaigns`) وتجهيزه لـ `Agent 2` | Architecture / UI | P1 | Wing 2 + Wing 1 | 📦 DEFERRED (v2) | — |
 
 ---

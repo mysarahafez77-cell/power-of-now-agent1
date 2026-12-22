@@ -1930,25 +1930,36 @@
 
     function computeObservedPricing(r) {
       const prices = [];
-      const pushNum = v => {
+      const archivedPrices = [];
+      const pushNum = (v, isArchived = false) => {
         const n = Number(v);
-        if (Number.isFinite(n) && n >= 10 && n <= 50000) prices.push(Math.round(n));
+        if (Number.isFinite(n) && n >= 10 && n <= 50000) {
+          if (isArchived) archivedPrices.push(Math.round(n));
+          else prices.push(Math.round(n));
+        }
       };
       (r.me?.offers_log || []).forEach(o => {
-        if (o?.price_egp != null) pushNum(o.price_egp);
-        if (Array.isArray(o?.all_prices_egp)) o.all_prices_egp.forEach(pushNum);
+        const isArch = Boolean(o?.archived_price);
+        if (o?.price_egp != null) pushNum(o.price_egp, isArch);
+        if (Array.isArray(o?.all_prices_egp)) o.all_prices_egp.forEach(v => pushNum(v, isArch));
       });
       (r.bp?.core_products_pricing || []).forEach(item => {
+        const isArch = Boolean(item?.archived_price);
         const m = String(item?.price || "").match(/\d{2,5}/);
-        if (m) pushNum(Number(m[0]));
+        if (m) pushNum(Number(m[0]), isArch);
       });
       prices.sort((a, b) => a - b);
+      archivedPrices.sort((a, b) => a - b);
       const min = prices.length ? prices[0] : null;
       const max = prices.length ? prices[prices.length - 1] : null;
       const avg = prices.length ? prices.reduce((s, x) => s + x, 0) / prices.length : null;
+      const archMin = archivedPrices.length ? archivedPrices[0] : null;
+      const archMax = archivedPrices.length ? archivedPrices[archivedPrices.length - 1] : null;
+      const archivedLabel = archMin !== null ? (archMin === archMax ? `أرشيفي: ${archMin} ج` : `أرشيفي: ${archMin}–${archMax} ج`) : "";
       const rangeLabel = min !== null ? (min === max ? `${min} ج` : `${min}–${max} ج`) : "";
+      // Rule 5 Staleness Guardrail: archived_price (> 12 months) NEVER enters current competitive tier calculation
       const effectiveTier = r.price_tier || (avg !== null ? (avg <= 150 ? "$" : (avg <= 350 ? "$$" : "$$$")) : null);
-      return { pricesCount: prices.length, min, max, avg, rangeLabel, effectiveTier };
+      return { pricesCount: prices.length, archivedPricesCount: archivedPrices.length, min, max, avg, rangeLabel, archivedLabel, effectiveTier };
     }
 
     function scoreByAngle(r, angle) {
@@ -3008,7 +3019,7 @@
       const transBadgeClass = r.priceTransparency === "public" ? "teal" : (r.priceTransparency === "mixed" ? "brass" : "rose");
       const pricingRows = (r.bp.core_products_pricing || []).map(item => `
         <div class="reel-link-card">
-          <span>${escapeHtml(item.item || "منتج")}</span>
+          <span>${escapeHtml(item.item || "منتج")} ${item.archived_price ? `<span class="chip rose" title="منيو أرشيفي قديم (> 12 شهر) مستبعد من مقارنة الأسعار الحالية">أرشيفي${item.published_at ? " · " + escapeHtml(String(item.published_at).slice(0, 4)) : ""}</span>` : ""}</span>
           <span class="mono" style="color:var(--accent-teal)">${escapeHtml(item.price || "—")} ${item.original_price ? `<s style="color:var(--text-muted)">${escapeHtml(item.original_price)}</s>` : ""}</span>
         </div>
       `).join("");
@@ -3029,7 +3040,7 @@
             <tr>
               <td class="mono" style="font-size:11px;white-space:nowrap">${escapeHtml(o.offer_id || "—")}</td>
               <td style="min-width:190px"><strong>${escapeHtml(o.title || "عرض")}</strong>${o.details_components && o.details_components !== o.title ? `<div class="panel-note" style="font-size:11px">${escapeHtml(o.details_components.slice(0, 140))}</div>` : ""}</td>
-              <td class="mono" style="white-space:nowrap">${o.price_egp ? `${formatNumber(o.price_egp)} ج` : ""}${o.discount_pct ? ` <span class="chip rose">${o.discount_pct}%</span>` : ""}${!o.price_egp && !o.discount_pct ? "غير محدد" : ""}</td>
+              <td class="mono" style="white-space:nowrap">${o.price_egp ? `${formatNumber(o.price_egp)} ج` : ""}${o.discount_pct ? ` <span class="chip rose">${o.discount_pct}%</span>` : ""}${o.archived_price ? ` <span class="chip rose">أرشيفي</span>` : ""}${!o.price_egp && !o.discount_pct ? "غير محدد" : ""}</td>
               <td><span class="chip ${o.source_platform === "TikTok" ? "tiktok" : (o.source_platform === "Meta Ad" ? "rose" : "brass")}">${escapeHtml(o.source_platform || o.offer_type || "عرض")}</span></td>
               <td style="white-space:nowrap;font-size:11px">${escapeHtml(o.published_at ? formatShortDate(o.published_at) : "غير محدد")}</td>
               <td class="mono" style="white-space:nowrap;font-size:11px">👍 ${o.engagement?.likes ?? "—"} · 💬 ${o.engagement?.comments ?? "—"} · ↗ ${o.engagement?.shares ?? "—"} · 👁 ${o.engagement?.views ? formatCompact(o.engagement.views) : "—"}</td>

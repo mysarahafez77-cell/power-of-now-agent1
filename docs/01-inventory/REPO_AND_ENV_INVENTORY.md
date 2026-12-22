@@ -31,7 +31,8 @@
 | `scripts/sync_pon_academy.py` | محرك المزامنة المستقل للأكاديمية الذي يبني `pon-academy/academy-data.js` بدون أي اعتماد على `pon-hub/` | ✅ نشط |
 | `scripts/serve_pon_academy.py` | خادم HTTP محلي ومزامن تلقائي يخدم مجلد `pon-academy/` فقط بشكل مستقل على `127.0.0.1:8091` | ✅ نشط |
 | `scripts/watchlist_reminders.py` | ماسح إشارات المتابعة ومولّد أحداث تقويم Google وملفات `.ics` | ✅ نشط |
-| `scripts/backup_supabase.py` | تصدير نسخة احتياطية فورية لجميع جداول Supabase الـ 8 إلى ملف JSON محلي مؤرخ (`backups/`) | ✅ نشط |
+| `scripts/backup_supabase.py` | تصدير نسخة احتياطية فورية لجميع جداول Supabase الـ 8 إلى ملف JSON محلي مؤرخ (`backups/`) باستخدام `SUPABASE_SERVICE_ROLE_KEY` | ✅ نشط |
+| `scripts/process_watchdog.py` | حارس التجميد المتوافق مع Windows (`CREATE_NEW_PROCESS_GROUP` + `taskkill /PID <pid> /T /F`) لإيقاف أي عملية `yt-dlp`/`ffmpeg`/Chrome معلّقة فوق الحد المسموح (`300s`/ريل، `1500s`/براند) بدون عمليات يتيمة | ✅ نشط |
 | `scripts/serve_dashboard.py` | خادم HTTP محلي لفتح `dashboard/index.html` على `127.0.0.1:8080` | ✅ نشط |
 | `dashboard/index.html` | لوحة Agent 1 التفاعلية (`v7.0`, RTL، ملف واحد Pure HTML/CSS/JS مع دعم deep-link `?brand=<id>`) + `dashboard/vercel.json` للنشر المعزول برؤوس خصوصية (`noindex, nofollow`) | ✅ نشط |
 | `data/batch_missions.json` | سجل مهام الدفعات التشغيلية (`M01` فأعلى — شروط البحث والنتائج والتكلفة وروابط البراندات) | ✅ نشط |
@@ -40,7 +41,7 @@
 | `.agent/skills/` | مهارات الأجنحة الـ 3 (18 مهارة شاملة قواعد المشروع الموحّدة) | ✅ نشط |
 | `.agent/workflows/run-agent-1.md` | تدفق تشغيل `RUN AGENT 1` | ✅ نشط |
 | `docs/` | شجرة التوثيق الموحدة (`01-inventory/`, `02-architecture/`, `03-outputs-and-usage/`, التقدم، القرارات، الأفكار) | ✅ نشط |
-| `pon-hub/` | لوحة المؤسس المستقلة (`pon-hub/index.html` + `hub-data.js` + `design-library.json` + `vercel.json` — 6 تبويبات تشمل `Batch Missions Log` والتقييم المزدوج ومكتبة التصاميم والألوان، ونشر معزول مع `no-cache` لملفات البيانات و`noindex, nofollow` بدون أي روابط لأنظمة أخرى) | ✅ نشط |
+| `pon-hub/` | لوحة المؤسس المستقلة (`pon-hub/index.html` + `hub-data.js` + `design-library.json` + `vercel.json` — 6 تبويبات تشمل `Batch Missions Log` والتقييم المزدوج ومكتبة التصاميم والألوان، ومربوطة تلقائياً بـ GitHub على Vercel مع `no-cache` و`noindex, nofollow`) | ✅ نشط |
 | `pon-academy/` | أكاديمية المنظومة المستقلة تماماً (`index.html`, `academy.css`, `academy.js`, `academy-data.js` — صفر روابط متبادلة وصفر `../`) | ✅ نشط |
 
 ---
@@ -77,8 +78,9 @@
 | اسم المتغير | الحالة في `.env` | الاستخدام |
 |---|---|---|
 | `GEMINI_API_KEY` | ✅ موجود في `.env` | تحليل الصور/الفيديو عبر Gemini Vision API |
+| `SUPABASE_SERVICE_ROLE_KEY` | ✅ موجود في `.env` (`sb_secret_...`) | الكتابة والنسخ الاحتياطي ورفع Storage من سكربتات Python المحلية (محجوب عن الواجهة وGitHub) |
 | `SUPABASE_URL` | اختياري (له قيمة افتراضية في الكود) | رابط مشروع Supabase |
-| `SUPABASE_ANON_KEY` | اختياري (له قيمة افتراضية في الكود) | مفتاح الوصول المحلي لـ REST API |
+| `SUPABASE_ANON_KEY` | اختياري (له قيمة افتراضية في الكود) | مفتاح القراءة العامة وتعديل `client_briefs` من المتصفح |
 
 ---
 

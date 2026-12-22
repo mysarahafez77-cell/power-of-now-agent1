@@ -1012,6 +1012,8 @@ def main() -> int:
     parser.add_argument("--save-db", action="store_true", help="Persist --url v5.0 output & Snapshot Diff to Supabase")
     parser.add_argument("--dump-json", action="store_true", help="Print full 3-layer JSON output to stdout")
     parser.add_argument("--no-telemetry", action="store_true", help="Skip appending ops_telemetry.json")
+    parser.add_argument("--no-watchdog", action="store_true", help="Run --url inline without the outer brand-level watchdog")
+    parser.add_argument("--brand-timeout", type=int, default=1500, help="Hard per-brand anti-freeze timeout in seconds (default: 1500s / 25m)")
     parser.add_argument("--batch", type=str, help="Comma-separated URLs for fault-tolerant sequential RUN BATCH")
     args = parser.parse_args()
 
@@ -1041,20 +1043,50 @@ def main() -> int:
         return 0
 
     if args.url:
-        from deep_scraper_v5 import scrape_single_url_v5
         from ops_validator import append_telemetry, evaluate_scrape_run, format_validation_card
 
-        data = scrape_single_url_v5(
-            target_url=args.url,
-            brand_name=args.name,
-            open_context_fn=_open_browser_context,
-            phone_extractor=extract_egyptian_phones,
-            save_db=args.save_db,
-            category=args.category,
-            governorate=args.governorate,
-            market_role=args.market_role,
-        )
+        if not args.no_watchdog and args.brand_timeout > 0:
+            from process_watchdog import run_callable_with_watchdog
+
+            ok, res_obj, err = run_callable_with_watchdog(
+                "deep_scraper_v5",
+                "scrape_single_url_v5_default",
+                {
+                    "target_url": args.url,
+                    "brand_name": args.name,
+                    "save_db": args.save_db,
+                    "category": args.category,
+                    "governorate": args.governorate,
+                    "market_role": args.market_role,
+                },
+                timeout_s=float(args.brand_timeout),
+            )
+            if ok and isinstance(res_obj, dict):
+                data = res_obj
+            else:
+                data = {
+                    "brand_name": args.name,
+                    "url": args.url,
+                    "error": f"PARTIAL (timeout): {err}" if (err and err.startswith("timeout_after_")) else f"Watchdog error: {err}",
+                    "timeout_triggered": bool(err and err.startswith("timeout_after_")),
+                    "timings": {"total_s": float(args.brand_timeout) if (err and err.startswith("timeout_after_")) else 0.0},
+                }
+        else:
+            from deep_scraper_v5 import scrape_single_url_v5
+
+            data = scrape_single_url_v5(
+                target_url=args.url,
+                brand_name=args.name,
+                open_context_fn=_open_browser_context,
+                phone_extractor=extract_egyptian_phones,
+                save_db=args.save_db,
+                category=args.category,
+                governorate=args.governorate,
+                market_role=args.market_role,
+            )
         ops_report = evaluate_scrape_run(data, command="RUN AGENT 1")
+        if data.get("timeout_triggered") and ops_report.get("verdict") == "FAIL":
+            ops_report["verdict"] = "PARTIAL"
         if not args.no_telemetry:
             append_telemetry(ops_report)
         print(format_validation_card(ops_report), file=sys.stderr)

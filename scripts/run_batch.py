@@ -157,13 +157,39 @@ def run_batch(
     criteria: list[str] | None = None,
     missions_path: Path | None = None,
     record_mission: bool = True,
+    brand_timeout_s: int = 1500,
 ) -> dict[str, Any]:
-    """Execute sequential brand scrapes with human pauses and strict per-brand fault isolation."""
+    """Execute sequential brand scrapes with human pauses, Windows-safe watchdog, and per-brand fault isolation."""
     if scrape_fn is None:
-        from deep_scraper_v5 import scrape_single_url_v5
-        from scrapers import _open_browser_context, extract_egyptian_phones
+        from process_watchdog import run_callable_with_watchdog
 
         def _default_scrape(t: dict[str, str]) -> dict[str, Any]:
+            if brand_timeout_s > 0:
+                ok, res_obj, err = run_callable_with_watchdog(
+                    "deep_scraper_v5",
+                    "scrape_single_url_v5_default",
+                    {
+                        "target_url": t["url"],
+                        "brand_name": t["name"],
+                        "save_db": save_db,
+                        "category": t.get("category") or category,
+                        "governorate": t.get("governorate") or governorate,
+                    },
+                    timeout_s=float(brand_timeout_s),
+                )
+                if ok and isinstance(res_obj, dict):
+                    return res_obj
+                return {
+                    "brand_name": t["name"],
+                    "url": t["url"],
+                    "error": f"PARTIAL (timeout): {err}" if (err and err.startswith("timeout_after_")) else f"Watchdog error: {err}",
+                    "timeout_triggered": bool(err and err.startswith("timeout_after_")),
+                    "timings": {"total_s": float(brand_timeout_s) if (err and err.startswith("timeout_after_")) else 0.0},
+                }
+
+            from deep_scraper_v5 import scrape_single_url_v5
+            from scrapers import _open_browser_context, extract_egyptian_phones
+
             return scrape_single_url_v5(
                 target_url=t["url"],
                 brand_name=t["name"],
@@ -198,6 +224,8 @@ def run_batch(
             }
 
         report = evaluate_scrape_run(res, command="RUN BATCH")
+        if isinstance(res, dict) and res.get("timeout_triggered") and report.get("verdict") == "FAIL":
+            report["verdict"] = "PARTIAL"
         append_telemetry(report, telemetry_path=telemetry_path)
         reports.append(report)
         cards.append(format_validation_card(report))
@@ -265,6 +293,7 @@ def main() -> int:
     parser.add_argument("--save-db", action="store_true")
     parser.add_argument("--pause-min", type=float, default=8.0)
     parser.add_argument("--pause-max", type=float, default=18.0)
+    parser.add_argument("--brand-timeout", type=int, default=1500, help="Hard per-brand anti-freeze timeout in seconds (default: 1500s / 25m)")
     args = parser.parse_args()
 
     targets = parse_batch_targets(raw_urls=args.urls, file_path=args.file)
@@ -281,6 +310,7 @@ def main() -> int:
         pause_max=args.pause_max,
         mission_name=args.mission_name,
         criteria=args.criteria,
+        brand_timeout_s=args.brand_timeout,
     )
     for card in summary["validation_cards"]:
         print(card)

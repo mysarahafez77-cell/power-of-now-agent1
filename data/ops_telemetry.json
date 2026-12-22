@@ -3321,5 +3321,510 @@
     ],
     "verdict": "PASS",
     "error": null
+  },
+  {
+    "timestamp": "2026-12-22T15:34:38.762358+00:00",
+    "command": "RUN AGENT 1",
+    "brand_name": "Gemo Burger",
+    "governorate": "Ismailia",
+    "category": "Takeaway & Fast Food",
+    "duration": {
+      "total_s": 263.66,
+      "per_platform": {
+        "vision_s": 63.91,
+        "facebook_s": 170.86,
+        "meta_ads_s": 4.06,
+        "maps_s": 7.28,
+        "video_s": 0.01,
+        "synthesis_s": 3.28
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 12841,
+      "output_tokens": 4060,
+      "total_tokens": 16901,
+      "est_cost_usd": 0.002908,
+      "calls": 4
+    },
+    "gemini_diagnostics": [
+      {
+        "stage": "vision",
+        "ok": true,
+        "status": "analyzed (gemini-flash-lite-latest)",
+        "http_status": 200,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "marketing_synthesizer",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      }
+    ],
+    "completeness_pct": 89,
+    "filled_fields": 8,
+    "applicable_fields": 9,
+    "empty_field_diagnoses": {
+      "reels": "No Reels Found / Scrape Gap",
+      "instagram": "No Account",
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "product-marketing"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "active_investigator_v1_5",
+      "meta_ad_library",
+      "google_maps",
+      "offer_tracker",
+      "marketing_synthesizer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-22T15:42:26.888647+00:00",
+    "command": "RUN AGENT 1",
+    "brand_name": "Hot Pizza",
+    "governorate": "Ismailia",
+    "category": "Takeaway & Fast Food",
+    "duration": {
+      "total_s": 464.21,
+      "per_platform": {
+        "vision_s": 65.49,
+        "facebook_s": 136.5,
+        "meta_ads_s": 15.57,
+        "maps_s": 4.46,
+        "video_s": 248.39,
+        "synthesis_s": 3.46
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 23578,
+      "output_tokens": 1984,
+      "total_tokens": 25562,
+      "est_cost_usd": 0.003151,
+      "calls": 7
+    },
+    "gemini_diagnostics": [
+      {
+        "stage": "vision",
+        "ok": true,
+        "status": "analyzed (gemini-flash-lite-latest)",
+        "http_status": 200,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 503,
+            "error": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+          },
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/1516229812397474/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/1920778611721218/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/1015753749415109/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "marketing_synthesizer",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      }
+    ],
+    "completeness_pct": 100,
+    "filled_fields": 10,
+    "applicable_fields": 10,
+    "empty_field_diagnoses": {
+      "instagram": "No Account",
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video",
+      "product-marketing"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "active_investigator_v1_5",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "offer_tracker",
+      "marketing_synthesizer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-22T15:49:15.538476+00:00",
+    "command": "RUN AGENT 1",
+    "brand_name": "Willy's Kitchen",
+    "governorate": "Cairo",
+    "category": "Food & Beverage",
+    "duration": {
+      "total_s": 363.14,
+      "per_platform": {
+        "vision_s": 88.12,
+        "facebook_s": 166.23,
+        "instagram_s": 15.38,
+        "tiktok_s": 21.24,
+        "meta_ads_s": 14.94,
+        "maps_s": 13.35,
+        "video_s": 92.55,
+        "synthesis_s": 18.57
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 29148,
+      "output_tokens": 1749,
+      "total_tokens": 30897,
+      "est_cost_usd": 0.003614,
+      "calls": 8
+    },
+    "gemini_diagnostics": [
+      {
+        "stage": "vision",
+        "ok": true,
+        "status": "analyzed (gemini-flash-lite-latest)",
+        "http_status": 200,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 503,
+            "error": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+          },
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/1551940100109386/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/2070998133512166/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.tiktok.com/@willys.eg/video/7713243679388863745",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "marketing_synthesizer",
+        "ok": true,
+        "model": "gemini-3.1-flash-lite-preview",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 503,
+            "error": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+          },
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 503,
+            "error": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+          },
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 503,
+            "error": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+          },
+          {
+            "model": "gemini-3.1-flash-lite-preview",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      }
+    ],
+    "completeness_pct": 100,
+    "filled_fields": 12,
+    "applicable_fields": 12,
+    "empty_field_diagnoses": {},
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video",
+      "product-marketing"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "active_investigator_v1_5",
+      "instagram_scraper",
+      "tiktok_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "offer_tracker",
+      "marketing_synthesizer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-22T15:57:15.824029+00:00",
+    "command": "RUN AGENT 1",
+    "brand_name": "What The Crust",
+    "governorate": "Cairo",
+    "category": "Pizza & Italian",
+    "duration": {
+      "total_s": 477.0,
+      "per_platform": {
+        "vision_s": 45.91,
+        "facebook_s": 113.16,
+        "instagram_s": 14.1,
+        "meta_ads_s": 15.11,
+        "maps_s": 4.84,
+        "video_s": 296.31,
+        "synthesis_s": 11.82
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 22363,
+      "output_tokens": 2203,
+      "total_tokens": 24566,
+      "est_cost_usd": 0.003118,
+      "calls": 7
+    },
+    "gemini_diagnostics": [
+      {
+        "stage": "vision",
+        "ok": true,
+        "status": "analyzed (gemini-flash-lite-latest)",
+        "http_status": 200,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.instagram.com/p/Df1uuFbsBTv/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.instagram.com/p/DgPhcxhMQ2b/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.instagram.com/p/DgkqfPIgDGd/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 503,
+            "error": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+          },
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "marketing_synthesizer",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      }
+    ],
+    "completeness_pct": 100,
+    "filled_fields": 11,
+    "applicable_fields": 11,
+    "empty_field_diagnoses": {
+      "tiktok": "No Account"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video",
+      "product-marketing"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "active_investigator_v1_5",
+      "instagram_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "marketing_synthesizer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
   }
 ]

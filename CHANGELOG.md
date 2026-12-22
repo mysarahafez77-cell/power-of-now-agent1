@@ -2,6 +2,16 @@
 
 All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documented here.
 
+## [v1.5.1-stage1-pilot] - 2026-12-22
+
+### Added / Changed
+- **Stage 1 Closure — Restaurant Pilot, Price Tier, Windows Watchdog & RLS Hardening (`T36`, `D21`):**
+  - Created `scripts/process_watchdog.py` (Windows-native `CREATE_NEW_PROCESS_GROUP` + `taskkill /PID <pid> /T /F` terminating hanging `yt-dlp`/`ffmpeg`/Chrome trees with `0` orphans; live-verified `2.22s`). Wired generous anti-freeze limits preserving full audio/video depth (`socket_timeout=30`, `retries=2`, `300s`/reel in `scripts/video_analyzer.py`, `1500s`/brand in `scripts/run_batch.py` and `scripts/scrapers.py`).
+  - Added `compute_price_tier()` in `scripts/deep_scraper_v5.py` with explicit EGP thresholds (`$`/`$$`/`$$$`), Staleness Guard (excludes `archived_price`), Individual vs Combo/Bucket/`[2-6]x` separation & per-person normalization, cross-channel mirror offer deduplication, and `samples_used >= 2` honesty rule.
+  - Added `get_supabase_key()` and `_supabase_auth_headers()` supporting new `sb_secret_...` `SUPABASE_SERVICE_ROLE_KEY` (via `apikey` header) across REST, Storage (`ad-creatives` POST/GET/DELETE verified), and `scripts/backup_supabase.py`. Applied Supabase migration `revoke_anon_write_on_automated_tables` revoking `anon` `INSERT`/`UPDATE` on all 5 automated tables (`social_metrics`, `meta_ads`, `google_maps_data`, `brand_snapshots`, `market_events` — `401` RLS verified).
+  - Updated `Burger House برجر هاوس` (`price_tier: "$"`, `90 EGP` median) and re-scraped `Gemo Burger` (`PASS 89%`, `public`, `17` priced offers, `34` archived menu items, `3.9M` reels preserved) and `Hot Pizza` (`100% PASS`, `464.21s` vs `20,089s` previously, `public`, `3` phones) on `v1.5`. Added Cairo `inspiration_lab` restaurants `Willy's Kitchen` (`100% PASS`, FB `598K`/IG `189.6K`/TT `6.2K`, `582K` top reel, `price_tier: None` after `4X Bucket` dedup) and `What The Crust` (`100% PASS`, FB `24K`/IG `61.3K`, `58.2K` top reel). Total live Supabase brands: **`10`** (`8` Ismailia + `2` Cairo).
+  - Confirmed both Vercel projects (`power-of-now-dashboard` and `pon-hub`) are Git-linked to `mysarahafez77-cell/power-of-now-agent1` (`Ready` on `7b8117b`).
+
 ## [v1.5.0-active-investigator] - 2026-12-21
 
 ### Added / Changed

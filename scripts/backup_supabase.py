@@ -66,9 +66,9 @@ def fetch_table_rows(supabase_url: str, api_key: str, table: str, page_size: int
     offset = 0
     endpoint = f"{supabase_url.rstrip('/')}/rest/v1/{table}"
     while True:
+        auth_hdrs = {"apikey": api_key} if api_key.startswith("sb_secret_") else {"apikey": api_key, "Authorization": f"Bearer {api_key}"}
         headers = {
-            "apikey": api_key,
-            "Authorization": f"Bearer {api_key}",
+            **auth_hdrs,
             "Accept": "application/json",
             "Range-Unit": "items",
             "Range": f"{offset}-{offset + page_size - 1}",
@@ -90,7 +90,7 @@ def export_backup(out_path: Path | None = None, check_only: bool = False) -> dic
     """Export all 7 Supabase tables and optionally write a timestamped local JSON file."""
     _load_dotenv_if_present()
     supabase_url = os.getenv("SUPABASE_URL", DEFAULT_SUPABASE_URL)
-    api_key = os.getenv("SUPABASE_ANON_KEY", DEFAULT_SUPABASE_ANON_KEY)
+    api_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip() or os.getenv("SUPABASE_ANON_KEY", DEFAULT_SUPABASE_ANON_KEY)
 
     tables_data: dict[str, list[dict[str, Any]]] = {}
     table_counts: dict[str, int] = {}

@@ -1451,12 +1451,29 @@ def cross_verify_brand_sources(
     }
 
 
+def get_supabase_key(require_service_role: bool = False) -> tuple[str, str]:
+    """Return ``(api_key, role)`` preferring ``SUPABASE_SERVICE_ROLE_KEY`` from env/.env."""
+    _load_dotenv_if_present()
+    srv = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    if srv:
+        return srv, "service_role"
+    if require_service_role:
+        raise RuntimeError("SUPABASE_SERVICE_ROLE_KEY is missing in environment/.env")
+    return os.getenv("SUPABASE_ANON_KEY", DEFAULT_SUPABASE_ANON_KEY), "anon"
+
+
+def _supabase_auth_headers(key: str) -> dict[str, str]:
+    """Build auth headers supporting both Legacy JWT service_role/anon and new ``sb_secret_...`` keys."""
+    if key.startswith("sb_secret_"):
+        return {"apikey": key}
+    return {"apikey": key, "Authorization": f"Bearer {key}"}
+
+
 def _supa_request(method: str, path: str, payload: Any = None, extra_headers: dict[str, str] | None = None) -> Any:
     url = os.getenv("SUPABASE_URL", DEFAULT_SUPABASE_URL).rstrip("/")
-    key = os.getenv("SUPABASE_ANON_KEY", DEFAULT_SUPABASE_ANON_KEY)
+    key, _ = get_supabase_key()
     headers = {
-        "apikey": key,
-        "Authorization": f"Bearer {key}",
+        **_supabase_auth_headers(key),
         "Content-Type": "application/json",
     }
     if extra_headers:
@@ -1481,7 +1498,7 @@ def upload_ad_creative_to_storage(jpeg_bytes: bytes, brand_name: str, ad_id: str
     if not jpeg_bytes or not ad_id:
         return None
     base_url = os.getenv("SUPABASE_URL", DEFAULT_SUPABASE_URL).rstrip("/")
-    key = os.getenv("SUPABASE_ANON_KEY", DEFAULT_SUPABASE_ANON_KEY)
+    key, _ = get_supabase_key()
     safe_brand = re.sub(r"[^a-zA-Z0-9_-]+", "_", _normalize_brand_key(brand_name))[:40] or "brand"
     safe_ad = re.sub(r"[^a-zA-Z0-9_-]+", "", str(ad_id))[:32] or "ad"
     obj_path = f"{safe_brand}/{safe_ad}.jpg"
@@ -1489,8 +1506,7 @@ def upload_ad_creative_to_storage(jpeg_bytes: bytes, brand_name: str, ad_id: str
         resp = requests.post(
             f"{base_url}/storage/v1/object/ad-creatives/{obj_path}",
             headers={
-                "apikey": key,
-                "Authorization": f"Bearer {key}",
+                **_supabase_auth_headers(key),
                 "Content-Type": "image/jpeg",
                 "x-upsert": "true",
             },
@@ -1727,6 +1743,201 @@ def scrape_meta_ads_v5(
     }
 
 
+_COMBO_MARKER_RE = re.compile(
+    r"(?:عائلي|صحاب|للعيلة|كومبو|بوكس|باقة|باكت|ثلاثي|الثلاثي|الماكس|الباشا|السيطرة|الدراويش|الكبير|الدوبامين|دويتو|الدويتو|"
+    r"\bcombo\b|\bbundle\b|\bbox\b|\bbucket\b|\bfamily\b|\bsharing\b|(?:ال|(?<!\d))[2-6]\s*x\b|"
+    r"[2-6]\s*(?:برجر|بيتزا|حواوشي|كرسبي|ساندوتش|زنجر|سوبر|ريزو|مكرونة|تشيكن|توك|تويستر))",
+    re.IGNORECASE,
+)
+
+_MAIN_ITEM_COUNT_RE = re.compile(
+    r"([2-6])\s*(?:برجر|بيتزا|حواوشي|زنجر|كرسبي|سوبر\s*كرانشي|ساندوتش|ماك\s*اند\s*تشيز|مكرونة|ريزو|بطاطس\s*تويستر|كفتة\s*فرنساوي|كفتة\s*مشوية)",
+    re.IGNORECASE,
+)
+
+_SINGLE_MAIN_WORD_RE = re.compile(
+    r"(?:برجر\s*جامبو|برجر\s*شيدر|حواوشي|زنجر\s*تويست|كرسبي\s*فرنساوي|ريزو\s*كفتة|ريزو\s*فراخ|(?<!قطع\s)ريزو)",
+    re.IGNORECASE,
+)
+
+_FASHION_CAT_RE = re.compile(
+    r"(?:wear|fashion|clothing|apparel|accessor|boutique|ملابس|لبس|إكسسوارات|اكسسوارات|أزياء|عناية|ميك\s*اب)",
+    re.IGNORECASE,
+)
+
+
+def _extract_numeric_egp_price(raw: Any) -> float | None:
+    if isinstance(raw, bool) or raw is None:
+        return None
+    if isinstance(raw, (int, float)):
+        v = float(raw)
+        return v if 10.0 <= v <= 50000.0 else None
+    norm = _normalize_digits(str(raw))
+    m = re.search(r"(\d{2,5}(?:\.\d{1,2})?)", norm)
+    if not m:
+        return None
+    v = float(m.group(1))
+    return v if 10.0 <= v <= 50000.0 else None
+
+
+def _estimate_combo_servings(text: str) -> int:
+    """Estimate number of main servings (1..6) inside a combo/group offer description."""
+    norm = _normalize_digits(text or "")
+    # Single-meal plate heuristic: "4 قطع كفتة + ارز" or "3 قطع كرسبي + ارز" is 1 person
+    is_single_plate = bool(re.search(r"\b[2-5]\s*قطع[ة]?\s*(?:كفتة|كرسبي|ستريبس|ستربس|فراخ|بانيه)", norm))
+    counted = 0
+    for m in _MAIN_ITEM_COUNT_RE.finditer(norm):
+        matched_seg = m.group(0)
+        # Skip single-piece counts attached to a rice plate
+        if "كفتة" in matched_seg and re.search(r"\bقطع\s*كفتة", norm):
+            continue
+        counted += int(m.group(1))
+    if counted >= 2:
+        return min(6, counted)
+    # Detect explicit multiplier like "4X Bucket" / "ال4X Bucket" / "2x Meal"
+    xm = re.search(r"(?:ال|(?<!\d))([2-6])\s*x\b", norm, re.IGNORECASE)
+    if xm:
+        return int(xm.group(1))
+    if is_single_plate:
+        return 1
+    # Check distinct single-word mains joined with '+' (e.g. "ريزو كفتة + برجر جامبو")
+    if "+" in norm:
+        plus_mains = 0
+        for part in norm.split("+"):
+            if _SINGLE_MAIN_WORD_RE.search(part):
+                plus_mains += 1
+        if plus_mains >= 2:
+            return min(6, plus_mains)
+    if re.search(r"(?:ثلاثي|الثلاثي|3\s*أفراد|ثلاثة)", norm):
+        return 3
+    if re.search(r"(?:دويتو|الدويتو|لشخصين|2\s*أفراد|صحاب)", norm):
+        return 2
+    if re.search(r"(?:عائلي|للعيلة|family)", norm, re.IGNORECASE):
+        return 4
+    return 1
+
+
+def compute_price_tier(
+    offers_log: list[dict[str, Any]] | None,
+    core_products_pricing: list[dict[str, Any]] | None,
+    category: str = "",
+) -> dict[str, Any]:
+    """Compute EGP ``price_tier`` (``$`` / ``$$`` / ``$$$`` / ``None``) excluding archived prices and separating combos."""
+    individual_prices: list[float] = []
+    combo_normalized_prices: list[float] = []
+    excluded_archived = 0
+
+    for item in core_products_pricing or []:
+        if not isinstance(item, dict):
+            continue
+        if item.get("archived_price"):
+            excluded_archived += 1
+            continue
+        val = _extract_numeric_egp_price(item.get("price_egp") if item.get("price_egp") is not None else item.get("price"))
+        if val is None:
+            continue
+        blob = f"{item.get('item') or ''} {item.get('note') or ''} {item.get('section') or ''}"
+        if _COMBO_MARKER_RE.search(_normalize_digits(blob)):
+            servings = _estimate_combo_servings(blob)
+            combo_normalized_prices.append(round(val / servings, 2))
+        else:
+            individual_prices.append(val)
+
+    _DEDUP_STOPWORDS = {
+        "عرض", "عروض", "خاص", "لفترة", "محدودة", "جنيه", "جنية", "egp", "le", "only", "the", "for", "and",
+        "بس", "بدل", "فقط", "دلوقت", "ال", "في", "من", "على", "جدا", "جد", "مع", "يا", "بـ", "اليوم",
+        "برجر", "هاوس", "house", "burger", "order", "orders", "online", "link", "bio", "see", "less",
+        "more", "instead", "welcome", "i'm", "im", "الحق", "قبل", "ما", "يخلص",
+    }
+
+    def _offer_tokens(raw_txt: str) -> set[str]:
+        norm_t = re.sub(r"[\u064b-\u0652]", "", _normalize_digits(raw_txt)).lower()
+        raw_words = re.findall(r"[a-z\u0600-\u06ff][a-z0-9\u0600-\u06ff]{1,}", norm_t)
+        out: set[str] = set()
+        for w in raw_words:
+            if w in _DEDUP_STOPWORDS:
+                continue
+            if w.startswith("ال") and len(w) > 3 and w[2:] not in _DEDUP_STOPWORDS:
+                out.add(w[2:])
+            out.add(w)
+        return out
+
+    seen_offer_buckets: dict[tuple[bool, int, int], list[tuple[set[str], str]]] = {}
+    for off in offers_log or []:
+        if not isinstance(off, dict):
+            continue
+        if off.get("archived_price"):
+            excluded_archived += 1
+            continue
+        val = _extract_numeric_egp_price(off.get("price_egp"))
+        if val is None:
+            continue
+        blob = f"{off.get('title') or ''} {off.get('details_components') or ''}"
+        norm_blob = _normalize_digits(blob)
+        is_combo = (off.get("offer_type") == "باقة / كومبو") or bool(_COMBO_MARKER_RE.search(norm_blob))
+        servings = _estimate_combo_servings(norm_blob) if is_combo else 1
+        plat = str(off.get("source_platform") or "").strip().lower()
+        toks = _offer_tokens(str(off.get("title") or "") + " " + str(off.get("details_components") or "")[:120])
+        bkey = (is_combo, int(round(val)), servings)
+        bucket = seen_offer_buckets.setdefault(bkey, [])
+        is_dup = False
+        for prev_toks, prev_plat in bucket:
+            if toks and prev_toks and (toks & prev_toks):
+                is_dup = True
+                break
+            if is_combo and servings >= 2 and plat and prev_plat and plat != prev_plat:
+                is_dup = True
+                break
+        if is_dup:
+            continue
+        bucket.append((toks, plat))
+        if is_combo:
+            combo_normalized_prices.append(round(val / servings, 2))
+        else:
+            individual_prices.append(val)
+
+    if len(individual_prices) >= 2:
+        pool = sorted(individual_prices)
+        basis = "individual_items"
+    elif combo_normalized_prices and (len(combo_normalized_prices) + len(individual_prices)) >= 2:
+        pool = sorted(combo_normalized_prices + individual_prices)
+        basis = "combo_per_person_normalized"
+    elif individual_prices or combo_normalized_prices:
+        pool = sorted(individual_prices + combo_normalized_prices)
+        return {
+            "price_tier": None,
+            "basis": "insufficient_samples",
+            "effective_median_egp": round(pool[0], 1),
+            "samples_used": len(pool),
+            "excluded_archived": excluded_archived,
+        }
+    else:
+        return {
+            "price_tier": None,
+            "basis": "no_current_prices",
+            "effective_median_egp": None,
+            "samples_used": 0,
+            "excluded_archived": excluded_archived,
+        }
+
+    mid = len(pool) // 2
+    median_val = pool[mid] if len(pool) % 2 == 1 else (pool[mid - 1] + pool[mid]) / 2.0
+    median_val = round(median_val, 1)
+
+    if _FASHION_CAT_RE.search(category or ""):
+        tier = "$" if median_val < 350 else ("$$" if median_val <= 900 else "$$$")
+    else:
+        tier = "$" if median_val < 120 else ("$$" if median_val <= 250 else "$$$")
+
+    return {
+        "price_tier": tier,
+        "basis": basis,
+        "effective_median_egp": median_val,
+        "samples_used": len(pool),
+        "excluded_archived": excluded_archived,
+    }
+
+
 def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Structure raw scrape + Vision + Active Investigator v1.5 output into the 3 Raw Intelligence Layers."""
     about = scrape_result.get("about") or {}
@@ -1779,6 +1990,13 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
         + list(rep_sig.get("phones_in_replies") or [])
     ))
 
+    tier_meta = compute_price_tier(
+        offers_log=offers_log,
+        core_products_pricing=combined_menu[:60],
+        category=str(scrape_result.get("detected_category") or scrape_result.get("category") or ""),
+    )
+    resolved_price_tier = scrape_result.get("price_tier") or tier_meta["price_tier"]
+
     business_profile = {
         "page_id": scrape_result.get("page_id"),
         "business_model": scrape_result.get("business_model") or "B2C",
@@ -1787,7 +2005,8 @@ def build_3layer_payload(scrape_result: dict[str, Any]) -> dict[str, dict[str, A
         "page_age_months": about.get("page_age_months") or scrape_result.get("page_age_months"),
         "operating_hours": about.get("operating_hours"),
         "address": about.get("address") or scrape_result.get("address"),
-        "price_tier": scrape_result.get("price_tier"),
+        "price_tier": resolved_price_tier,
+        "price_tier_meta": tier_meta,
         "price_transparency": smart_transparency,
         "core_products_pricing": combined_menu[:60],
         "active_offer_mechanics": merged_mechanics[:25],
@@ -2263,6 +2482,9 @@ def persist_v5_to_supabase(
         "website_url": incoming_web or (existing_brand.get("website_url") if existing_brand else None),
         "last_updated": datetime.now(timezone.utc).isoformat(),
     }
+    computed_tier = (layers.get("business_profile") or {}).get("price_tier")
+    if computed_tier in ("$", "$$", "$$$", "$$$$"):
+        brand_payload["price_tier"] = computed_tier
     if existing_brand and existing_brand.get("human_verified") is True:
         brand_payload["human_verified"] = True
 
@@ -3607,3 +3829,28 @@ def scrape_single_url_v5(
 
     timings["total_s"] = round(time.perf_counter() - t_run_start, 2)
     return result
+
+
+def scrape_single_url_v5_default(
+    target_url: str,
+    brand_name: str,
+    max_posts: int = 8,
+    save_db: bool = False,
+    category: str = "uncategorized",
+    governorate: str = "Egypt",
+    market_role: str = "local_battlefield",
+) -> dict[str, Any]:
+    """Subprocess-safe wrapper for ``scrape_single_url_v5`` using default Playwright & phone extractor."""
+    from scrapers import _open_browser_context, extract_egyptian_phones
+
+    return scrape_single_url_v5(
+        target_url=target_url,
+        brand_name=brand_name,
+        open_context_fn=_open_browser_context,
+        phone_extractor=extract_egyptian_phones,
+        max_posts=max_posts,
+        save_db=save_db,
+        category=category,
+        governorate=governorate,
+        market_role=market_role,
+    )

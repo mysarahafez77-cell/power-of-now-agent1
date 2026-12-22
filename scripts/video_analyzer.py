@@ -296,7 +296,15 @@ def extract_video_evidence(video_url: str, max_frames: int = 3, whisper_model: s
         return out
 
     try:
-        meta_opts = {"quiet": True, "no_warnings": True, "skip_download": True, "socket_timeout": 15, "noplaylist": True}
+        meta_opts = {
+            "quiet": True,
+            "no_warnings": True,
+            "skip_download": True,
+            "socket_timeout": 30,
+            "retries": 2,
+            "fragment_retries": 2,
+            "noplaylist": True,
+        }
         with yt_dlp.YoutubeDL(meta_opts) as ydl:
             info = ydl.extract_info(video_url, download=False) or {}
 
@@ -329,8 +337,10 @@ def extract_video_evidence(video_url: str, max_frames: int = 3, whisper_model: s
                 "quiet": True,
                 "no_warnings": True,
                 "noplaylist": True,
-                "socket_timeout": 15,
-                "format": "best[filesize<25M]/best[height<=480]/best",
+                "socket_timeout": 30,
+                "retries": 2,
+                "fragment_retries": 2,
+                "format": "best[filesize<35M]/best[height<=480]/best",
                 "outtmpl": os.path.join(tmpdir, "reel.%(ext)s"),
             }
             try:
@@ -570,19 +580,46 @@ def analyze_top_reels(
     max_analyze: int = 3,
     enable_media_fetch: bool = True,
     enable_gemini: bool = True,
+    per_reel_timeout_s: int = 300,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Analyze top Reels (full media on top max_analyze, lightweight metrics/tags on rest)."""
+    """Analyze top Reels (full media on top max_analyze with Windows-safe anti-freeze timeout, lightweight tags on rest)."""
     enriched_all: list[dict[str, Any]] = []
     token_entries: list[dict[str, Any]] = []
     for idx, reel in enumerate(reels or []):
         if idx < max_analyze:
-            item = analyze_reel_content(
-                reel,
-                brand_name=brand_name,
-                followers_count=followers_count,
-                enable_media_fetch=enable_media_fetch,
-                enable_gemini=enable_gemini,
-            )
+            if enable_media_fetch and per_reel_timeout_s > 0:
+                from process_watchdog import run_callable_with_watchdog
+
+                ok, item_res, err = run_callable_with_watchdog(
+                    "video_analyzer",
+                    "analyze_reel_content",
+                    {
+                        "reel": reel,
+                        "brand_name": brand_name,
+                        "followers_count": followers_count,
+                        "enable_media_fetch": enable_media_fetch,
+                        "enable_gemini": enable_gemini,
+                    },
+                    timeout_s=float(per_reel_timeout_s),
+                )
+                if ok and isinstance(item_res, dict):
+                    item = item_res
+                else:
+                    raw_views = reel.get("views")
+                    views = int(raw_views) if isinstance(raw_views, (int, float)) and int(raw_views) > 0 else None
+                    item = dict(reel)
+                    item["views"] = views
+                    item["view_to_follower_pct"] = compute_view_to_follower_pct(views, followers_count)
+                    item["analysis_mode"] = "timeout_skipped" if (err and err.startswith("timeout_after_")) else "watchdog_error"
+                    item["timeout_error"] = err
+            else:
+                item = analyze_reel_content(
+                    reel,
+                    brand_name=brand_name,
+                    followers_count=followers_count,
+                    enable_media_fetch=enable_media_fetch,
+                    enable_gemini=enable_gemini,
+                )
             if isinstance(item.get("token_usage"), dict) and item["token_usage"]:
                 token_entries.append(item["token_usage"])
         else:

@@ -168,7 +168,12 @@ _SCRIPT_BUSINESS_META: dict[str, dict[str, str]] = {
     },
     "backup_supabase.py": {
         "title_ar": "نظام النسخ الاحتياطي المحلي",
-        "purpose_ar": "يحفظ نسخة كاملة من جميع جداول قاعدة البيانات الـ 8 على جهازك بضغطة واحدة.",
+        "purpose_ar": "يحفظ نسخة كاملة من جميع جداول قاعدة البيانات الـ 8 على جهازك بضغطة واحدة (يفضّل SUPABASE_SERVICE_ROLE_KEY).",
+        "status": "نشط",
+    },
+    "process_watchdog.py": {
+        "title_ar": "حارس منع التجميد لـ Windows",
+        "purpose_ar": "يراقب عمليات السحب وتحليل الفيديو ويفصل شجرة العملية كاملةً عبر taskkill /T /F لو تجمّدت فوق الحد المسموح بدون ترك عمليات يتيمة.",
         "status": "نشط",
     },
     "watchlist_reminders.py": {

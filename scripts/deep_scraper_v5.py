@@ -1756,7 +1756,7 @@ _MAIN_ITEM_COUNT_RE = re.compile(
 )
 
 _SINGLE_MAIN_WORD_RE = re.compile(
-    r"(?:برجر\s*جامبو|برجر\s*شيدر|حواوشي|زنجر\s*تويست|كرسبي\s*فرنساوي|ريزو\s*كفتة|ريزو\s*فراخ|(?<!قطع\s)ريزو)",
+    r"(?:برجر\s*جامبو|برجر\s*شيدر|حواوشي|زنجر\s*تويست|كرسبي\s*تويستر|كرسبي\s*فرنساوي|سوبر\s*كرانشي|تويستر|ريزو\s*كفتة|ريزو\s*فراخ|(?<!قطع\s)ريزو|بيتزا|ساندوتش)",
     re.IGNORECASE,
 )
 
@@ -1778,6 +1778,20 @@ def _extract_numeric_egp_price(raw: Any) -> float | None:
         return None
     v = float(m.group(1))
     return v if 10.0 <= v <= 50000.0 else None
+
+
+def _is_multi_main_combo_text(text: str) -> tuple[bool, int]:
+    """Detect combos like '1 برجر جامبو + 1 كرسبي تويستر' -> (True, 2) even without '2' or 'كومبو'."""
+    norm = _normalize_digits(text or "")
+    if "+" not in norm:
+        return False, 1
+    plus_mains = 0
+    for part in norm.split("+"):
+        if _SINGLE_MAIN_WORD_RE.search(part):
+            plus_mains += 1
+    if plus_mains >= 2:
+        return True, min(6, plus_mains)
+    return False, 1
 
 
 def _estimate_combo_servings(text: str) -> int:
@@ -1874,8 +1888,9 @@ def compute_price_tier(
             continue
         blob = f"{off.get('title') or ''} {off.get('details_components') or ''}"
         norm_blob = _normalize_digits(blob)
-        is_combo = (off.get("offer_type") == "باقة / كومبو") or bool(_COMBO_MARKER_RE.search(norm_blob))
-        servings = _estimate_combo_servings(norm_blob) if is_combo else 1
+        multi_main_combo, multi_servings = _is_multi_main_combo_text(norm_blob)
+        is_combo = (off.get("offer_type") == "باقة / كومبو") or bool(_COMBO_MARKER_RE.search(norm_blob)) or multi_main_combo
+        servings = max(_estimate_combo_servings(norm_blob), multi_servings) if is_combo else 1
         plat = str(off.get("source_platform") or "").strip().lower()
         toks = _offer_tokens(str(off.get("title") or "") + " " + str(off.get("details_components") or "")[:120])
         bkey = (is_combo, int(round(val)), servings)
@@ -2439,6 +2454,106 @@ def merge_non_destructive(existing: Any, incoming: Any, key_name: str = "") -> A
     return incoming
 
 
+def _load_saved_social_urls_for_brand(
+    brand_name: str,
+    governorate: str,
+    social_urls: list[str],
+) -> dict[str, str]:
+    """Fallback lookup of saved FB/IG/TikTok URLs from Supabase ``social_metrics`` by matched ``brand_id``."""
+    saved: dict[str, str] = {}
+    try:
+        ex = find_existing_brand_id(brand_name=brand_name, governorate=governorate, social_urls=social_urls)
+        if not ex or not ex.get("id"):
+            return saved
+        rows = _supa_request("GET", f"social_metrics?brand_id=eq.{ex['id']}&select=platform,handle_or_url") or []
+        for r in rows:
+            plat = str(r.get("platform") or "").strip().lower()
+            u = str(r.get("handle_or_url") or "").strip()
+            if plat in ("facebook", "instagram", "tiktok") and u.startswith("http") and plat not in saved:
+                saved[plat] = u
+    except Exception:
+        pass
+    return saved
+
+
+def sync_menu_items_table(
+    brand_id: str,
+    core_products_pricing: list[dict[str, Any]] | None,
+    offers_log: list[dict[str, Any]] | None,
+) -> int:
+    """Non-destructively sync priced menu items and offers into ``public.menu_items``."""
+    existing_rows = _supa_request("GET", f"menu_items?brand_id=eq.{brand_id}&select=item_name,price_egp,is_combo") or []
+    existing_keys = {
+        (str(r.get("item_name") or "").strip().lower(), round(float(r["price_egp"]), 2) if r.get("price_egp") is not None else -1.0, bool(r.get("is_combo")))
+        for r in existing_rows
+    }
+    to_insert: list[dict[str, Any]] = []
+    seen_batch: set[tuple[str, float, bool]] = set()
+
+    for it in core_products_pricing or []:
+        if not isinstance(it, dict):
+            continue
+        name = str(it.get("item") or "").strip()[:180]
+        if not name:
+            continue
+        p_val = _extract_numeric_egp_price(it.get("price_egp") if it.get("price_egp") is not None else it.get("price"))
+        orig_val = _extract_numeric_egp_price(it.get("original_price_egp") if it.get("original_price_egp") is not None else it.get("original_price"))
+        blob = f"{name} {it.get('note') or ''} {it.get('section') or ''}"
+        mm, ms = _is_multi_main_combo_text(blob)
+        is_combo = bool(_COMBO_MARKER_RE.search(_normalize_digits(blob))) or mm
+        servings = max(_estimate_combo_servings(blob), ms) if is_combo else 1
+        k = (name.lower(), round(p_val, 2) if p_val is not None else -1.0, is_combo)
+        if k in existing_keys or k in seen_batch:
+            continue
+        seen_batch.add(k)
+        to_insert.append({
+            "brand_id": brand_id,
+            "item_name": name,
+            "section": str(it.get("section") or "").strip()[:80] or None,
+            "price_egp": p_val,
+            "original_price_egp": orig_val,
+            "is_combo": is_combo,
+            "servings": servings,
+            "published_at": it.get("published_at") or None,
+            "archived_price": bool(it.get("archived_price")),
+            "source_platform": "menu_vision",
+            "evidence_url": it.get("source_url") or None,
+        })
+
+    for off in offers_log or []:
+        if not isinstance(off, dict):
+            continue
+        name = str(off.get("title") or "").strip()[:180]
+        p_val = _extract_numeric_egp_price(off.get("price_egp"))
+        if not name or p_val is None:
+            continue
+        blob = f"{name} {off.get('details_components') or ''}"
+        mm, ms = _is_multi_main_combo_text(blob)
+        is_combo = (off.get("offer_type") == "باقة / كومبو") or bool(_COMBO_MARKER_RE.search(_normalize_digits(blob))) or mm
+        servings = max(_estimate_combo_servings(blob), ms) if is_combo else 1
+        k = (name.lower(), round(p_val, 2), is_combo)
+        if k in existing_keys or k in seen_batch:
+            continue
+        seen_batch.add(k)
+        to_insert.append({
+            "brand_id": brand_id,
+            "item_name": name,
+            "section": str(off.get("offer_type") or "عرض").strip()[:80],
+            "price_egp": p_val,
+            "original_price_egp": None,
+            "is_combo": is_combo,
+            "servings": servings,
+            "published_at": off.get("published_at") or None,
+            "archived_price": bool(off.get("archived_price")),
+            "source_platform": str(off.get("source_platform") or "offer_tracker")[:60],
+            "evidence_url": off.get("source_url") or None,
+        })
+
+    if to_insert:
+        _supa_request("POST", "menu_items", payload=to_insert)
+    return len(to_insert)
+
+
 def persist_v5_to_supabase(
     brand_name: str,
     scrape_result: dict[str, Any],
@@ -2589,8 +2704,9 @@ def persist_v5_to_supabase(
     if isinstance(gmaps_place, dict) and (gmaps_place.get("rating") is not None or gmaps_place.get("address")):
         existing_gm = _supa_request(
             "GET",
-            f"google_maps_data?brand_id=eq.{brand_id}&select=id",
+            f"google_maps_data?brand_id=eq.{brand_id}&select=id,opening_hours,latitude,longitude",
         )
+        prev_gm = existing_gm[0] if existing_gm else {}
         gm_payload = {
             "brand_id": brand_id,
             "branch_name": gmaps_place.get("name") or brand_name,
@@ -2599,6 +2715,9 @@ def persist_v5_to_supabase(
             "address": gmaps_place.get("address"),
             "phone": (gmaps_place.get("phones") or [None])[0],
             "google_maps_url": gmaps_place.get("place_url"),
+            "opening_hours": gmaps_place.get("opening_hours") or prev_gm.get("opening_hours"),
+            "latitude": gmaps_place.get("latitude") if gmaps_place.get("latitude") is not None else prev_gm.get("latitude"),
+            "longitude": gmaps_place.get("longitude") if gmaps_place.get("longitude") is not None else prev_gm.get("longitude"),
             "captured_at": datetime.now(timezone.utc).isoformat(),
         }
         if existing_gm:
@@ -2683,7 +2802,17 @@ def persist_v5_to_supabase(
             payload={"brand_id": brand_id, **ev},
         )
 
-    return {"brand_id": brand_id, "events_created": len(events), "events": events}
+    menu_items_added = 0
+    try:
+        menu_items_added = sync_menu_items_table(
+            brand_id=brand_id,
+            core_products_pricing=merged_bp.get("core_products_pricing") or [],
+            offers_log=merged_me.get("offers_log") or [],
+        )
+    except Exception:
+        menu_items_added = 0
+
+    return {"brand_id": brand_id, "events_created": len(events), "events": events, "menu_items_added": menu_items_added}
 
 
 # ---------------------------------------------------------------------------
@@ -3409,6 +3538,21 @@ def scrape_single_url_v5(
     fb_url = next((u for u in raw_urls if "facebook.com" in u.lower() or "fb.com" in u.lower()), None)
     ig_url = next((u for u in raw_urls if "instagram.com" in u.lower()), None)
     tt_url = next((u for u in raw_urls if "tiktok.com" in u.lower()), None)
+
+    # Fallback: read saved FB/IG/TikTok URLs from Supabase social_metrics by matched brand_id
+    social_fallback_used: list[str] = []
+    if not (fb_url and ig_url and tt_url):
+        saved_urls = _load_saved_social_urls_for_brand(brand_name=brand_name, governorate=governorate, social_urls=raw_urls)
+        if not fb_url and saved_urls.get("facebook"):
+            fb_url = saved_urls["facebook"]
+            social_fallback_used.append("facebook")
+        if not ig_url and saved_urls.get("instagram"):
+            ig_url = saved_urls["instagram"]
+            social_fallback_used.append("instagram")
+        if not tt_url and saved_urls.get("tiktok"):
+            tt_url = saved_urls["tiktok"]
+            social_fallback_used.append("tiktok")
+
     primary_url = fb_url or ig_url or tt_url or target_url
 
     is_ig = primary_url == ig_url and not fb_url
@@ -3617,7 +3761,11 @@ def scrape_single_url_v5(
             if platform in ("Facebook", "Instagram"):
                 result["reels"] = crawl_reels_tab(page, primary_url, interceptor)
             timings["facebook_s"] = round(time.perf_counter() - t_fb, 2)
-            result["discovered_handles"] = {"instagram": bool(ig_url), "tiktok": bool(tt_url)}
+            result["discovered_handles"] = {
+                "instagram": bool(ig_url),
+                "tiktok": bool(tt_url),
+                "configured_or_fallback": social_fallback_used,
+            }
 
             # 4b. Cross-Platform Instagram & TikTok Deep Scrape
             if ig_url and platform != "Instagram":

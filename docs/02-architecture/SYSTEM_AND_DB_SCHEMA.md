@@ -38,16 +38,17 @@
 
 ---
 
-## 2. قاعدة بيانات Supabase (8 جداول حية)
+## 2. قاعدة بيانات Supabase (9 جداول حية)
 
-جميع الجداول الـ 7 التابعة مرتبطة بجدول `brands(id)` بخاصية **`ON DELETE CASCADE`**.
+جميع الجداول الـ 8 التابعة مرتبطة بجدول `brands(id)` بخاصية **`ON DELETE CASCADE`**.
 
 | الجدول | المفتاح الأساسي | المفتاح الأجنبي | أهم الأعمدة | الدور |
 |---|---|---|---|---|
 | `public.brands` | `id` (`uuid`) | — | `brand_name`, `market_role`, `category`, `sub_category`, `brand_scale`, `governorate`, `city`, `website_url`, `whatsapp_number`, `price_tier`, `human_verified`, `field_insights`, `is_watched`, `signal_type`, `signal_evidence`, `recommended_task`, `next_review_at`, `data_health_score`, `delta_hash`, `last_updated` | السجل الرئيسي للبراند وقواعد التصنيف والمتابعة |
 | `public.social_metrics` | `id` (`bigint`) | `brand_id -> brands.id` | `platform`, `handle_or_url`, `followers_count`, `engagement_rate`, `avg_likes`, `avg_comments`, `posting_frequency`, `content_pillars`, `bio_summary`, `top_posts`, `recent_posts`, `hook_patterns`, `media_mix`, `captured_at` | أرقام المنصات (Facebook, Instagram, TikTok, YouTube) — يمنع إدخال صفوف `0` متابع |
 | `public.meta_ads` | `id` (`bigint`) | `brand_id -> brands.id` | `ad_id`, `ad_library_url`, `ad_image_url`, `headline`, `ad_text`, `media_type`, `cta`, `ad_angle`, `target_offer`, `offer_details` (`jsonb`), `is_active`, `started_at`, `evidence_source`, `captured_at` | الإعلانات النشطة المسحوبة فعلياً من مكتبة إعلانات ميتا مع صور دائمة على Storage bucket `ad-creatives` وتفاصيل عرض مستخرجة بـ OCR |
-| `public.google_maps_data` | `id` (`bigint`) | `brand_id -> brands.id` | `branch_name`, `place_id`, `rating`, `reviews_count`, `address`, `phone`, `opening_hours`, `google_maps_url`, `latitude`, `longitude`, `recent_reviews`, `captured_at` | تقييمات وفروع خرائط جوجل |
+| `public.google_maps_data` | `id` (`bigint`) | `brand_id -> brands.id` | `branch_name`, `place_id`, `rating`, `reviews_count`, `address`, `phone`, `opening_hours` (`jsonb` — `days` + `late_night`), `google_maps_url`, `latitude`, `longitude`, `recent_reviews`, `captured_at` | تقييمات وفروع وإحداثيات وساعات عمل خرائط جوجل |
+| `public.menu_items` | `id` (`uuid`) | `brand_id -> brands.id` | `item_name`, `section`, `price_egp`, `original_price_egp`, `is_combo`, `servings`, `published_at`, `archived_price`, `source_platform`, `evidence_url`, `captured_at` | جدول مستقل مهيّأ لفلاتر B2C (فردي vs كومبو، نشط vs أرشيفي، نطاق سعر) |
 | `public.brand_dna` | `id` (`uuid`) | `brand_id -> brands.id` | `primary_colors`, `visual_style`, `tone_of_voice`, `brand_personality`, `value_proposition`, `core_strategy`, `target_audience`, `signature_products`, `customer_tone`, `strongest_channel`, `customer_behavior_summary`, `top_praises`, `top_pain_points`, `acquisition_channels`, `promotion_summary`, `evidence_source`, `business_profile` (`jsonb`), `marketing_engine` (`jsonb`), `audience_proof` (`jsonb`), `synthesized_at` | الهوية التسويقية والتجارية الكاملة من 3 طبقات JSONB |
 | `public.brand_snapshots` | `id` (`uuid`) | `brand_id -> brands.id` | `snapshot_hash`, `followers_count`, `active_ads_count`, `latest_post_date`, `price_transparency`, `payload` (`run_number`, `evidence_mode`: `auto_only` / `auto_plus_screenshots`, `fb/ig/tt_followers`, `offers_count`, `menu_items_count`, `comments_count`, `completeness_pct`, `verdict`), `captured_at` | لقطات تاريخية متتابعة (`Append-Only`) لمقارنة التغيرات والفجوة بين السحب الآلي وسكرين شوتس المالك |
 | `public.market_events` | `id` (`uuid`) | `brand_id -> brands.id` | `event_type`, `severity`, `title`, `details`, `detected_at` | تنبيهات الرادار التلقائية (إعلان جديد، توقف إعلانات، عرض جديد، ريل متفجر) |

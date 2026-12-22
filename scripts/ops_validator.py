@@ -48,16 +48,16 @@ def estimate_gemini_cost_usd(token_entries: list[dict[str, Any]]) -> float:
 
 def _diagnose_platform_gap(plat_data: dict[str, Any], discovered: bool) -> str:
     if not discovered and not plat_data:
-        return "No Account"
+        return "no_account_configured"
     status = str((plat_data or {}).get("status") or "").lower()
     err = str((plat_data or {}).get("error") or "").lower()
     if "session_expired" in status or "login" in status or "login" in err:
         return "Session Expired / Needs REFRESH LOGIN"
     if err or status == "error":
-        return "Scrape Error"
+        return "scrape_gap"
     if not discovered:
-        return "No Account"
-    return "Scrape Error"
+        return "no_account_configured"
+    return "scrape_gap"
 
 
 def evaluate_scrape_run(scrape_result: dict[str, Any], command: str = "RUN AGENT 1") -> dict[str, Any]:

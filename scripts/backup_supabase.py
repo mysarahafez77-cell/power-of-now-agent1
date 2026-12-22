@@ -28,6 +28,7 @@ TABLES = (
     "brand_snapshots",
     "market_events",
     "client_briefs",
+    "menu_items",
 )
 
 _ROOT_DIR = Path(__file__).resolve().parent.parent

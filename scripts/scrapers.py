@@ -251,6 +251,56 @@ def _dismiss_google_consent(page: Any) -> None:
             continue
 
 
+def _extract_lat_lng_from_maps_url(url: str) -> tuple[float | None, float | None]:
+    """Parse (latitude, longitude) from a Google Maps place URL (!3d/!4d or @lat,lng)."""
+    if not url:
+        return None, None
+    m_pin = re.search(r"!3d(-?\d{1,3}\.\d+)!4d(-?\d{1,3}\.\d+)", url)
+    if m_pin:
+        return round(float(m_pin.group(1)), 6), round(float(m_pin.group(2)), 6)
+    m_at = re.search(r"@(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)", url)
+    if m_at:
+        return round(float(m_at.group(1)), 6), round(float(m_at.group(2)), 6)
+    return None, None
+
+
+def _extract_maps_opening_hours(page: Any) -> dict[str, Any] | None:
+    """Extract structured opening_hours JSON (days + late_night flag) from a Google Maps place page."""
+    try:
+        raw = page.evaluate(
+            """() => {
+                const days = {};
+                document.querySelectorAll("table.eK4R0e tr, tr.y0skZc").forEach(tr => {
+                    const tds = Array.from(tr.querySelectorAll("td")).map(td => (td.innerText || "").trim()).filter(Boolean);
+                    if (tds.length >= 2) {
+                        days[tds[0]] = tds[1].replace(/\\s+/g, " ");
+                    }
+                });
+                const ohBtn = document.querySelector("[data-item-id='oh'], button[aria-label*='Hours' i], div[aria-label*='Open' i], div[aria-label*='Closed' i]");
+                const summary = ohBtn ? (ohBtn.getAttribute("aria-label") || ohBtn.innerText || "").trim() : "";
+                return { days, summary };
+            }"""
+        ) or {}
+        days = raw.get("days") if isinstance(raw.get("days"), dict) else {}
+        summary = str(raw.get("summary") or "").strip()[:240]
+        if not days and not summary:
+            return None
+        blob = (summary + " " + " ".join(days.values())).lower()
+        late_night = (
+            "24 hours" in blob
+            or "open 24" in blob
+            or "مفتوح على مدار" in blob
+            or bool(re.search(r"(?:12|1|2|3|4|5)(?::\d{2})?\s*(?:am|ص)", blob))
+        )
+        return {
+            "raw_summary": summary or None,
+            "days": days,
+            "late_night": late_night,
+        }
+    except Exception:
+        return None
+
+
 def scrape_maps(
     query: str,
     max_places: int = 8,
@@ -362,6 +412,8 @@ def scrape_maps(
 
                     body_text = page.locator("div[role='main']").first.inner_text() if page.locator("div[role='main']").count() > 0 else ""
                     phones = extract_egyptian_phones(f"{phone_raw}\n{body_text}")
+                    lat, lng = _extract_lat_lng_from_maps_url(page.url or url)
+                    opening_hours = _extract_maps_opening_hours(page)
 
                     review_snippets: list[str] = []
                     rev_nodes = page.locator("span.wiI7pd")
@@ -378,6 +430,9 @@ def scrape_maps(
                         "phones": phones,
                         "website": website,
                         "place_url": url,
+                        "latitude": lat,
+                        "longitude": lng,
+                        "opening_hours": opening_hours,
                         "recent_reviews": review_snippets,
                         "egypt_verified": is_egypt_verified(address, phones, query=query),
                     }

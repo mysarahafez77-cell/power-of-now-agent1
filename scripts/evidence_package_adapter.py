@@ -637,6 +637,56 @@ def build_evidence_package(
     for it in items:
         counts[it["evidence_type"]] += 1
 
+    # Break down Customer Signal by source so raw VoC is never conflated with drafts or brand content
+    raw_comments_total = 0
+    raw_comment_texts_norm: set[str] = set()
+    maps_reviews_total = 0
+    syn_drafts_total = 0
+    syn_from_audience = 0
+    syn_from_brand_content = 0
+    syn_other = 0
+
+    _audience_markers = ("تعليقات", "مراجعات", "خرائط", "comment", "review")
+    _brand_content_markers = ("إعلان", "عروض", "ريلز", "بوست", "meta", "tiktok", "reel")
+
+    for it in items:
+        if it["evidence_type"] != "Customer Signal":
+            continue
+        src = str(it.get("source") or "")
+        if src.startswith("brand_dna.raw_comments_sample:"):
+            raw_comments_total += 1
+            norm_txt = " ".join(str((it.get("evidence") or {}).get("text") or "").lower().split())
+            if norm_txt:
+                raw_comment_texts_norm.add(norm_txt)
+        elif src == "google_maps_data.recent_reviews":
+            maps_reviews_total += 1
+        elif src.startswith("brand_dna.marketing_synthesis:"):
+            syn_drafts_total += 1
+            src_detail = src.split(":", 1)[1].lower()
+            is_aud = any(k in src_detail for k in _audience_markers)
+            is_brand = any(k in src_detail for k in _brand_content_markers)
+            if is_aud and not is_brand:
+                syn_from_audience += 1
+            elif is_brand and not is_aud:
+                syn_from_brand_content += 1
+            else:
+                syn_other += 1
+
+    raw_comments_unique = len(raw_comment_texts_norm)
+    effective_raw_voc_unique = raw_comments_unique + maps_reviews_total
+
+    customer_signal_breakdown = {
+        "raw_comments_total": raw_comments_total,
+        "raw_comments_unique": raw_comments_unique,
+        "maps_reviews_total": maps_reviews_total,
+        "effective_raw_voc_unique": effective_raw_voc_unique,
+        "marketing_synthesis_drafts_total": syn_drafts_total,
+        "marketing_synthesis_from_audience": syn_from_audience,
+        "marketing_synthesis_from_brand_content": syn_from_brand_content,
+        "marketing_synthesis_other": syn_other,
+        "meets_min_5_voc_threshold": effective_raw_voc_unique >= 5,
+    }
+
     # Deduplicate missing flags while preserving order
     dedup_missing = list(dict.fromkeys(missing_flags))
 
@@ -661,6 +711,7 @@ def build_evidence_package(
         "summary": {
             "total_items": len(items),
             "by_evidence_type": counts,
+            "customer_signal_breakdown": customer_signal_breakdown,
             "peer_competitors_count": len(peer_rows),
             "local_battlefield_peers": sum(
                 1 for p, _, _, _ in peer_rows if (p.get("market_role") or "") == "local_battlefield"

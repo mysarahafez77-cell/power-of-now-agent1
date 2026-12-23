@@ -174,7 +174,10 @@
     .view-section.active { display: block; }
     body.pitch-mode .hunter-only,
     body.pitch-mode .admin-only,
-    body.pitch-mode #admin-toggle-btn { display: none !important; }
+    body.pitch-mode #admin-toggle-btn,
+    body.pitch-mode #open-report-btn,
+    body.pitch-mode #founder-auth-btn,
+    body.pitch-mode #founder-user-chip { display: none !important; }
 
     /* Active Market Events Radar */
     .events-radar {
@@ -1229,6 +1232,71 @@
       .a2-card-actions { justify-content: flex-start; }
       .auth-chip { max-width: 170px; }
     }
+    .signal-filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .master-table-details { padding: 0; overflow: hidden; }
+    .master-table-details > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 14px 18px;
+      margin-bottom: 0;
+      user-select: none;
+    }
+    .master-table-details > summary::-webkit-details-marker { display: none; }
+    .master-table-details[open] > summary {
+      border-bottom: 2px solid var(--border);
+      background: var(--bg-surface-2);
+    }
+    .master-table-details > .master-table-body { padding: 14px 18px; }
+    .master-table-toggle-hint {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      padding: 3px 9px;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      background: var(--bg-surface);
+    }
+    .master-table-details[open] .master-table-toggle-hint::after { content: "إخفاء ▴"; }
+    .master-table-details:not([open]) .master-table-toggle-hint::after { content: "إظهار ▾"; }
+    .a2-overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 12px;
+    }
+    .a2-overview-card {
+      background: var(--bg-surface-2);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+    .a2-overview-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .a2-overview-card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1.5px dashed var(--border-subtle);
+    }
     @media print {
       body { background: #ffffff !important; color: #0f172a !important; }
       .app-shell, .backdrop, .drawer-backdrop { display: none !important; }
@@ -1247,13 +1315,13 @@
       <div class="brand-title-wrap">
         <span class="brand-eyebrow">POWER OF NOW OS v7.0 — WAR ROOM, RADAR &amp; AGENT 2 BRIDGE</span>
         <h1 class="brand-title">غرفة عمليات ذكاء السوق</h1>
-        <p class="brand-subtitle">مرآة السوق الحية، جسر Agent 2، ووضع استعراض القوة أمام العملاء</p>
+        <p class="brand-subtitle">رادار الصيد الحي، مركز Agent 2، وعرض العميل النظيف</p>
       </div>
 
       <nav class="mode-nav" aria-label="أوضاع القيادة">
         <button class="mode-nav-btn active" data-view="hunter" type="button">🎯 رادار الصيد</button>
-        <button class="mode-nav-btn bridge" data-view="bridge" type="button">⚡ جسر Agent 2</button>
-        <button class="mode-nav-btn pitch" data-view="pitch" type="button">🏆 وضع استعراض القوة</button>
+        <button class="mode-nav-btn bridge" data-view="bridge" type="button">🧠 مركز Agent 2</button>
+        <button class="mode-nav-btn pitch" data-view="pitch" type="button">🏆 عرض العميل</button>
       </nav>
 
       <div class="topbar-actions">
@@ -1275,16 +1343,25 @@
 
     <!-- MODE 1: 🎯 رادار الصيد (Hunter Mode) -->
     <section id="view-hunter" class="view-section active">
-      <!-- A. Active Market Events Radar -->
+      <!-- A. Unified Signal Feed (Active Market Events + Manual Watchlist) -->
       <section class="events-radar">
         <div class="events-radar-head">
           <div class="live-badge">
             <span id="events-live-dot" class="live-dot"></span>
-            <span>رادار الأحداث الجديدة (Active Market Events)</span>
+            <span>📡 خلاصة إشارات السوق والمراقبة (Unified Signal Feed)</span>
           </div>
-          <span id="events-radar-count" class="panel-note">—</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span id="events-radar-count" class="panel-note">—</span>
+            <button id="download-ics-btn" class="btn" type="button">📅 تصدير تقويم (.ics)</button>
+          </div>
         </div>
-        <div id="events-radar-strip" class="events-strip"></div>
+        <div id="signal-filter-pills" class="signal-filter-row" role="group" aria-label="تصفية الإشارات">
+          <button class="angle-pill active" data-sig-filter="all" type="button">الكل</button>
+          <button class="angle-pill" data-sig-filter="new_ad_launched" type="button">إعلان جديد</button>
+          <button class="angle-pill" data-sig-filter="new_offer_detected" type="button">عرض جديد</button>
+          <button class="angle-pill" data-sig-filter="ad_stopped" type="button">توقف إعلان</button>
+        </div>
+        <div id="signal-feed-grid" class="watch-grid"></div>
       </section>
 
       <!-- B. Multi-Angle Opportunity Sorter (ALL Filtered Brands) -->
@@ -1324,28 +1401,96 @@
         </div>
       </div>
 
-      <section class="panel hunter-only">
-        <div class="panel-header">
-          <div>
-            <h2 class="panel-title">🔔 مهام المراقبة المبنية على الإشارات (Signal-Driven Watchlist)</h2>
-            <span id="watchlist-sub" class="panel-note">—</span>
-          </div>
-          <button id="download-ics-btn" class="btn" type="button">📅 تصدير تقويم (.ics)</button>
+      <!-- D. Smart Filters, Positioning Chart & Collapsible Master Data Table (Hunter Mode Only) -->
+      <section class="filter-bar">
+        <div id="sector-tabs" class="sector-tabs"></div>
+        <div class="controls-row">
+          <input id="search-input" class="search-input" type="search" placeholder="ابحث باسم البراند، القطاع، المحافظة، أو الـ Hook..." />
+          <select id="role-select" class="select-input">
+            <option value="all">كل الأسواق (All)</option>
+            <option value="local_battlefield">⚔️ السوق المحلي (الإسماعيلية)</option>
+            <option value="inspiration_lab">💡 أسواق مرجعية (القاهرة / الإسكندرية)</option>
+          </select>
+          <select id="governorate-select" class="select-input"><option value="all">كل المحافظات</option></select>
+          <select id="price-select" class="select-input">
+            <option value="all">كل الأسعار</option>
+            <option value="$">$</option>
+            <option value="$$">$$</option>
+            <option value="$$$">$$$</option>
+            <option value="$$$$">$$$$</option>
+          </select>
+          <select id="sort-select" class="select-input">
+            <option value="power_desc">الأعلى Power Score</option>
+            <option value="followers_desc">الأكثر متابعين</option>
+            <option value="rating_desc">الأعلى تقييماً</option>
+            <option value="reviews_desc">الأكثر مراجعات</option>
+            <option value="name_asc">الاسم (أبجدي)</option>
+          </select>
+          <button id="reset-filters-btn" class="btn" type="button">↺ إعادة ضبط الفلاتر</button>
         </div>
-        <div id="watchlist-grid" class="watch-grid"></div>
       </section>
+
+      <div class="panel hunter-only">
+        <div class="panel-header">
+          <h2 class="panel-title">خريطة تموضع السوق (Market Positioning Bubble)</h2>
+          <span class="panel-note">تقييم جوجل ★ مقابل الوصول الرقمي — اضغط على أي دائرة لفتح الملف</span>
+        </div>
+        <div class="chart-box"><canvas id="positioning-chart"></canvas></div>
+      </div>
+
+      <details id="master-table-details" class="panel master-table-details" open>
+        <summary class="panel-header">
+          <h2 class="panel-title">📊 دليل العلامات التجارية الكامل (Master Data Table)</h2>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span id="table-count-note" class="panel-note">—</span>
+            <span class="master-table-toggle-hint"></span>
+          </div>
+        </summary>
+        <div class="master-table-body">
+          <div class="table-wrap brands-desktop-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>العلامة التجارية والسوق</th>
+                  <th>القطاع والمحافظة</th>
+                  <th>تقييم جوجل</th>
+                  <th>الوصول الاجتماعي</th>
+                  <th>السعر والـ Power</th>
+                  <th>الحالة والإشارات</th>
+                  <th>إجراء سريع</th>
+                  <th class="admin-only-th" style="display:none">تحكم الإدارة</th>
+                </tr>
+              </thead>
+              <tbody id="brands-tbody"></tbody>
+            </table>
+          </div>
+          <div id="brands-mobile-list" class="brands-mobile-list"></div>
+        </div>
+      </details>
     </section>
 
-    <!-- MODE 2: ⚡ جسر الاستراتيجية و Agent 2 (Full Lossless Handoff) -->
+    <!-- MODE 2: 🧠 مركز Agent 2 (Overview + Evidence Package Export) -->
     <section id="view-bridge" class="view-section">
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">⚡ جسر Agent 2 — حزمة التسليم الكاملة (Lossless 3-Layer Handoff)</h2>
-            <span class="panel-note">اختر أي براند لتصدير Brand DNA + الطبقات الثلاث الخام + الكومنتات الحرفية + المنافسين</span>
+            <h2 class="panel-title">🧠 لوحة مخرجات Agent 2 (Cross-Brand Overview)</h2>
+            <span class="panel-note">نظرة شاملة على تشغيلات Agent 2، توزيع المخرجات القابلة للمشاركة مقابل الداخلية، والمسودات بانتظار الاعتماد</span>
+          </div>
+          <button id="a2-overview-refresh-btn" class="btn" type="button" style="display:none">🔄 تحديث</button>
+        </div>
+        <div id="bridge-agent2-overview"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">📦 تصدير حزمة أدلة لـ Agent 2 (Evidence Package Export)</h2>
+            <span class="panel-note">اختر أي براند لتصدير حزمة الأدلة المتطابقة مع Evidence Adapter مع عزل المنافسين المحليين عن مراجع الإلهام</span>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <select id="bridge-brand-select" class="select-input" style="min-width:260px"></select>
+            <button id="bridge-open-drawer-btn" class="btn" type="button">📂 فتح الملف</button>
             <button id="copy-agent2-btn" class="btn primary" type="button">📋 نسخ حزمة Agent 2 الكاملة</button>
           </div>
         </div>
@@ -1353,16 +1498,18 @@
       </div>
     </section>
 
-    <!-- MODE 3: 🏆 وضع استعراض القوة (Client Show-Off / Pitch Mode) -->
+    <!-- MODE 3: 🏆 عرض العميل (Isolated Single-Governorate & Single-Sector Pitch Mode) -->
     <section id="view-pitch" class="view-section">
       <div class="warroom-hero">
         <div>
-          <span class="brand-eyebrow" style="color:var(--accent-brass)">POWER OF NOW — LIVE MARKET INTELLIGENCE WAR ROOM</span>
-          <h2 style="font-size:20px;font-weight:800;margin-top:4px">رؤية شاملة لحظية لحركة السوق والجمهور في قطاعك</h2>
-          <p class="panel-note">بيانات موثقة من خرائط جوجل، منصات التواصل الاجتماعي، ومكتبة إعلانات ميتا</p>
+          <span class="brand-eyebrow" style="color:var(--accent-brass)">POWER OF NOW — CLIENT MARKET INTELLIGENCE BRIEF</span>
+          <h2 style="font-size:20px;font-weight:800;margin-top:4px">رؤية مركّزة لحركة السوق والمنافسة في قطاعك</h2>
+          <p class="panel-note">مؤشرات موثقة لمحافظة واحدة وقطاع واحد — مع فصل كامل عن مراجع الإلهام الخارجية</p>
         </div>
-        <div style="display:flex;gap:8px;align-items:center">
-          <label class="panel-note" for="pitch-sector-select">القطاع المعروض:</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label class="panel-note" for="pitch-gov-select">المحافظة:</label>
+          <select id="pitch-gov-select" class="select-input"></select>
+          <label class="panel-note" for="pitch-sector-select">القطاع:</label>
           <select id="pitch-sector-select" class="select-input"></select>
         </div>
       </div>
@@ -1380,7 +1527,7 @@
         <div class="panel">
           <div class="panel-header">
             <h2 class="panel-title">قادة الوصول الرقمي والطلب الجماهيري</h2>
-            <span class="panel-note">أبرز العلامات وتفاعلات الجمهور</span>
+            <span class="panel-note">أبرز العلامات داخل نفس المحافظة والقطاع</span>
           </div>
           <div id="pitch-leaders-box"></div>
         </div>
@@ -1388,73 +1535,15 @@
 
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">💡 أنجح الـ Hooks وخطط الفيديو المطبقة في القاهرة والجمهورية</h2>
-          <span class="panel-note">نماذج محتوى مجربة وعالية التفاعل جاهزة للتكييف في السوق المحلي</span>
+          <div>
+            <h2 id="pitch-hooks-title" class="panel-title">💡 أنجح الـ Hooks ورسائل المحتوى في القطاع</h2>
+            <span class="panel-note">مستخلصة فقط من العلامات داخل النطاق المختار أعلاه</span>
+          </div>
+          <button id="pitch-cairo-toggle-btn" class="btn" type="button" style="display:none">💡 عرض مراجع القاهرة (إلهام خارجي)</button>
         </div>
         <div id="pitch-hooks-box" class="pill-row"></div>
+        <div id="pitch-cairo-hooks-wrap" style="display:none;margin-top:12px;padding-top:12px;border-top:2px dashed var(--border-subtle)"></div>
       </div>
-    </section>
-
-    <!-- Always-Accessible Smart Filters & Master Data Table -->
-    <section class="filter-bar">
-      <div id="sector-tabs" class="sector-tabs"></div>
-      <div class="controls-row">
-        <input id="search-input" class="search-input" type="search" placeholder="ابحث باسم البراند، القطاع، المحافظة، أو الـ Hook..." />
-        <select id="role-select" class="select-input">
-          <option value="all">كل الأسواق (All)</option>
-          <option value="local_battlefield">⚔️ السوق المحلي (الإسماعيلية)</option>
-          <option value="inspiration_lab">💡 أسواق مرجعية (القاهرة / الإسكندرية)</option>
-        </select>
-        <select id="governorate-select" class="select-input"><option value="all">كل المحافظات</option></select>
-        <select id="price-select" class="select-input">
-          <option value="all">كل الأسعار</option>
-          <option value="$">$</option>
-          <option value="$$">$$</option>
-          <option value="$$$">$$$</option>
-          <option value="$$$$">$$$$</option>
-        </select>
-        <select id="sort-select" class="select-input">
-          <option value="power_desc">الأعلى Power Score</option>
-          <option value="followers_desc">الأكثر متابعين</option>
-          <option value="rating_desc">الأعلى تقييماً</option>
-          <option value="reviews_desc">الأكثر مراجعات</option>
-          <option value="name_asc">الاسم (أبجدي)</option>
-        </select>
-        <button id="reset-filters-btn" class="btn" type="button">↺ إعادة ضبط الفلاتر</button>
-      </div>
-    </section>
-
-    <div class="panel hunter-only">
-      <div class="panel-header">
-        <h2 class="panel-title">خريطة تموضع السوق (Market Positioning Bubble)</h2>
-        <span class="panel-note">تقييم جوجل ★ مقابل الوصول الرقمي — اضغط على أي دائرة لفتح الملف</span>
-      </div>
-      <div class="chart-box"><canvas id="positioning-chart"></canvas></div>
-    </div>
-
-    <section class="panel">
-      <div class="panel-header">
-        <h2 class="panel-title">📊 دليل العلامات التجارية الكامل (Master Data Table)</h2>
-        <span id="table-count-note" class="panel-note">—</span>
-      </div>
-      <div class="table-wrap brands-desktop-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>العلامة التجارية والسوق</th>
-              <th>القطاع والمحافظة</th>
-              <th>تقييم جوجل</th>
-              <th>الوصول الاجتماعي</th>
-              <th>السعر والـ Power</th>
-              <th>الحالة والإشارات</th>
-              <th>إجراء سريع</th>
-              <th class="admin-only-th" style="display:none">تحكم الإدارة</th>
-            </tr>
-          </thead>
-          <tbody id="brands-tbody"></tbody>
-        </table>
-      </div>
-      <div id="brands-mobile-list" class="brands-mobile-list"></div>
     </section>
 
     <footer style="margin-top:20px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -1502,7 +1591,7 @@
         <button class="drawer-tab active" data-dtab="business" type="button">🏢 الملخص التجاري والهوية</button>
         <button class="drawer-tab" data-dtab="marketing" type="button">📣 التسويق، العروض والريلز</button>
         <button class="drawer-tab" data-dtab="audience" type="button">🗣️ الجمهور، المنافسة والفرص</button>
-        <button class="drawer-tab" data-dtab="campaign" type="button">🎯 خطة الحملة و Agent 2</button>
+        <button class="drawer-tab" data-dtab="campaign" type="button">🎯 بريف الحملة (مدخلات)</button>
         <button class="drawer-tab" data-dtab="runs" type="button">🕒 سجل التشغيلات</button>
         <button class="drawer-tab" data-dtab="agent2" type="button">🧠 مخرجات Agent 2</button>
       </div>
@@ -1721,7 +1810,11 @@
 
     const CATEGORY_LABELS = {
       "all": "كل القطاعات",
+      "Food & Beverage": "المطاعم والأغذية",
       "Pizza & Italian": "البيتزا والمطاعم الإيطالية",
+      "Takeaway & Fast Food": "الوجبات السريعة والتيك أواي",
+      "Men's Casual Wear": "ملابس رجالي كاجوال",
+      "Women's Casual Wear": "ملابس حريمي كاجوال",
       "Cafes & Specialty Coffee": "الكافيهات والقهوة المختصة",
       "Burgers & Fast Food": "الوجبات السريعة والبرجر",
       "Clothing & Fashion": "الملابس والأزياء",
@@ -1731,6 +1824,47 @@
       "Electronics & Mobile Retail": "الإلكترونيات والموبايلات"
     };
 
+    const MACRO_SECTOR_MAP = {
+      "Food & Beverage": "F&B",
+      "Pizza & Italian": "F&B",
+      "Takeaway & Fast Food": "F&B",
+      "Men's Casual Wear": "Apparel / Retail",
+      "Women's Casual Wear": "Apparel / Retail"
+    };
+
+    const MACRO_SECTOR_LABELS = {
+      "F&B": "المطاعم والأغذية (F&B)",
+      "Apparel / Retail": "الملابس والتجزئة (Apparel / Retail)"
+    };
+
+    function resolveMacroSector(category) {
+      const c = String(category || "").trim();
+      return MACRO_SECTOR_MAP[c] || c || "غير مصنف";
+    }
+
+    function getBrandPeers(r) {
+      const macro = resolveMacroSector(r.category);
+      const govNorm = String(r.governorate || "").trim().toLowerCase();
+      const sameMacro = state.records.filter(x => x.id !== r.id && resolveMacroSector(x.category) === macro);
+      const annotate = (x) => ({
+        ...x,
+        macro_sector: resolveMacroSector(x.category),
+        peer_match_type: x.category === r.category ? "exact_category" : "same_macro_sector"
+      });
+      const sortPeers = (a, b) =>
+        (a.peer_match_type === "exact_category" ? 0 : 1) - (b.peer_match_type === "exact_category" ? 0 : 1) ||
+        (b.powerScore - a.powerScore);
+      const local_peers = sameMacro
+        .filter(x => String(x.governorate || "").trim().toLowerCase() === govNorm)
+        .map(annotate)
+        .sort(sortPeers);
+      const inspiration_lab_peers = sameMacro
+        .filter(x => String(x.governorate || "").trim().toLowerCase() !== govNorm)
+        .map(annotate)
+        .sort(sortPeers);
+      return { macro_sector: macro, local_peers, inspiration_lab_peers };
+    }
+
     const state = {
       records: [],
       events: [],
@@ -1738,6 +1872,7 @@
       briefsByBrand: new Map(),
       activeBriefBrandId: null,
       view: "hunter",
+      signalFilter: "all",
       activeAngle: "ads_gap",
       hooksGov: "all",
       drawerTab: "business",
@@ -1749,10 +1884,13 @@
       sort: "power_desc",
       adminMode: false,
       bridgeBrandId: null,
-      pitchSector: "all",
+      pitchGov: null,
+      pitchSector: null,
+      pitchShowCairoHooks: false,
       authSession: null,
       authUser: null,
       agent2Cache: new Map(),
+      agent2OverviewCache: null,
       agent2Filter: "all"
     };
 
@@ -2070,6 +2208,9 @@
         if (!state.bridgeBrandId && state.records.length) state.bridgeBrandId = state.records[0].id;
         setConnectionStatus("live", `متصل (${state.records.length} براند)`);
         renderAll();
+        if (state.authSession?.access_token && state.view === "bridge") {
+          loadAndRenderAgent2Overview(true);
+        }
         if (!window._ponDeepLinkHandled) {
           window._ponDeepLinkHandled = true;
           const deepBrandId = new URLSearchParams(window.location.search).get("brand");
@@ -2129,35 +2270,7 @@
     }
 
     function renderEventsRadar() {
-      const strip = document.getElementById("events-radar-strip");
-      const countEl = document.getElementById("events-radar-count");
-      const dot = document.getElementById("events-live-dot");
-      if (!strip) return;
-      const hasHot = state.events.some(e => e.severity === "high");
-      if (dot) dot.classList.toggle("hot", hasHot);
-      if (countEl) countEl.textContent = `${state.events.length} حدث مرصود`;
-      if (!state.events.length) {
-        strip.innerHTML = `<div class="panel-note">لا توجد أحداث سوقية جديدة مسجلة بعد — شغّل Deep Scraper v5.0 لرصد التغييرات.</div>`;
-        return;
-      }
-      const brandMap = new Map(state.records.map(r => [r.id, r]));
-      strip.innerHTML = state.events.slice(0, 8).map(ev => {
-        const b = brandMap.get(ev.brand_id);
-        const bName = b ? b.brand_name.split("|")[0].trim() : "براند مرصود";
-        return `
-          <div class="event-card ${ev.severity === "high" ? "high" : ""}" data-event-brand="${escapeHtml(ev.brand_id)}">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
-              <strong style="font-size:13px">${escapeHtml(bName)}</strong>
-              <span class="chip ${ev.severity === "high" ? "rose" : "teal"}">${escapeHtml(ev.event_type)}</span>
-            </div>
-            <div style="font-size:12.5px;color:var(--text-primary)">${escapeHtml(ev.title)}</div>
-            <div class="panel-note mono" style="margin-top:4px;font-size:11px">${escapeHtml(formatShortDate(ev.detected_at))}</div>
-          </div>
-        `;
-      }).join("");
-      strip.querySelectorAll("[data-event-brand]").forEach(el => {
-        el.addEventListener("click", () => openDrawer(el.dataset.eventBrand));
-      });
+      renderSignalFeed();
     }
 
     function getCommentText(c) {
@@ -2256,7 +2369,7 @@
         .map(r => ({ r, ...scoreByAngle(r, state.activeAngle) }))
         .sort((a, b) => b.score - a.score);
       if (countNote) countNote.textContent = `ترتيب ${ranked.length} براند مطابق للفلاتر`;
-      container.innerHTML = ranked.map(({ r, reason }) => `
+      container.innerHTML = ranked.length ? ranked.map(({ r, reason }) => `
         <div class="opp-card">
           <div class="opp-top">
             <span class="opp-name" data-open-id="${escapeHtml(r.id)}">${escapeHtml(r.brand_name.split("|")[0].trim())}</span>
@@ -2268,12 +2381,11 @@
               <span class="chip">${escapeHtml(sectorLabel(r.category))}</span>
               ${r.priceTransparency !== "unknown" ? `<span class="chip brass">${escapeHtml(formatArabicValue(r.priceTransparency, "price_transparency"))}</span>` : ""}
             </div>
-            <button class="btn indigo" style="padding:3px 9px;font-size:11.5px" data-bridge-id="${escapeHtml(r.id)}" type="button">⚡ Agent 2</button>
+            <button class="btn primary" style="padding:3px 9px;font-size:11.5px" data-open-id="${escapeHtml(r.id)}" type="button">📂 فتح الملف</button>
           </div>
         </div>
-      `).join("");
+      `).join("") : `<div class="empty-state" style="grid-column:1/-1">لا توجد علامات تجارية مطابقة للفلاتر الحالية.</div>`;
       container.querySelectorAll("[data-open-id]").forEach(el => el.addEventListener("click", () => openDrawer(el.dataset.openId)));
-      container.querySelectorAll("[data-bridge-id]").forEach(btn => btn.addEventListener("click", () => openBridgeForBrand(btn.dataset.bridgeId)));
     }
 
     function renderHooksBank() {
@@ -2478,9 +2590,13 @@
       document.querySelectorAll(".admin-only-th").forEach(el => { el.style.display = state.adminMode ? "" : "none"; });
 
       const tbody = document.getElementById("brands-tbody");
-      tbody.innerHTML = filtered.map(r => {
+      const a2BrandIds = state.agent2OverviewCache?.brandIdsWithRuns || null;
+      tbody.innerHTML = filtered.length ? filtered.map(r => {
         const op = computeObservedPricing(r);
         const priceBadge = op.rangeLabel || op.effectiveTier || "—";
+        const offersCount = Array.isArray(r.me?.offers_log) ? r.me.offers_log.length : 0;
+        const trCls = r.priceTransparency === "public" ? "teal" : (r.priceTransparency === "mixed" ? "brass" : "rose");
+        const hasA2 = a2BrandIds ? a2BrandIds.has(r.id) : false;
         return `
         <tr data-row-id="${escapeHtml(r.id)}">
           <td>
@@ -2496,12 +2612,16 @@
           <td><span class="chip brass mono">${escapeHtml(priceBadge)}</span> <span class="chip teal mono">Power ${r.powerScore}</span></td>
           <td>
             <div class="pill-row">
+              <span class="chip ${r.activeAdsCount > 0 ? "teal" : ""}">${r.activeAdsCount > 0 ? `📢 ${r.activeAdsCount} إعلان` : "0 إعلانات"}</span>
+              ${r.priceTransparency !== "unknown" ? `<span class="chip ${trCls}">${escapeHtml(formatArabicValue(r.priceTransparency, "price_transparency"))}</span>` : ""}
+              ${offersCount > 0 ? `<span class="chip brass mono">🎁 ${offersCount} عروض</span>` : ""}
               ${r.human_verified ? `<span class="chip teal">✓ موثق</span>` : ""}
               ${r.signal_type ? `<span class="chip amber">🔔 ${escapeHtml(r.signal_type)}</span>` : ""}
+              ${hasA2 ? `<span class="chip indigo">🧠 Agent 2</span>` : ""}
             </div>
           </td>
           <td onclick="event.stopPropagation()">
-            <button class="btn indigo" style="padding:4px 9px;font-size:11.5px" data-bridge-id="${escapeHtml(r.id)}" type="button">⚡ Agent 2</button>
+            <button class="btn primary" style="padding:4px 9px;font-size:11.5px" data-open-id="${escapeHtml(r.id)}" type="button">📂 فتح الملف</button>
           </td>
           <td onclick="event.stopPropagation()">
             <div class="admin-only-cell">
@@ -2511,7 +2631,7 @@
           </td>
         </tr>
       `;
-      }).join("");
+      }).join("") : `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-secondary)">لا توجد علامات تجارية مطابقة للفلاتر الحالية.</td></tr>`;
 
       const mobileList = document.getElementById("brands-mobile-list");
       if (mobileList) {
@@ -2527,6 +2647,7 @@
             <div class="pill-row">
               <span class="chip ${r.market_role === "inspiration_lab" ? "brass" : "teal"}">${r.market_role === "inspiration_lab" ? "💡 " + escapeHtml(govLabel(r.governorate || "Cairo")) : "⚔️ " + escapeHtml(govLabel(r.governorate))}</span>
               <span class="chip">${escapeHtml(sectorLabel(r.category))}</span>
+              <span class="chip ${r.activeAdsCount > 0 ? "teal" : ""}">${r.activeAdsCount > 0 ? `📢 ${r.activeAdsCount} إعلان` : "0 إعلانات"}</span>
             </div>
             <div class="pill-row mono" style="font-size:11.5px;color:var(--text-secondary)">
               <span>👥 ${r.totalFollowers > 0 ? formatCompact(r.totalFollowers) : "—"}</span>
@@ -2535,7 +2656,7 @@
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px;border-top:1px dashed var(--border-subtle)">
               <span style="font-size:11.5px;font-weight:700;color:var(--accent-teal)">اضغط لفتح ملف البراند الكامل ◀</span>
-              <button class="btn indigo" style="padding:4px 9px;font-size:11px" data-bridge-id="${escapeHtml(r.id)}" type="button" onclick="event.stopPropagation()">⚡ Agent 2</button>
+              <button class="btn primary" style="padding:4px 9px;font-size:11px" data-open-id="${escapeHtml(r.id)}" type="button" onclick="event.stopPropagation()">📂 فتح الملف</button>
             </div>
           </div>`;
         }).join("") || `<div class="empty-state">لا توجد علامات مطابقة للفلاتر.</div>`;
@@ -2543,11 +2664,11 @@
           card.addEventListener("click", () => openDrawer(card.dataset.rowId));
           card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDrawer(card.dataset.rowId); } });
         });
-        mobileList.querySelectorAll("[data-bridge-id]").forEach(b => b.addEventListener("click", () => openBridgeForBrand(b.dataset.bridgeId)));
+        mobileList.querySelectorAll("[data-open-id]").forEach(b => b.addEventListener("click", () => openDrawer(b.dataset.openId)));
       }
 
       tbody.querySelectorAll("tr[data-row-id]").forEach(tr => tr.addEventListener("click", () => openDrawer(tr.dataset.rowId)));
-      tbody.querySelectorAll("[data-bridge-id]").forEach(b => b.addEventListener("click", () => openBridgeForBrand(b.dataset.bridgeId)));
+      tbody.querySelectorAll("[data-open-id]").forEach(b => b.addEventListener("click", () => openDrawer(b.dataset.openId)));
       tbody.querySelectorAll("[data-edit-id]").forEach(b => b.addEventListener("click", () => openAdminModal(b.dataset.editId)));
       tbody.querySelectorAll("[data-del-id]").forEach(b => b.addEventListener("click", () => deleteBrand(b.dataset.delId)));
     }
@@ -2624,7 +2745,23 @@
       ad_stopped: "توقف إعلانات المنافس — فرصة استحواذ فورية"
     };
 
-    function renderWatchlist() {
+    const EVENT_TYPE_LABELS = {
+      new_ad_launched: "إعلان جديد",
+      new_offer_detected: "عرض جديد",
+      ad_stopped: "توقف إعلان",
+      viral_reel_outlier: "ريل فايرال"
+    };
+
+    function renderSignalFeed() {
+      const grid = document.getElementById("signal-feed-grid");
+      const countEl = document.getElementById("events-radar-count");
+      const dot = document.getElementById("events-live-dot");
+      if (!grid) return;
+
+      document.querySelectorAll("#signal-filter-pills .angle-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.sigFilter === state.signalFilter);
+      });
+
       const brandMap = new Map(state.records.map(r => [r.id, r]));
       const manualTasks = state.records
         .filter(r => r.is_watched && r.signal_type && r.recommended_task)
@@ -2655,14 +2792,21 @@
         };
       });
 
-      const combined = [...manualTasks, ...eventTasks].slice(0, 24);
-      document.getElementById("watchlist-sub").textContent = `${combined.length} مهمة إشارات نشطة (يدوي + أحداث تلقائية)`;
-      document.getElementById("watchlist-grid").innerHTML = combined.map(item => `
-        <div class="watch-card ${item.justDone ? "just-done" : ""}">
+      const allItems = [...manualTasks, ...eventTasks];
+      const hasHot = allItems.some(x => x.severity === "high");
+      if (dot) dot.classList.toggle("hot", hasHot);
+
+      const filter = state.signalFilter || "all";
+      const filteredItems = (filter === "all" ? allItems : allItems.filter(x => x.signalType === filter)).slice(0, 24);
+      if (countEl) countEl.textContent = `عرض ${filteredItems.length} من ${allItems.length} إشارة`;
+
+      grid.innerHTML = filteredItems.map(item => `
+        <div class="watch-card ${item.justDone ? "just-done" : ""}" style="${item.severity === "high" ? "border-inline-start:5px solid #EF4444;background:#FFF5F5" : ""}">
           <div>
             <div style="font-weight:700;cursor:pointer" data-open-id="${escapeHtml(item.id)}">${escapeHtml(item.brandName)}</div>
             <div class="pill-row" style="margin:5px 0">
-              <span class="chip ${item.severity === "high" ? "rose" : "brass"}">${escapeHtml(item.signalType)}</span>
+              <span class="chip ${item.severity === "high" ? "rose" : "brass"}">${escapeHtml(EVENT_TYPE_LABELS[item.signalType] || item.signalType)}</span>
+              <span class="chip">${item.isManual ? "يدوي" : "تلقائي"}</span>
             </div>
             <div class="panel-note">${escapeHtml(item.evidence)}</div>
             <div class="panel-note" style="color:var(--text-primary);margin-top:4px"><strong>المهمة:</strong> ${escapeHtml(item.task)}</div>
@@ -2670,16 +2814,15 @@
           <div class="watch-foot">
             <span class="panel-note">${escapeHtml(formatShortDate(item.date))}</span>
             <div style="display:flex;gap:6px">
-              <button class="btn indigo" style="padding:3px 8px;font-size:11px" data-bridge-id="${escapeHtml(item.id)}" type="button">⚡ Agent 2</button>
-              ${item.isManual ? `<button class="mark-done-btn" data-done-id="${escapeHtml(item.id)}" type="button">${item.justDone ? "تم ✓" : "✓ تم التنفيذ"}</button>` : `<button class="mark-done-btn" data-open-id="${escapeHtml(item.id)}" type="button">فتح الملف</button>`}
+              <button class="btn primary" style="padding:3px 9px;font-size:11px" data-open-id="${escapeHtml(item.id)}" type="button">📂 فتح الملف</button>
+              ${item.isManual ? `<button class="mark-done-btn" data-done-id="${escapeHtml(item.id)}" type="button">${item.justDone ? "تم ✓" : "✓ تم التنفيذ"}</button>` : ""}
             </div>
           </div>
         </div>
-      `).join("") || `<div class="panel-note">لا توجد مهام مراقبة حالياً.</div>`;
+      `).join("") || `<div class="empty-state" style="grid-column:1/-1">${allItems.length ? "لا توجد إشارات مطابقة لهذا الفلتر حالياً." : "لا توجد أحداث أو مهام مراقبة حالياً."}</div>`;
 
-      document.querySelectorAll("#watchlist-grid [data-open-id]").forEach(el => el.addEventListener("click", () => openDrawer(el.dataset.openId)));
-      document.querySelectorAll("#watchlist-grid [data-bridge-id]").forEach(btn => btn.addEventListener("click", () => openBridgeForBrand(btn.dataset.bridgeId)));
-      document.querySelectorAll("#watchlist-grid [data-done-id]").forEach(btn => btn.addEventListener("click", async () => {
+      grid.querySelectorAll("[data-open-id]").forEach(el => el.addEventListener("click", () => openDrawer(el.dataset.openId)));
+      grid.querySelectorAll("[data-done-id]").forEach(btn => btn.addEventListener("click", async () => {
         const id = btn.dataset.doneId;
         btn.disabled = true;
         try {
@@ -2689,7 +2832,7 @@
           });
           const rec = state.records.find(x => x.id === id);
           if (rec) rec._justDone = true;
-          renderWatchlist();
+          renderSignalFeed();
         } catch (err) {
           btn.disabled = false;
           if (err?.message !== "AUTH_REQUIRED") showToast("تعذّر تحديث حالة البراند: " + (err.message || err), "error", 4000);
@@ -2697,27 +2840,167 @@
       }));
     }
 
-    /* MODE 2: Agent 2 Bridge (Lossless 3-Layer Handoff) */
+    function renderWatchlist() {
+      renderSignalFeed();
+    }
+
+    /* MODE 2: 🧠 مركز Agent 2 (Cross-Brand Overview + Evidence Package Export) */
+    async function loadAndRenderAgent2Overview(forceReload = false) {
+      const container = document.getElementById("bridge-agent2-overview");
+      const refreshBtn = document.getElementById("a2-overview-refresh-btn");
+      if (!container) return;
+
+      // Logged Out: render calm lock card with ZERO network requests to agent2_*
+      if (!state.authSession?.access_token) {
+        if (refreshBtn) refreshBtn.style.display = "none";
+        container.innerHTML = `
+          <div class="a2-lock-card">
+            <div class="a2-lock-icon">🔒</div>
+            <h3 style="margin:0;font-size:17px;font-weight:800">لوحة مخرجات Agent 2 محمية</h3>
+            <p class="panel-note" style="max-width:460px;margin:0">بيانات التشغيلات والمخرجات الداخلية (<code>agent2_runs</code> و<code>agent2_deliverables</code>) مقفولة بسياسة RLS لحساب المؤسس فقط. يمكنك استخدام تصدير حزمة الأدلة أدناه بشكل طبيعي.</p>
+            <button id="a2-overview-login-btn" class="btn primary" type="button">🔐 دخول المؤسس</button>
+          </div>
+        `;
+        document.getElementById("a2-overview-login-btn")?.addEventListener("click", openAuthModal);
+        return;
+      }
+
+      if (refreshBtn) refreshBtn.style.display = "inline-flex";
+
+      if (!forceReload && state.agent2OverviewCache) {
+        renderAgent2OverviewContent(state.agent2OverviewCache);
+        return;
+      }
+
+      container.innerHTML = `<div class="dna-section" style="text-align:center;padding:24px;margin-bottom:0"><p class="panel-note">جارٍ تحميل ملخص مخرجات Agent 2...</p></div>`;
+      try {
+        const [runsRes, delivRes] = await Promise.all([
+          supaFetch("agent2_runs?select=*&order=updated_at.desc"),
+          supaFetch("agent2_deliverables?select=id,run_id,visibility,approval_status,metadata")
+        ]);
+        const runs = Array.isArray(runsRes) ? runsRes : [];
+        const deliverables = Array.isArray(delivRes) ? delivRes : [];
+        const deliverablesByRun = new Map();
+        const brandIdsWithRuns = new Set();
+        runs.forEach(run => {
+          if (run?.brand_id) brandIdsWithRuns.add(run.brand_id);
+        });
+        deliverables.forEach(d => {
+          if (!d?.run_id) return;
+          if (!deliverablesByRun.has(d.run_id)) deliverablesByRun.set(d.run_id, []);
+          deliverablesByRun.get(d.run_id).push(d);
+        });
+        const cache = { runs, deliverables, deliverablesByRun, brandIdsWithRuns };
+        state.agent2OverviewCache = cache;
+        renderAgent2OverviewContent(cache);
+        renderFiltersAndTable();
+      } catch (err) {
+        container.innerHTML = `
+          <div class="dna-section" style="margin-bottom:0">
+            <h4 style="color:#7F1D1D">تعذّر قراءة لوحة Agent 2</h4>
+            <p class="panel-note">${escapeHtml(err.message || "تحقق من صلاحيات الحساب المسجّل")}</p>
+            <button id="a2-overview-retry-btn" class="btn" type="button" style="margin-top:8px">إعادة المحاولة</button>
+          </div>
+        `;
+        document.getElementById("a2-overview-retry-btn")?.addEventListener("click", () => loadAndRenderAgent2Overview(true));
+      }
+    }
+
+    function renderAgent2OverviewContent(cache) {
+      const container = document.getElementById("bridge-agent2-overview");
+      if (!container) return;
+      const { runs, deliverables, deliverablesByRun } = cache;
+
+      if (!runs.length) {
+        container.innerHTML = `
+          <div class="a2-lock-card" style="border-style:solid">
+            <div class="a2-lock-icon">📭</div>
+            <h3 style="margin:0;font-size:16px;font-weight:800">لا توجد تشغيلات Agent 2 مسجلة بعد</h3>
+            <p class="panel-note" style="max-width:460px;margin:0">عند تشغيل حزمة لبراند ورفعها عبر <code>sync_agent2_to_supabase.py</code> ستظهر هنا تلقائياً مع أعداد المخرجات وحالة الاعتماد.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const brandMap = new Map(state.records.map(r => [r.id, r]));
+      const totalShareable = deliverables.filter(d => d.visibility === "client_shareable").length;
+      const totalInternal = deliverables.filter(d => d.visibility === "internal_only").length;
+      const totalDrafts = deliverables.filter(d => d.approval_status === "draft_for_human_approval").length;
+      const totalApproved = deliverables.filter(d => d.approval_status === "approved").length;
+
+      const cardsHtml = runs.map(run => {
+        const b = brandMap.get(run.brand_id);
+        const bName = b ? b.brand_name : (run.run_slug || "براند");
+        const list = deliverablesByRun.get(run.id) || [];
+        const shareCnt = list.filter(d => d.visibility === "client_shareable").length;
+        const intCnt = list.filter(d => d.visibility === "internal_only").length;
+        const draftCnt = list.filter(d => d.approval_status === "draft_for_human_approval").length;
+        const apprCnt = list.filter(d => d.approval_status === "approved").length;
+        const runSt = A2_STATUS_LABELS[run.status] || { ar: run.status, en: run.status, cls: "draft" };
+        return `
+          <article class="a2-overview-card">
+            <div>
+              <div class="a2-overview-card-head">
+                <strong style="font-size:14.5px;line-height:1.3">${escapeHtml(bName)}</strong>
+                <span class="a2-badge ${runSt.cls}">${escapeHtml(runSt.ar)}</span>
+              </div>
+              <div class="pill-row" style="margin-top:6px">
+                <span class="chip indigo mono">${escapeHtml(run.agent_version || "v2.0.0")}</span>
+                <span class="chip">${escapeHtml(run.run_type || "stage02_pitch")}</span>
+                ${run.entry_wedge ? `<span class="chip brass">${escapeHtml(run.entry_wedge)}</span>` : ""}
+              </div>
+              <div class="pill-row" style="margin-top:8px">
+                <span class="a2-badge shareable">📤 قابل للمشاركة: ${shareCnt}</span>
+                <span class="a2-badge internal">🔒 داخلي: ${intCnt}</span>
+                <span class="a2-badge draft">🟡 مسودات للاعتماد: ${draftCnt}</span>
+                ${apprCnt > 0 ? `<span class="a2-badge approved">✅ معتمد: ${apprCnt}</span>` : ""}
+              </div>
+            </div>
+            <div class="a2-overview-card-foot">
+              <span class="panel-note mono" style="font-size:11px">${escapeHtml(formatShortDate(run.updated_at))}</span>
+              ${b ? `<button class="btn primary" type="button" data-open-a2-brand="${escapeHtml(run.brand_id)}">🧠 فتح مخرجات Agent 2</button>` : `<span class="panel-note">السجل غير مرتبط ببراند حالي</span>`}
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      container.innerHTML = `
+        <div class="a2-counters" style="margin-bottom:12px">
+          <div class="a2-counter"><div class="a2-c-val mono">${runs.length}</div><div class="a2-c-lbl">إجمالي التشغيلات</div></div>
+          <div class="a2-counter"><div class="a2-c-val mono" style="color:#065F46">${totalShareable}</div><div class="a2-c-lbl">قابل للمشاركة</div></div>
+          <div class="a2-counter"><div class="a2-c-val mono" style="color:#7F1D1D">${totalInternal}</div><div class="a2-c-lbl">داخلي فقط</div></div>
+          <div class="a2-counter"><div class="a2-c-val mono" style="color:#78350F">${totalDrafts}</div><div class="a2-c-lbl">مسودات للاعتماد</div></div>
+          <div class="a2-counter"><div class="a2-c-val mono" style="color:#065F46">${totalApproved}</div><div class="a2-c-lbl">معتمد</div></div>
+        </div>
+        <div class="a2-overview-grid">${cardsHtml}</div>
+      `;
+
+      container.querySelectorAll("[data-open-a2-brand]").forEach(btn => {
+        btn.addEventListener("click", () => openDrawer(btn.dataset.openA2Brand, "agent2"));
+      });
+    }
+
     function renderBridgeView() {
+      loadAndRenderAgent2Overview();
+
       const sel = document.getElementById("bridge-brand-select");
+      const openBtn = document.getElementById("bridge-open-drawer-btn");
       sel.innerHTML = state.records.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.brand_name)} (${escapeHtml(sectorLabel(r.category))})</option>`).join("");
-      if (state.bridgeBrandId) sel.value = state.bridgeBrandId;
+      if (state.bridgeBrandId && state.records.some(x => x.id === state.bridgeBrandId)) sel.value = state.bridgeBrandId;
       const r = state.records.find(x => x.id === sel.value) || state.records[0];
       if (!r) {
         lastCopiedPackage = "";
+        if (openBtn) openBtn.disabled = true;
         document.getElementById("bridge-content").innerHTML = `<div class="panel-note">لا توجد علامات تجارية في قاعدة البيانات حالياً.</div>`;
         return;
       }
+      if (openBtn) openBtn.disabled = false;
       state.bridgeBrandId = r.id;
 
-      const competitors = state.records
-        .filter(x => x.id !== r.id && x.category === r.category)
-        .sort((a, b) => b.powerScore - a.powerScore)
-        .slice(0, 5);
+      const { macro_sector, local_peers, inspiration_lab_peers } = getBrandPeers(r);
 
-      const labHooks = state.records
-        .filter(x => x.market_role === "inspiration_lab")
-        .flatMap(x => x.socials.flatMap(s => (s.hook_patterns || []).map(h => ({ brand: x.brand_name.split("|")[0].trim(), hook: h }))))
+      const labHooks = inspiration_lab_peers
+        .flatMap(x => x.socials.flatMap(s => (s.hook_patterns || []).map(h => ({ brand: x.brand_name.split("|")[0].trim(), governorate: x.governorate, hook: h }))))
         .slice(0, 6);
 
       const hunterFeedback = {
@@ -2727,11 +3010,25 @@
         complaints: scoreByAngle(r, "complaints").reason
       };
 
+      const mapPeer = (c, isInternalRef = false) => ({
+        name: c.brand_name,
+        governorate: c.governorate,
+        category: c.category,
+        macro_sector: c.macro_sector,
+        peer_match_type: c.peer_match_type,
+        rating: c.rating,
+        followers: c.totalFollowers,
+        active_ads_count: c.activeAdsCount,
+        price_tier: c.price_tier,
+        ...(isInternalRef ? { internal_reference_only: true } : {})
+      });
+
       const pkg = {
         target_brand: {
           id: r.id,
           brand_name: r.brand_name,
           category: r.category,
+          macro_sector,
           sub_category: r.sub_category,
           governorate: r.governorate,
           market_role: r.market_role,
@@ -2757,19 +3054,13 @@
           raw_comments_sample: r.rawComments
         },
         hunter_mode_feedback: hunterFeedback,
-        direct_competitors: competitors.map(c => ({
-          name: c.brand_name,
-          governorate: c.governorate,
-          rating: c.rating,
-          followers: c.totalFollowers,
-          active_ads_count: c.activeAdsCount,
-          price_tier: c.price_tier
-        })),
+        local_peers: local_peers.map(c => mapPeer(c, false)),
+        inspiration_lab_peers: inspiration_lab_peers.map(c => mapPeer(c, true)),
         inspiration_lab_hooks: labHooks,
         confirmed_client_brief: getBrandBriefRecord(r)
       };
 
-      lastCopiedPackage = `بصفتك Agent 2 (Power of Now Strategist)، هذه حزمة البيانات الكاملة (3 Layers + Brand DNA + Raw Comments + Competitors + Hunter Signals) للبراند التالي. جهّز خطة بيع وتنفيذ 30 يوم + 3 سكريبتات Reels/Ads + زاوية Stage 02 Quick-Win:\n\n${JSON.stringify(pkg, null, 2)}`;
+      lastCopiedPackage = `بصفتك Agent 2 v2.0.0 (Power of Now Marketing Strategist — 18 Core Skills + 8 Governance Rules)، هذه حزمة الأدلة المنظّمة (3 Layers + Brand DNA + Raw Comments + Local Peers مع peer_match_type + مراجع Inspiration Lab المعزولة داخلياً + Hunter Signals) للبراند التالي. التزم بعزل مراجع inspiration_lab عن مخرجات العميل وبقاعدة No Assumptions وEntry-Wedge Z Only:\n\n${JSON.stringify(pkg, null, 2)}`;
 
       document.getElementById("bridge-content").innerHTML = `
         <div>
@@ -2777,6 +3068,7 @@
             <h4>🎯 ملخص البراند المستهدف: ${escapeHtml(r.brand_name)}</h4>
             <div class="pill-row" style="margin-bottom:8px">
               <span class="chip teal">${escapeHtml(sectorLabel(r.category))}</span>
+              <span class="chip indigo">${escapeHtml(MACRO_SECTOR_LABELS[macro_sector] || macro_sector)}</span>
               <span class="chip brass mono">${formatCompact(r.totalFollowers)} متابع • ${r.activeAdsCount} إعلان</span>
               ${r.priceTransparency !== "unknown" ? `<span class="chip rose">${escapeHtml(formatArabicValue(r.priceTransparency, "price_transparency"))}</span>` : ""}
             </div>
@@ -2786,12 +3078,30 @@
             <p class="panel-note"><strong>تسريب المبيعات:</strong> ${escapeHtml(hunterFeedback.sales_leak)}</p>
           </div>
           <div class="dna-section">
-            <h4>⚔️ أقرب ${competitors.length} منافسين في نفس القطاع</h4>
-            ${competitors.map(c => `<div class="panel-note" style="margin-bottom:4px">• <strong>${escapeHtml(c.brand_name.split("|")[0].trim())}</strong> (${c.rating ? c.rating.toFixed(1) + "★" : "—"} | ${formatCompact(c.totalFollowers)})</div>`).join("") || `<div class="panel-note">لا يوجد منافسون مسجلون في نفس القطاع بعد.</div>`}
+            <h4>⚔️ المنافسون المحليون (${local_peers.length}) — ${escapeHtml(govLabel(r.governorate))} (${escapeHtml(MACRO_SECTOR_LABELS[macro_sector] || macro_sector)})</h4>
+            ${local_peers.map(c => `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 0;border-bottom:1px dashed var(--border-subtle)">
+                <span class="panel-note" style="color:var(--text-primary)">• <strong>${escapeHtml(c.brand_name.split("|")[0].trim())}</strong> (${c.rating ? c.rating.toFixed(1) + "★" : "—"} | ${formatCompact(c.totalFollowers)})</span>
+                <span class="chip ${c.peer_match_type === "exact_category" ? "teal" : "brass"}">${c.peer_match_type === "exact_category" ? "نفس التصنيف" : "نفس القطاع العام"}</span>
+              </div>
+            `).join("") || `<div class="panel-note">لا يوجد منافسون محليون مسجلون في نفس القطاع والمحافظة بعد.</div>`}
+          </div>
+          <div class="dna-section" style="background:#FFFBEB">
+            <h4>💡 مراجع الإلهام خارج المحافظة (${inspiration_lab_peers.length}) — للمقارنة الداخلية فقط</h4>
+            <p class="panel-note" style="margin-bottom:6px">معزولة عن المنافسة المحلية ولا تُدرج كمنافس مباشر في مخرجات العميل.</p>
+            ${inspiration_lab_peers.map(c => `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 0;border-bottom:1px dashed var(--border-subtle)">
+                <span class="panel-note" style="color:var(--text-primary)">• <strong>${escapeHtml(c.brand_name.split("|")[0].trim())}</strong> (${c.rating ? c.rating.toFixed(1) + "★" : "—"} | ${formatCompact(c.totalFollowers)})</span>
+                <div class="pill-row">
+                  <span class="chip indigo">مرجع إلهام (${escapeHtml(govLabel(c.governorate))})</span>
+                  <span class="chip ${c.peer_match_type === "exact_category" ? "teal" : "brass"}">${c.peer_match_type === "exact_category" ? "نفس التصنيف" : "نفس القطاع العام"}</span>
+                </div>
+              </div>
+            `).join("") || `<div class="panel-note">لا توجد مراجع إلهام خارج المحافظة في نفس القطاع حالياً.</div>`}
           </div>
         </div>
         <div>
-          <h4 style="font-size:13px;color:var(--accent-indigo);margin-bottom:8px">📦 حزمة التسليم الكاملة (Lossless 3-Layer JSON)</h4>
+          <h4 style="font-size:13px;color:var(--accent-indigo);margin-bottom:8px">📦 حزمة الأدلة المنظّمة (Agent 2 v2.0.0 Evidence JSON)</h4>
           <pre class="brief-pre">${escapeHtml(lastCopiedPackage)}</pre>
         </div>
       `;
@@ -2815,55 +3125,157 @@
       requestAnimationFrame(step);
     }
 
-    /* MODE 3: Client Show-Off / Pitch Mode */
-    function renderPitchView() {
-      const cats = Array.from(new Set(state.records.map(r => r.category).filter(Boolean))).sort();
-      const sel = document.getElementById("pitch-sector-select");
-      sel.innerHTML = `<option value="all">كل قطاعات السوق (${state.records.length})</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(sectorLabel(c))}</option>`).join("");
-      sel.value = (state.pitchSector === "all" || cats.includes(state.pitchSector)) ? state.pitchSector : "all";
-      state.pitchSector = sel.value;
+    /* MODE 3: Isolated Client Pitch Mode (Single Governorate + Single Sector) */
+    function extractPitchHooks(records) {
+      const hooks = [];
+      records.forEach(r => {
+        const bName = r.brand_name.split("|")[0].trim();
+        if (r.coverHero) hooks.push({ brand: bName, text: r.coverHero.slice(0, 75), organic: false });
+        (r.ads || []).slice(0, 2).forEach(ad => {
+          const intel = extractAdIntelligence(ad, r.brand_name);
+          if (intel.headline) hooks.push({ brand: bName, text: intel.headline.slice(0, 75), organic: false });
+        });
+        if (!r.ads?.length) {
+          const orgHook = (r.me.top_video_hooks || [])[0] || r.socials.flatMap(s => s.hook_patterns || [])[0];
+          if (orgHook) hooks.push({ brand: bName, text: String(orgHook).slice(0, 75), organic: true });
+        }
+      });
+      return hooks;
+    }
 
-      const list = state.pitchSector === "all" ? state.records : state.records.filter(r => r.category === state.pitchSector);
+    function renderPitchView() {
+      const govSel = document.getElementById("pitch-gov-select");
+      const secSel = document.getElementById("pitch-sector-select");
+      const kpisEl = document.getElementById("pitch-kpis");
+      const leadersEl = document.getElementById("pitch-leaders-box");
+      const hooksEl = document.getElementById("pitch-hooks-box");
+      const cairoToggleBtn = document.getElementById("pitch-cairo-toggle-btn");
+      const cairoWrap = document.getElementById("pitch-cairo-hooks-wrap");
+
+      if (!state.records.length) {
+        if (govSel) govSel.innerHTML = "";
+        if (secSel) secSel.innerHTML = "";
+        if (pitchChart) { pitchChart.destroy(); pitchChart = null; }
+        if (kpisEl) kpisEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1">لا توجد علامات تجارية مسجلة لعرضها حالياً.</div>`;
+        if (leadersEl) leadersEl.innerHTML = `<div class="empty-state">بانتظار إضافة بيانات القطاع.</div>`;
+        if (hooksEl) hooksEl.innerHTML = `<div class="empty-state">تُستكمل أمثلة المحتوى بعد إضافة بيانات القطاع.</div>`;
+        if (cairoToggleBtn) cairoToggleBtn.style.display = "none";
+        if (cairoWrap) cairoWrap.style.display = "none";
+        return;
+      }
+
+      const govs = Array.from(new Set(state.records.map(r => r.governorate).filter(Boolean)));
+      govs.sort((a, b) => (a.toLowerCase() === "ismailia" ? -1 : b.toLowerCase() === "ismailia" ? 1 : a.localeCompare(b)));
+      if (!state.pitchGov || !govs.includes(state.pitchGov)) {
+        state.pitchGov = govs.find(g => g.toLowerCase() === "ismailia") || govs[0];
+      }
+      if (govSel) {
+        govSel.innerHTML = govs.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(govLabel(g))}</option>`).join("");
+        govSel.value = state.pitchGov;
+      }
+
+      const govRecords = state.records.filter(r => r.governorate === state.pitchGov);
+      const macros = Array.from(new Set(govRecords.map(r => resolveMacroSector(r.category)).filter(Boolean))).sort();
+      const cats = Array.from(new Set(govRecords.map(r => r.category).filter(Boolean))).sort();
+      const validValues = new Set([...macros.map(m => `macro:${m}`), ...cats.map(c => `cat:${c}`)]);
+
+      if (!state.pitchSector || !validValues.has(state.pitchSector)) {
+        state.pitchSector = macros.length ? `macro:${macros[0]}` : (cats.length ? `cat:${cats[0]}` : null);
+      }
+
+      if (secSel) {
+        const macroOpts = macros.map(m => {
+          const cnt = govRecords.filter(r => resolveMacroSector(r.category) === m).length;
+          return `<option value="macro:${escapeHtml(m)}">${escapeHtml(MACRO_SECTOR_LABELS[m] || m)} (${cnt})</option>`;
+        }).join("");
+        const distinctCats = cats.filter(c => !macros.includes(c));
+        const catOpts = distinctCats.map(c => {
+          const cnt = govRecords.filter(r => r.category === c).length;
+          return `<option value="cat:${escapeHtml(c)}">${escapeHtml(sectorLabel(c))} (${cnt})</option>`;
+        }).join("");
+        secSel.innerHTML = (macroOpts ? `<optgroup label="القطاع العام (Macro Sector)">${macroOpts}</optgroup>` : "") +
+          (catOpts ? `<optgroup label="التصنيف الفرعي (Category)">${catOpts}</optgroup>` : "");
+        if (state.pitchSector) secSel.value = state.pitchSector;
+      }
+
+      let list = govRecords;
+      let activeMacro = macros[0] || "";
+      if (state.pitchSector && state.pitchSector.startsWith("macro:")) {
+        activeMacro = state.pitchSector.slice(6);
+        list = govRecords.filter(r => resolveMacroSector(r.category) === activeMacro);
+      } else if (state.pitchSector && state.pitchSector.startsWith("cat:")) {
+        const targetCat = state.pitchSector.slice(4);
+        activeMacro = resolveMacroSector(targetCat);
+        list = govRecords.filter(r => r.category === targetCat);
+      }
+
       const totalFoll = list.reduce((s, r) => s + r.totalFollowers, 0);
       const adsActiveBrands = list.filter(r => r.activeAdsCount > 0).length;
       const adsPenetration = list.length ? Math.round((adsActiveBrands / list.length) * 100) : 0;
       const topViralViews = list.reduce((mx, r) => Math.max(mx, ...(r.topReels || []).map(x => Number(x.views) || 0), 0), 0);
 
-      document.getElementById("pitch-kpis").innerHTML = `
-        <div class="kpi-card"><span class="kpi-label">العلامات المرصودة في السوق</span><span id="kpi-brands" class="kpi-value teal">0</span></div>
+      kpisEl.innerHTML = `
+        <div class="kpi-card"><span class="kpi-label">العلامات داخل النطاق المختار</span><span id="kpi-brands" class="kpi-value teal">0</span></div>
         <div class="kpi-card"><span class="kpi-label">إجمالي الوصول الجماهيري</span><span id="kpi-reach" class="kpi-value">0</span></div>
         <div class="kpi-card"><span class="kpi-label">نسبة الاعتماد على الإعلانات الممولة</span><span id="kpi-ads-pct" class="kpi-value brass">0%</span></div>
-        <div class="kpi-card"><span class="kpi-label">أعلى Reels مرصود (Viral Benchmark)</span><span id="kpi-viral" class="kpi-value teal">0</span></div>
+        <div class="kpi-card"><span class="kpi-label">أعلى Reels مرصود (Viral Benchmark)</span><span id="kpi-viral" class="kpi-value teal">${topViralViews > 0 ? "0" : "قيد الرصد"}</span></div>
       `;
       animateCountUp(document.getElementById("kpi-brands"), list.length, formatNumber);
       animateCountUp(document.getElementById("kpi-reach"), totalFoll, formatCompact);
       animateCountUp(document.getElementById("kpi-ads-pct"), adsPenetration, v => `${v}%`);
-      animateCountUp(document.getElementById("kpi-viral"), topViralViews, v => v ? `${formatCompact(v)} مشاهدة` : "—");
+      if (topViralViews > 0) {
+        animateCountUp(document.getElementById("kpi-viral"), topViralViews, v => `${formatCompact(v)} مشاهدة`);
+      }
 
       renderBubbleChart("pitch-chart", list, c => { if (pitchChart) pitchChart.destroy(); pitchChart = c; });
 
       const leaders = [...list].sort((a, b) => b.totalFollowers - a.totalFollowers).slice(0, 6);
-      document.getElementById("pitch-leaders-box").innerHTML = leaders.map((r, i) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
-          <div><strong>#${i + 1} ${escapeHtml(r.brand_name.split("|")[0].trim())}</strong> <span class="panel-note">(${escapeHtml(r.governorate || "مصر")})</span></div>
-          <div class="pill-row"><span class="chip teal mono">${formatCompact(r.totalFollowers)}</span><span class="chip brass mono">${r.rating ? r.rating.toFixed(1) + "★" : "—"}</span></div>
+      leadersEl.innerHTML = leaders.map((r, i) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);gap:8px;flex-wrap:wrap">
+          <div><strong>#${i + 1} ${escapeHtml(r.brand_name.split("|")[0].trim())}</strong> <span class="panel-note">(${escapeHtml(sectorLabel(r.category))})</span></div>
+          <div class="pill-row">
+            ${r.totalFollowers > 0 ? `<span class="chip teal mono">${formatCompact(r.totalFollowers)}</span>` : ""}
+            ${r.rating !== null ? `<span class="chip brass mono">${r.rating.toFixed(1)}★</span>` : ""}
+          </div>
         </div>
-      `).join("");
+      `).join("") || `<div class="empty-state">لا توجد بيانات ترتيب داخل هذا النطاق حالياً.</div>`;
 
-      const winningHooks = [];
-      state.records.forEach(r => {
-        const bName = r.brand_name.split("|")[0].trim();
-        if (r.coverHero) winningHooks.push(`${bName}: ${r.coverHero.slice(0, 55)}`);
-        (r.ads || []).slice(0, 2).forEach(ad => {
-          const intel = extractAdIntelligence(ad, r.brand_name);
-          winningHooks.push(`${bName}: ${intel.headline.slice(0, 55)}`);
-        });
-        if (!r.ads?.length) {
-          const orgHook = (r.me.top_video_hooks || [])[0] || r.socials.flatMap(s => s.hook_patterns || [])[0];
-          if (orgHook) winningHooks.push(`${bName} (عضوي): ${String(orgHook).slice(0, 55)}`);
+      const localHooks = extractPitchHooks(list).slice(0, 12);
+      hooksEl.innerHTML = localHooks.map(h => `
+        <span class="chip brass">${escapeHtml(h.brand)}${h.organic ? " (عضوي)" : ""}: ${escapeHtml(h.text)}</span>
+      `).join("") || `<span class="panel-note">تُستكمل أمثلة المحتوى مع التحديث القادم للقطاع.</span>`;
+
+      // Optional separate Cairo reference hooks (strictly same macro sector, clearly badged)
+      const isViewingCairo = String(state.pitchGov || "").toLowerCase() === "cairo";
+      const cairoPeers = isViewingCairo
+        ? []
+        : state.records.filter(r => String(r.governorate || "").toLowerCase() === "cairo" && resolveMacroSector(r.category) === activeMacro);
+      const cairoHooks = extractPitchHooks(cairoPeers).slice(0, 8);
+
+      if (cairoToggleBtn && cairoWrap) {
+        if (!cairoHooks.length) {
+          cairoToggleBtn.style.display = "none";
+          cairoWrap.style.display = "none";
+          cairoWrap.innerHTML = "";
+        } else {
+          cairoToggleBtn.style.display = "inline-flex";
+          cairoToggleBtn.textContent = state.pitchShowCairoHooks
+            ? "إخفاء مراجع القاهرة"
+            : `💡 عرض مراجع القاهرة (${cairoHooks.length})`;
+          if (state.pitchShowCairoHooks) {
+            cairoWrap.style.display = "block";
+            cairoWrap.innerHTML = `
+              <h4 style="font-size:13px;font-weight:800;margin-bottom:8px;color:var(--accent-indigo)">💡 مراجع محتوى من القاهرة — نفس القطاع (إلهام خارجي فقط)</h4>
+              <div class="pill-row">
+                ${cairoHooks.map(h => `<span class="chip indigo">مرجع القاهرة · ${escapeHtml(h.brand)}${h.organic ? " (عضوي)" : ""}: ${escapeHtml(h.text)}</span>`).join("")}
+              </div>
+            `;
+          } else {
+            cairoWrap.style.display = "none";
+            cairoWrap.innerHTML = "";
+          }
         }
-      });
-      document.getElementById("pitch-hooks-box").innerHTML = winningHooks.slice(0, 12).map(h => `<span class="chip brass">${escapeHtml(h)}</span>`).join("") || `<span class="panel-note">لا توجد Hooks مسجلة بعد.</span>`;
+      }
     }
 
     function setDrawerTab(tabName) {
@@ -3081,19 +3493,20 @@
 
     function buildAgent2BriefPayload(r) {
       const brief = collectBriefFormState(r);
-      const peers = state.records
-        .filter(x => x.id !== r.id && x.category === r.category)
-        .sort((a, b) => b.powerScore - a.powerScore)
-        .slice(0, 5)
-        .map(c => ({
-          name: c.brand_name,
-          governorate: c.governorate,
-          market_role: c.market_role,
-          followers: c.totalFollowers,
-          active_ads_count: c.activeAdsCount,
-          rating: c.rating,
-          price_transparency: formatArabicValue(c.priceTransparency, "price_transparency")
-        }));
+      const { macro_sector, local_peers, inspiration_lab_peers } = getBrandPeers(r);
+      const mapPeer = (c, isInternalRef = false) => ({
+        name: c.brand_name,
+        governorate: c.governorate,
+        market_role: c.market_role,
+        category: c.category,
+        macro_sector: c.macro_sector,
+        peer_match_type: c.peer_match_type,
+        followers: c.totalFollowers,
+        active_ads_count: c.activeAdsCount,
+        rating: c.rating,
+        price_transparency: formatArabicValue(c.priceTransparency, "price_transparency"),
+        ...(isInternalRef ? { internal_reference_only: true } : {})
+      });
       return {
         brief_meta: {
           brand_id: r.id,
@@ -3106,6 +3519,7 @@
         },
         agent1_auto_baseline: {
           category: r.category,
+          macro_sector,
           governorate: r.governorate,
           market_role: r.market_role,
           total_followers: r.totalFollowers,
@@ -3123,7 +3537,11 @@
         layer_1_business_profile: r.bp,
         layer_2_marketing_engine: r.me,
         layer_3_audience_proof: r.ap,
-        competitive_environment: peers,
+        competitive_environment: {
+          macro_sector,
+          local_peers: local_peers.map(c => mapPeer(c, false)),
+          inspiration_lab_peers: inspiration_lab_peers.map(c => mapPeer(c, true))
+        },
         client_brief_editable: brief.brief_data,
         field_statuses: brief.field_statuses
       };
@@ -3404,14 +3822,11 @@
           }).join("")}</div>${r.rawComments.length > 5 ? `<button class="expand-toggle" id="toggle-comments-btn" type="button">عرض المزيد (${r.rawComments.length - 5})</button>` : ""}`
         : `<div class="empty-state">لا توجد تعليقات خام مسجلة لهذا البراند.</div>`;
 
-      // Visual Competitive Tiers Cards (same category peers — 100% real metrics)
-      const peers = state.records
-        .filter(x => x.id !== r.id && x.category === r.category)
-        .sort((a, b) => (b.market_role === r.market_role ? 1 : 0) - (a.market_role === r.market_role ? 1 : 0) || b.powerScore - a.powerScore)
-        .slice(0, 5);
-      const compGroup = [r, ...peers];
+      // Visual Competitive Tiers Cards (isolated local peers + separate internal inspiration references)
+      const { macro_sector: peerMacro, local_peers: drawerLocalPeers, inspiration_lab_peers: drawerInspPeers } = getBrandPeers(r);
+      const compGroup = [r, ...drawerLocalPeers.slice(0, 5)];
       const maxPeerPower = Math.max(...compGroup.map(x => Number(x.powerScore || 0)), 1);
-      const compTierCardsHtml = compGroup.map((p, idx) => {
+      const renderTierCard = (p, isSelf = false, isInsp = false) => {
         const pScore = Number(p.powerScore || 0);
         const demandTier = (pScore >= 70 || (pScore === maxPeerPower && pScore >= 50))
           ? { label: "👑 قائد السوق", cls: "teal" }
@@ -3421,14 +3836,15 @@
         const pPrices = pOffers.map(o => Number(o.price_egp)).filter(n => Number.isFinite(n) && n >= 10 && n <= 2000);
         const priceRangeLabel = pPrices.length ? `${Math.min(...pPrices)}–${Math.max(...pPrices)} ج` : (p.price_tier || "");
         const barW = Math.max(8, Math.min(100, pScore));
-        return `<div class="comp-tier-card ${idx === 0 ? "is-self" : ""}">
+        const matchLabel = p.peer_match_type === "exact_category" ? "نفس التصنيف" : "نفس القطاع العام";
+        return `<div class="comp-tier-card ${isSelf ? "is-self" : ""}" style="${isInsp ? "background:#FFFBEB" : ""}">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
-            <strong style="font-size:12.5px;line-height:1.3">${escapeHtml(p.brand_name.split("|")[0].trim())}${idx === 0 ? ` <span class="chip brass" style="font-size:9.5px;padding:1px 5px">البراند</span>` : ""}</strong>
+            <strong style="font-size:12.5px;line-height:1.3">${escapeHtml(p.brand_name.split("|")[0].trim())}${isSelf ? ` <span class="chip brass" style="font-size:9.5px;padding:1px 5px">البراند</span>` : ""}</strong>
             <span class="chip mono" style="font-size:10.5px;padding:1px 6px">Power ${pScore}</span>
           </div>
           <div class="pill-row">
-            <span class="chip ${demandTier.cls}" style="font-size:10px;padding:1px 6px">${demandTier.label}</span>
-            <span class="chip ${p.market_role === "local_battlefield" ? "brass" : "indigo"}" style="font-size:10px;padding:1px 6px">${p.market_role === "local_battlefield" ? "⚔️ الإسماعيلية" : "💡 إلهام"}</span>
+            ${isInsp ? `<span class="chip indigo" style="font-size:10px;padding:1px 6px">💡 مرجع إلهام (${escapeHtml(govLabel(p.governorate))})</span>` : `<span class="chip ${demandTier.cls}" style="font-size:10px;padding:1px 6px">${demandTier.label}</span>`}
+            ${!isSelf ? `<span class="chip ${p.peer_match_type === "exact_category" ? "teal" : "brass"}" style="font-size:10px;padding:1px 6px">${matchLabel}</span>` : `<span class="chip" style="font-size:10px;padding:1px 6px">${escapeHtml(govLabel(p.governorate))}</span>`}
           </div>
           <div class="power-bar-track"><div class="power-bar-fill" style="width:${barW}%"></div></div>
           <div class="pill-row" style="font-size:10.5px">
@@ -3441,7 +3857,13 @@
             <span>· 🎁 ${pOffers.length}</span>
           </div>
         </div>`;
-      }).join("");
+      };
+      const compTierCardsHtml = compGroup.map((p, idx) => renderTierCard(p, idx === 0, false)).join("");
+      const inspTierSectionHtml = drawerInspPeers.length ? `
+        <div style="margin-top:12px;padding-top:10px;border-top:2px dashed var(--border-subtle)">
+          <div class="panel-note" style="font-weight:700;margin-bottom:8px;color:var(--accent-indigo)">💡 مراجع إلهام خارج المحافظة (داخلية فقط — لا تُعرض كمنافس محلي للعميل) · ${escapeHtml(MACRO_SECTOR_LABELS[peerMacro] || peerMacro)}</div>
+          <div class="comp-tiers-grid">${drawerInspPeers.slice(0, 4).map(p => renderTierCard(p, false, true)).join("")}</div>
+        </div>` : "";
 
       // Marketing Synthesizer Citation Contract helpers (Wing 3)
       const syn = (r.ap.marketing_synthesis && typeof r.ap.marketing_synthesis === "object") ? r.ap.marketing_synthesis : null;
@@ -3587,8 +4009,9 @@
           </div>
 
           <div class="dna-section">
-            <div class="brief-section-head"><h4>⚔️ المستويات التنافسية (Competitive Tiers)</h4>${renderSourceBadge("auto")}</div>
+            <div class="brief-section-head"><h4>⚔️ المستويات التنافسية المحلية (Local Competitive Tiers)</h4>${renderSourceBadge("auto")}</div>
             <div class="comp-tiers-grid">${compTierCardsHtml}</div>
+            ${inspTierSectionHtml}
           </div>
 
           <div class="brief-grid-2">
@@ -4015,13 +4438,16 @@
     function renderAll() {
       renderHunterTopBlocks();
       renderFiltersAndTable();
-      renderWatchlist();
       if (state.view === "bridge") renderBridgeView();
       if (state.view === "pitch") renderPitchView();
     }
 
     // Event Bindings
     document.querySelectorAll(".mode-nav-btn").forEach(btn => btn.addEventListener("click", () => switchView(btn.dataset.view)));
+    document.querySelectorAll("#signal-filter-pills .angle-pill").forEach(btn => btn.addEventListener("click", () => {
+      state.signalFilter = btn.dataset.sigFilter;
+      renderSignalFeed();
+    }));
     document.querySelectorAll("#angle-pills .angle-pill").forEach(btn => btn.addEventListener("click", () => {
       state.activeAngle = btn.dataset.angle;
       renderAngleSorter();
@@ -4056,7 +4482,11 @@
     document.getElementById("export-md-btn").addEventListener("click", exportMarkdown);
     document.getElementById("export-csv-btn").addEventListener("click", exportCsv);
 
+    document.getElementById("a2-overview-refresh-btn")?.addEventListener("click", () => loadAndRenderAgent2Overview(true));
     document.getElementById("bridge-brand-select").addEventListener("change", e => { state.bridgeBrandId = e.target.value; renderBridgeView(); });
+    document.getElementById("bridge-open-drawer-btn")?.addEventListener("click", () => {
+      if (state.bridgeBrandId) openDrawer(state.bridgeBrandId, "business");
+    });
     document.getElementById("copy-agent2-btn").addEventListener("click", async e => {
       if (!lastCopiedPackage) {
         showToast("لا توجد حزمة بيانات لنسخها حالياً", "info");
@@ -4072,7 +4502,21 @@
         showToast("تعذر النسخ التلقائي — تأكد من صلاحية الحافظة", "error");
       }
     });
-    document.getElementById("pitch-sector-select").addEventListener("change", e => { state.pitchSector = e.target.value; renderPitchView(); });
+    document.getElementById("pitch-gov-select")?.addEventListener("change", e => {
+      state.pitchGov = e.target.value;
+      state.pitchSector = null;
+      state.pitchShowCairoHooks = false;
+      renderPitchView();
+    });
+    document.getElementById("pitch-sector-select").addEventListener("change", e => {
+      state.pitchSector = e.target.value;
+      state.pitchShowCairoHooks = false;
+      renderPitchView();
+    });
+    document.getElementById("pitch-cairo-toggle-btn")?.addEventListener("click", () => {
+      state.pitchShowCairoHooks = !state.pitchShowCairoHooks;
+      renderPitchView();
+    });
 
     document.getElementById("search-input").addEventListener("input", e => { state.search = e.target.value; renderFiltersAndTable(); });
     document.getElementById("role-select").addEventListener("change", e => { state.marketRole = e.target.value; renderFiltersAndTable(); });
@@ -4272,8 +4716,11 @@
         state.authSession = null;
         state.authUser = null;
         state.agent2Cache.clear();
+        state.agent2OverviewCache = null;
         updateAuthUI();
+        renderFiltersAndTable();
         showToast("تم تسجيل الخروج بأمان", "info");
+        if (state.view === "bridge") loadAndRenderAgent2Overview(true);
         if (state.drawerTab === "agent2" && state.activeBriefBrandId) {
           const r = state.records.find(x => x.id === state.activeBriefBrandId);
           if (r) loadAndRenderAgent2Tab(r);
@@ -4303,10 +4750,12 @@
         state.authSession = data.session;
         state.authUser = data.user;
         state.agent2Cache.clear();
+        state.agent2OverviewCache = null;
         document.getElementById("auth-password").value = "";
         updateAuthUI();
         closeAuthModal();
         showToast("تم تسجيل دخول المؤسس بنجاح", "success");
+        if (state.view === "bridge") loadAndRenderAgent2Overview(true);
         if (state.drawerTab === "agent2" && state.activeBriefBrandId) {
           const r = state.records.find(x => x.id === state.activeBriefBrandId);
           if (r) loadAndRenderAgent2Tab(r);
@@ -4503,8 +4952,10 @@
               body: JSON.stringify({ approval_status: nextStatus })
             });
             d.approval_status = nextStatus;
+            state.agent2OverviewCache = null;
             showToast(nextStatus === "approved" ? "تم اعتماد المخرج بنجاح" : "تم إرجاع المخرج لمسودة", "success");
             renderAgent2Content(brandRow, entry);
+            if (state.view === "bridge") loadAndRenderAgent2Overview(true);
           } catch (err) {
             btn.disabled = false;
             if (err?.message !== "AUTH_REQUIRED") showToast(`فشل تحديث الحالة: ${err.message}`, "error");
@@ -4543,7 +4994,9 @@
         state.authSession = session || null;
         state.authUser = session?.user || null;
         state.agent2Cache.clear();
+        state.agent2OverviewCache = null;
         updateAuthUI();
+        if (state.view === "bridge") loadAndRenderAgent2Overview(true);
         if (state.drawerTab === "agent2" && state.activeBriefBrandId) {
           const r = state.records.find(x => x.id === state.activeBriefBrandId);
           if (r) loadAndRenderAgent2Tab(r);

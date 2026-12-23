@@ -647,7 +647,7 @@ def build_evidence_package(
     syn_other = 0
 
     _audience_markers = ("تعليقات", "مراجعات", "خرائط", "comment", "review")
-    _brand_content_markers = ("إعلان", "عروض", "ريلز", "بوست", "meta", "tiktok", "reel")
+    _brand_content_markers = ("إعلان", "عروض", "ريلز", "بوست", "منشورات", "منشور", "meta", "tiktok", "reel")
 
     for it in items:
         if it["evidence_type"] != "Customer Signal":

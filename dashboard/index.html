@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <style>
     :root {
       --bg-canvas: #FAF7F2;
@@ -1034,6 +1035,200 @@
     }
 
     #print-report-area { display: none; }
+
+    /* Founder Auth & Agent 2 Deliverables Tab (Phase 2) */
+    .auth-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      background: var(--accent-teal-dim);
+      color: var(--accent-teal);
+      font-size: 12px;
+      font-weight: 700;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .auth-modal-card {
+      max-width: 420px;
+      width: 100%;
+    }
+    .auth-error {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 12px;
+      border: 2px solid #991B1B;
+      border-radius: var(--radius-sm);
+      background: var(--accent-rose-dim);
+      color: #7F1D1D;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .auth-error.visible { display: block; }
+    .a2-lock-card {
+      background: var(--bg-surface);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-lg);
+      padding: 36px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .a2-lock-icon { font-size: 36px; line-height: 1; }
+    .a2-summary-bar {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: 3px 3px 0 #111111;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .a2-summary-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .a2-counters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+    }
+    .a2-counter {
+      background: var(--bg-surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .a2-counter .a2-c-val { font-size: 18px; font-weight: 800; line-height: 1.2; }
+    .a2-counter .a2-c-lbl { font-size: 11px; color: var(--text-secondary); font-weight: 600; }
+    .a2-filter-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .a2-filter-btn {
+      padding: 6px 12px;
+      border: 2px solid var(--border);
+      border-radius: 999px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .a2-filter-btn.active {
+      background: #111111;
+      color: #FFFFFF;
+    }
+    .a2-list { display: flex; flex-direction: column; gap: 14px; }
+    .a2-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: 3px 3px 0 #111111;
+      overflow: hidden;
+    }
+    .a2-card-head {
+      padding: 12px 16px;
+      background: var(--bg-surface-2);
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .a2-card-title { font-size: 15px; font-weight: 800; margin: 0 0 6px; color: var(--text-primary); }
+    .a2-card-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .a2-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .a2-badge.shareable { background: var(--accent-teal-dim); color: #065F46; }
+    .a2-badge.internal { background: var(--accent-rose-dim); color: #7F1D1D; }
+    .a2-badge.draft { background: #FEF3C7; color: #78350F; }
+    .a2-badge.approved { background: #D1FAE5; color: #065F46; }
+    .a2-badge.sent { background: #E0E7FF; color: #3730A3; }
+    .a2-badge.archived { background: #E7E5E4; color: #44403C; }
+    .a2-badge.warn { background: #FDE68A; color: #78350F; }
+    .a2-card-body {
+      padding: 14px 16px;
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: var(--text-primary);
+      overflow-wrap: anywhere;
+    }
+    .a2-md h2, .a2-md h3, .a2-md h4 { margin: 12px 0 6px; font-weight: 800; line-height: 1.4; }
+    .a2-md h2 { font-size: 15.5px; border-bottom: 1.5px solid var(--border-subtle); padding-bottom: 4px; }
+    .a2-md h3 { font-size: 14.5px; }
+    .a2-md h4 { font-size: 13.5px; }
+    .a2-md p { margin: 6px 0; }
+    .a2-md ul, .a2-md ol { margin: 6px 0; padding-inline-start: 22px; }
+    .a2-md li { margin: 3px 0; }
+    .a2-md blockquote {
+      margin: 8px 0;
+      padding: 8px 12px;
+      border-inline-start: 4px solid var(--border);
+      background: var(--bg-surface-2);
+      border-radius: 6px;
+      color: var(--text-secondary);
+    }
+    .a2-md pre {
+      margin: 8px 0;
+      padding: 10px 12px;
+      background: #1C1917;
+      color: #F5F5F4;
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      direction: ltr;
+      text-align: left;
+    }
+    .a2-md code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--bg-surface-2);
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border-subtle);
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    .a2-md pre code { background: transparent; border: 0; padding: 0; color: inherit; }
+    .a2-md .a2-table-wrap { overflow-x: auto; margin: 10px 0; }
+    .a2-md table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .a2-md th, .a2-md td { border: 1.5px solid var(--border); padding: 6px 8px; text-align: start; vertical-align: top; }
+    .a2-md th { background: var(--bg-surface-2); font-weight: 800; }
+    .a2-md hr { border: 0; border-top: 1.5px dashed var(--border-subtle); margin: 12px 0; }
+    @media (max-width: 767px) {
+      .a2-card-head { flex-direction: column; align-items: stretch; }
+      .a2-card-actions { justify-content: flex-start; }
+      .auth-chip { max-width: 170px; }
+    }
     @media print {
       body { background: #ffffff !important; color: #0f172a !important; }
       .app-shell, .backdrop, .drawer-backdrop { display: none !important; }
@@ -1066,6 +1261,8 @@
           <span class="status-dot"></span>
           <span id="connection-text">جارٍ الاتصال...</span>
         </span>
+        <span id="founder-user-chip" class="auth-chip" style="display:none" title="حساب المؤسس المسجّل"></span>
+        <button id="founder-auth-btn" class="btn indigo" type="button">🔐 دخول المؤسس</button>
         <button id="admin-toggle-btn" class="btn" type="button">⚙️ وضع التحكم</button>
         <button id="add-brand-btn" class="btn primary admin-only" type="button">+ إضافة براند</button>
         <button id="reset-db-btn" class="btn danger admin-only" type="button">🧹 تصفير قاعدة البيانات (Reset DB)</button>
@@ -1307,6 +1504,7 @@
         <button class="drawer-tab" data-dtab="audience" type="button">🗣️ الجمهور، المنافسة والفرص</button>
         <button class="drawer-tab" data-dtab="campaign" type="button">🎯 خطة الحملة و Agent 2</button>
         <button class="drawer-tab" data-dtab="runs" type="button">🕒 سجل التشغيلات</button>
+        <button class="drawer-tab" data-dtab="agent2" type="button">🧠 مخرجات Agent 2</button>
       </div>
       <div id="drawer-body"></div>
     </div>
@@ -1487,6 +1685,33 @@
     </div>
   </div>
 
+  <div id="auth-modal-backdrop" class="backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card auth-modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="auth-modal-title" class="panel-title" style="font-size:18px">🔐 دخول المؤسس</h2>
+          <p class="panel-note">مطلوب لعرض واعتماد مخرجات Agent 2 المحمية بـ RLS</p>
+        </div>
+        <button id="auth-close-btn" class="btn" type="button">إغلاق</button>
+      </div>
+      <form id="auth-login-form" style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+        <div class="brief-field">
+          <label for="auth-email">البريد الإلكتروني</label>
+          <input id="auth-email" class="brief-input" type="email" required autocomplete="username" placeholder="founder@example.com" dir="ltr" />
+        </div>
+        <div class="brief-field">
+          <label for="auth-password">كلمة المرور</label>
+          <input id="auth-password" class="brief-input" type="password" required autocomplete="current-password" placeholder="••••••••" dir="ltr" />
+        </div>
+        <div id="auth-error" class="auth-error" role="alert"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+          <button id="auth-cancel-btn" class="btn" type="button">إلغاء</button>
+          <button id="auth-submit-btn" class="btn primary" type="submit">دخول</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="print-report-area"></div>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
@@ -1524,7 +1749,11 @@
       sort: "power_desc",
       adminMode: false,
       bridgeBrandId: null,
-      pitchSector: "all"
+      pitchSector: "all",
+      authSession: null,
+      authUser: null,
+      agent2Cache: new Map(),
+      agent2Filter: "all"
     };
 
     let posChart = null;
@@ -1644,9 +1873,16 @@
     }
 
     async function supaFetch(path, options = {}) {
+      const method = String(options.method || "GET").toUpperCase();
+      if (method !== "GET" && method !== "HEAD" && !state.authSession?.access_token) {
+        showToast("سجّل دخول المؤسس أولاً لحفظ التعديلات", "info", 4000);
+        if (typeof openAuthModal === "function") openAuthModal();
+        throw new Error("AUTH_REQUIRED");
+      }
+      const bearer = state.authSession?.access_token || SUPABASE_ANON_KEY;
       const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
         ...options,
-        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, "Content-Type": "application/json", ...(options.headers || {}) }
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${bearer}`, "Content-Type": "application/json", ...(options.headers || {}) }
       });
       if (!res.ok) throw new Error(`Supabase (${res.status}): ${await res.text()}`);
       if (res.status === 204) return null;
@@ -2446,13 +2682,18 @@
       document.querySelectorAll("#watchlist-grid [data-done-id]").forEach(btn => btn.addEventListener("click", async () => {
         const id = btn.dataset.doneId;
         btn.disabled = true;
-        await supaFetch(`brands?id=eq.${encodeURIComponent(id)}`, {
-          method: "PATCH",
-          body: JSON.stringify({ last_completed_at: new Date().toISOString(), next_review_at: new Date(Date.now() + 14 * 86400000).toISOString() })
-        });
-        const rec = state.records.find(x => x.id === id);
-        if (rec) rec._justDone = true;
-        renderWatchlist();
+        try {
+          await supaFetch(`brands?id=eq.${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ last_completed_at: new Date().toISOString(), next_review_at: new Date(Date.now() + 14 * 86400000).toISOString() })
+          });
+          const rec = state.records.find(x => x.id === id);
+          if (rec) rec._justDone = true;
+          renderWatchlist();
+        } catch (err) {
+          btn.disabled = false;
+          if (err?.message !== "AUTH_REQUIRED") showToast("تعذّر تحديث حالة البراند: " + (err.message || err), "error", 4000);
+        }
       }));
     }
 
@@ -2629,6 +2870,10 @@
       state.drawerTab = tabName;
       document.querySelectorAll("#drawer-tabs .drawer-tab").forEach(b => b.classList.toggle("active", b.dataset.dtab === tabName));
       document.querySelectorAll("#drawer-body .drawer-pane").forEach(p => p.classList.toggle("active", p.dataset.dpane === tabName));
+      if (tabName === "agent2" && state.activeBriefBrandId) {
+        const brandRec = state.records.find(x => x.id === state.activeBriefBrandId);
+        if (brandRec) loadAndRenderAgent2Tab(brandRec);
+      }
     }
 
     /* Centered Full Client Brief Helpers (T24) */
@@ -2800,6 +3045,11 @@
     }
 
     async function saveClientBrief(r, overrides = null) {
+      if (!state.authSession?.access_token) {
+        showToast("سجّل دخول المؤسس أولاً لحفظ التعديلات", "info", 4000);
+        if (typeof openAuthModal === "function") openAuthModal();
+        return getBrandBriefRecord(r);
+      }
       const payload = overrides || collectBriefFormState(r);
       const localRecord = { ...payload, _storage: "localStorage" };
       writeLocalBrief(r.id, localRecord);
@@ -2823,6 +3073,7 @@
         showToast("تم حفظ الـ Brief في Supabase بنجاح", "success");
         return savedRow;
       } catch (err) {
+        if (err?.message === "AUTH_REQUIRED") return getBrandBriefRecord(r);
         showToast("تم الحفظ محلياً (localStorage fallback) — تحقق من اتصال Supabase", "info", 4000);
         return localRecord;
       }
@@ -3450,6 +3701,11 @@
             ${eventsHtml}
           </div>
         </div>
+
+        <!-- TAB 6: مخرجات Agent 2 (Founder Auth Only) -->
+        <div class="drawer-pane" data-dpane="agent2">
+          <div id="agent2-tab-root"></div>
+        </div>
       `;
 
       // Bind confirm/draft toggle buttons
@@ -3634,7 +3890,7 @@
         await loadDashboardData();
         showToast(existingId ? `تم تحديث "${brandPayload.brand_name}" بنجاح` : `تمت إضافة "${brandPayload.brand_name}" بنجاح`, "success");
       } catch (err) {
-        showToast("خطأ أثناء الحفظ: " + (err.message || err), "error", 5000);
+        if (err?.message !== "AUTH_REQUIRED") showToast("خطأ أثناء الحفظ: " + (err.message || err), "error", 5000);
       } finally {
         saveBtn.disabled = false;
       }
@@ -3656,6 +3912,7 @@
         await loadDashboardData();
         showToast(`تم حذف "${r.brand_name}" نهائياً بنجاح`, "success");
       } catch (err) {
+        if (err?.message === "AUTH_REQUIRED") return;
         console.error("Delete brand error:", err);
         showToast(`فشل حذف "${r.brand_name}": ${err.message || err}`, "error", 5000);
       }
@@ -3712,8 +3969,10 @@
         await loadDashboardData();
         showToast("تم تصفير قاعدة البيانات بالكامل بنجاح", "success", 4500);
       } catch (err) {
-        console.error("Reset DB error:", err);
-        showToast(`فشل تصفير قاعدة البيانات: ${err.message || err}`, "error", 5000);
+        if (err?.message !== "AUTH_REQUIRED") {
+          console.error("Reset DB error:", err);
+          showToast(`فشل تصفير قاعدة البيانات: ${err.message || err}`, "error", 5000);
+        }
       } finally {
         btn.disabled = false;
       }
@@ -3839,6 +4098,460 @@
       }
     });
 
+    /* Founder Supabase Auth & Agent 2 Deliverables Tab (Phase 2) */
+    const supaAuthClient = (window.supabase && typeof window.supabase.createClient === "function")
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+        })
+      : null;
+
+    const A2_STATUS_LABELS = {
+      draft_for_human_approval: { ar: "مسودة بانتظار الاعتماد", en: "draft", cls: "draft" },
+      approved: { ar: "معتمد", en: "approved", cls: "approved" },
+      sent: { ar: "مُرسل", en: "sent", cls: "sent" },
+      archived: { ar: "مؤرشف", en: "archived", cls: "archived" }
+    };
+
+    const A2_TYPE_LABELS = {
+      demo_asset: "نموذج عملي (Demo)",
+      outreach_message: "رسالة تواصل أولى",
+      technical_proposal: "مقترح فني",
+      sales_deck_outline: "هيكل عرض تقديمي",
+      pre_meeting_brief: "ملف تحضير داخلي",
+      human_approval_checklist: "قائمة اعتماد بشري"
+    };
+
+    function formatInlineMdEscaped(escapedLine) {
+      let s = escapedLine;
+      const codeSpans = [];
+      s = s.replace(/`([^`]+)`/g, (_, inner) => {
+        const idx = codeSpans.push(`<code>${inner}</code>`) - 1;
+        return `\u0000IC${idx}\u0000`;
+      });
+      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+      s = s.replace(/\u0000IC(\d+)\u0000/g, (_, i) => codeSpans[Number(i)] || "");
+      return s;
+    }
+
+    function renderSafeMarkdown(rawMd) {
+      // Strictly escape ALL raw HTML BEFORE applying Markdown formatting (XSS-safe)
+      let escaped = escapeHtml(String(rawMd ?? "")).replace(/\r\n/g, "\n");
+      const codeBlocks = [];
+      escaped = escaped.replace(/```[^\n]*\n([\s\S]*?)```/g, (_, body) => {
+        const idx = codeBlocks.push(`<pre><code>${body.replace(/\n$/, "")}</code></pre>`) - 1;
+        return `\n\u0000CB${idx}\u0000\n`;
+      });
+
+      const lines = escaped.split("\n");
+      const out = [];
+      let i = 0;
+      const isTableRow = (ln) => /^\s*\|.+\|\s*$/.test(ln);
+      const isTableSep = (ln) => /^\s*\|[\s:\-|]+\|\s*$/.test(ln);
+
+      while (i < lines.length) {
+        const line = lines[i];
+        const trimmed = line.trim();
+        if (!trimmed) { i++; continue; }
+
+        const cbMatch = trimmed.match(/^\u0000CB(\d+)\u0000$/);
+        if (cbMatch) {
+          out.push(codeBlocks[Number(cbMatch[1])] || "");
+          i++;
+          continue;
+        }
+        if (/^---+$/.test(trimmed)) { out.push("<hr />"); i++; continue; }
+
+        const hMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+        if (hMatch) {
+          const lvl = Math.min(4, Math.max(2, hMatch[1].length));
+          out.push(`<h${lvl}>${formatInlineMdEscaped(hMatch[2])}</h${lvl}>`);
+          i++;
+          continue;
+        }
+
+        if (trimmed.startsWith("&gt; ")) {
+          const qLines = [];
+          while (i < lines.length && lines[i].trim().startsWith("&gt; ")) {
+            qLines.push(formatInlineMdEscaped(lines[i].trim().slice(5)));
+            i++;
+          }
+          out.push(`<blockquote>${qLines.join("<br />")}</blockquote>`);
+          continue;
+        }
+
+        if (isTableRow(trimmed) && i + 1 < lines.length && isTableSep(lines[i + 1].trim())) {
+          const parseCells = (rowStr) => rowStr.replace(/^\||\|$/g, "").split("|").map(c => formatInlineMdEscaped(c.trim()));
+          const headCells = parseCells(trimmed);
+          i += 2;
+          const bodyRows = [];
+          while (i < lines.length && isTableRow(lines[i].trim())) {
+            bodyRows.push(parseCells(lines[i].trim()));
+            i++;
+          }
+          const thHtml = headCells.map(c => `<th>${c}</th>`).join("");
+          const trHtml = bodyRows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
+          out.push(`<div class="a2-table-wrap"><table><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table></div>`);
+          continue;
+        }
+
+        if (/^[-*]\s+/.test(trimmed)) {
+          const items = [];
+          while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+            const itemTxt = lines[i].replace(/^\s*[-*]\s+/, "");
+            items.push(`<li>${formatInlineMdEscaped(itemTxt)}</li>`);
+            i++;
+          }
+          out.push(`<ul>${items.join("")}</ul>`);
+          continue;
+        }
+
+        if (/^\d+\.\s+/.test(trimmed)) {
+          const items = [];
+          while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+            const itemTxt = lines[i].replace(/^\s*\d+\.\s+/, "");
+            items.push(`<li>${formatInlineMdEscaped(itemTxt)}</li>`);
+            i++;
+          }
+          out.push(`<ol>${items.join("")}</ol>`);
+          continue;
+        }
+
+        const pLines = [];
+        while (
+          i < lines.length &&
+          lines[i].trim() &&
+          !/^\u0000CB\d+\u0000$/.test(lines[i].trim()) &&
+          !/^#{1,4}\s+/.test(lines[i].trim()) &&
+          !/^---+$/.test(lines[i].trim()) &&
+          !lines[i].trim().startsWith("&gt; ") &&
+          !/^\s*[-*]\s+/.test(lines[i]) &&
+          !/^\s*\d+\.\s+/.test(lines[i]) &&
+          !(isTableRow(lines[i].trim()) && i + 1 < lines.length && isTableSep(lines[i + 1].trim()))
+        ) {
+          pLines.push(formatInlineMdEscaped(lines[i].trim()));
+          i++;
+        }
+        if (pLines.length) out.push(`<p>${pLines.join("<br />")}</p>`);
+      }
+      return out.join("\n");
+    }
+
+    function updateAuthUI() {
+      const btn = document.getElementById("founder-auth-btn");
+      const chip = document.getElementById("founder-user-chip");
+      if (!btn || !chip) return;
+      if (state.authUser) {
+        chip.style.display = "inline-flex";
+        chip.textContent = `👤 ${state.authUser.email || "المؤسس"}`;
+        btn.textContent = "تسجيل الخروج";
+        btn.className = "btn danger";
+      } else {
+        chip.style.display = "none";
+        chip.textContent = "";
+        btn.textContent = "🔐 دخول المؤسس";
+        btn.className = "btn indigo";
+      }
+    }
+
+    function openAuthModal() {
+      const err = document.getElementById("auth-error");
+      if (err) { err.textContent = ""; err.classList.remove("visible"); }
+      const modal = document.getElementById("auth-modal-backdrop");
+      if (modal) modal.classList.add("open");
+      setTimeout(() => document.getElementById("auth-email")?.focus(), 40);
+    }
+
+    function closeAuthModal() {
+      document.getElementById("auth-modal-backdrop")?.classList.remove("open");
+    }
+
+    async function handleAuthButtonClick() {
+      if (state.authUser && supaAuthClient) {
+        await supaAuthClient.auth.signOut();
+        state.authSession = null;
+        state.authUser = null;
+        state.agent2Cache.clear();
+        updateAuthUI();
+        showToast("تم تسجيل الخروج بأمان", "info");
+        if (state.drawerTab === "agent2" && state.activeBriefBrandId) {
+          const r = state.records.find(x => x.id === state.activeBriefBrandId);
+          if (r) loadAndRenderAgent2Tab(r);
+        }
+        return;
+      }
+      if (!supaAuthClient) {
+        showToast("تعذّر تحميل عميل تسجيل الدخول — تحقق من الاتصال بالإنترنت", "error");
+        return;
+      }
+      openAuthModal();
+    }
+
+    async function handleAuthLoginSubmit(e) {
+      e.preventDefault();
+      if (!supaAuthClient) return;
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      const errEl = document.getElementById("auth-error");
+      const submitBtn = document.getElementById("auth-submit-btn");
+      errEl.classList.remove("visible");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "جارٍ التحقق...";
+      try {
+        const { data, error } = await supaAuthClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        state.authSession = data.session;
+        state.authUser = data.user;
+        state.agent2Cache.clear();
+        document.getElementById("auth-password").value = "";
+        updateAuthUI();
+        closeAuthModal();
+        showToast("تم تسجيل دخول المؤسس بنجاح", "success");
+        if (state.drawerTab === "agent2" && state.activeBriefBrandId) {
+          const r = state.records.find(x => x.id === state.activeBriefBrandId);
+          if (r) loadAndRenderAgent2Tab(r);
+        }
+      } catch (err) {
+        errEl.textContent = `تعذّر تسجيل الدخول: ${err.message || "تحقق من الإيميل وكلمة المرور"}`;
+        errEl.classList.add("visible");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "دخول";
+      }
+    }
+
+    async function loadAndRenderAgent2Tab(brandRow, forceReload = false) {
+      const root = document.getElementById("agent2-tab-root");
+      if (!root) return;
+
+      // Logged Out: render calm lock card with ZERO calls to agent2_* tables
+      if (!state.authSession?.access_token) {
+        root.innerHTML = `
+          <div class="a2-lock-card">
+            <div class="a2-lock-icon">🔒</div>
+            <h3 style="margin:0;font-size:17px;font-weight:800">مخرجات Agent 2 محمية</h3>
+            <p class="panel-note" style="max-width:440px;margin:0">المخرجات الداخلية (ملفات التحضير، المقترحات، قوائم الاعتماد، والـ Demos) مقفولة بـ Supabase RLS لحساب المؤسس فقط. تبويبات Agent 1 متاحة بشكل طبيعي.</p>
+            <button id="a2-lock-login-btn" class="btn primary" type="button">🔐 دخول المؤسس</button>
+          </div>
+        `;
+        document.getElementById("a2-lock-login-btn")?.addEventListener("click", openAuthModal);
+        return;
+      }
+
+      if (!forceReload && state.agent2Cache.has(brandRow.id)) {
+        renderAgent2Content(brandRow, state.agent2Cache.get(brandRow.id));
+        return;
+      }
+
+      root.innerHTML = `<div class="dna-section" style="text-align:center;padding:28px"><p class="panel-note">جارٍ تحميل مخرجات Agent 2 لـ ${escapeHtml(brandRow.brand_name)}...</p></div>`;
+      try {
+        const runs = await supaFetch(`agent2_runs?brand_id=eq.${encodeURIComponent(brandRow.id)}&order=created_at.desc`);
+        const runList = Array.isArray(runs) ? runs : [];
+        let deliverables = [];
+        const activeRun = runList[0] || null;
+        if (activeRun) {
+          const rows = await supaFetch(`agent2_deliverables?run_id=eq.${encodeURIComponent(activeRun.id)}&order=section_order.asc`);
+          deliverables = Array.isArray(rows) ? rows : [];
+        }
+        const entry = { runs: runList, activeRun, deliverables };
+        state.agent2Cache.set(brandRow.id, entry);
+        renderAgent2Content(brandRow, entry);
+      } catch (err) {
+        root.innerHTML = `
+          <div class="dna-section">
+            <h4 style="color:#7F1D1D">تعذّر قراءة مخرجات Agent 2</h4>
+            <p class="panel-note">${escapeHtml(err.message || "تحقق من صلاحيات الحساب المسجّل")}</p>
+            <button id="a2-retry-btn" class="btn" type="button" style="margin-top:8px">إعادة المحاولة</button>
+          </div>
+        `;
+        document.getElementById("a2-retry-btn")?.addEventListener("click", () => loadAndRenderAgent2Tab(brandRow, true));
+      }
+    }
+
+    function renderAgent2Content(brandRow, entry) {
+      const root = document.getElementById("agent2-tab-root");
+      if (!root) return;
+      const { activeRun, deliverables } = entry;
+
+      if (!activeRun) {
+        root.innerHTML = `
+          <div class="a2-lock-card" style="border-style:solid">
+            <div class="a2-lock-icon">📭</div>
+            <h3 style="margin:0;font-size:16px;font-weight:800">لا توجد تشغيلات Agent 2 لهذا البراند بعد</h3>
+            <p class="panel-note" style="max-width:440px;margin:0">عند تشغيل حزمة لـ <strong>${escapeHtml(brandRow.brand_name)}</strong> ورفعها عبر <code>sync_agent2_to_supabase.py</code> ستظهر هنا تلقائياً.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const shareableCount = deliverables.filter(d => d.visibility === "client_shareable").length;
+      const internalCount = deliverables.filter(d => d.visibility === "internal_only").length;
+      const pricingFlagCount = deliverables.filter(d => d.metadata?.needs_human_pricing).length;
+      const verifyFlagCount = deliverables.filter(d => d.metadata?.has_verification_items).length;
+      const skillsCount = Array.isArray(activeRun.skills_invoked) ? activeRun.skills_invoked.length : 0;
+      const runSt = A2_STATUS_LABELS[activeRun.status] || { ar: activeRun.status, en: activeRun.status, cls: "draft" };
+
+      const filter = state.agent2Filter || "all";
+      const filtered = deliverables.filter(d => filter === "all" ? true : d.visibility === filter);
+
+      const cardsHtml = filtered.length ? filtered.map(d => {
+        const isShare = d.visibility === "client_shareable";
+        const visBadge = isShare
+          ? `<span class="a2-badge shareable">📤 قابل للمشاركة (client_shareable)</span>`
+          : `<span class="a2-badge internal">🔒 داخلي فقط (internal_only)</span>`;
+        const st = A2_STATUS_LABELS[d.approval_status] || { ar: d.approval_status, en: d.approval_status, cls: "draft" };
+        const stBadge = `<span class="a2-badge ${st.cls}">${escapeHtml(st.ar)} (${escapeHtml(st.en)})</span>`;
+        const priceBadge = d.metadata?.needs_human_pricing
+          ? `<span class="a2-badge warn">💰 يحتاج تسعير بشري</span>`
+          : "";
+        const verifyBadge = d.metadata?.has_verification_items
+          ? `<span class="a2-badge warn">⚠️ بنود تحتاج تحقق</span>`
+          : "";
+        const typeLbl = A2_TYPE_LABELS[d.deliverable_type] || d.deliverable_type;
+        const isApproved = d.approval_status === "approved";
+        const toggleLabel = isApproved ? "↩️ إرجاع لمسودة" : "✅ اعتماد";
+        const toggleTarget = isApproved ? "draft_for_human_approval" : "approved";
+
+        return `
+          <article class="a2-card" data-a2-card="${escapeHtml(d.id)}">
+            <div class="a2-card-head">
+              <div style="min-width:0;flex:1">
+                <h4 class="a2-card-title">${Number(d.section_order)}. ${escapeHtml(d.title)}</h4>
+                <div class="pill-row">
+                  <span class="chip">${escapeHtml(typeLbl)}</span>
+                  ${visBadge}
+                  ${stBadge}
+                  ${priceBadge}
+                  ${verifyBadge}
+                </div>
+              </div>
+              <div class="a2-card-actions">
+                <button class="btn" type="button" data-a2-copy="${escapeHtml(d.id)}">📋 نسخ</button>
+                <button class="btn ${isApproved ? "" : "primary"}" type="button" data-a2-status="${escapeHtml(d.id)}" data-target-status="${toggleTarget}">${toggleLabel}</button>
+              </div>
+            </div>
+            <div class="a2-card-body a2-md">${renderSafeMarkdown(d.content_md)}</div>
+          </article>
+        `;
+      }).join("") : `<div class="dna-section"><p class="panel-note">لا توجد مخرجات مطابقة للفلتر المحدد.</p></div>`;
+
+      root.innerHTML = `
+        <div class="a2-summary-bar">
+          <div class="a2-summary-top">
+            <div>
+              <div class="pill-row" style="margin-bottom:4px">
+                <span class="chip indigo mono">${escapeHtml(activeRun.agent_version)}</span>
+                <span class="chip">${escapeHtml(activeRun.run_type)}</span>
+                <span class="chip brass">${escapeHtml(activeRun.entry_wedge)}</span>
+                <span class="a2-badge ${runSt.cls}">${escapeHtml(runSt.ar)} (${escapeHtml(runSt.en)})</span>
+              </div>
+              <p class="panel-note mono" style="margin:0;font-size:11px">run_slug: ${escapeHtml(activeRun.run_slug)} | skills_invoked: ${skillsCount} | آخر تحديث: ${escapeHtml(formatShortDate(activeRun.updated_at))}</p>
+            </div>
+            <button id="a2-refresh-btn" class="btn" type="button">🔄 تحديث</button>
+          </div>
+          <div class="a2-counters">
+            <div class="a2-counter"><div class="a2-c-val mono">${deliverables.length}</div><div class="a2-c-lbl">إجمالي المخرجات</div></div>
+            <div class="a2-counter"><div class="a2-c-val mono" style="color:#065F46">${shareableCount}</div><div class="a2-c-lbl">قابل للمشاركة</div></div>
+            <div class="a2-counter"><div class="a2-c-val mono" style="color:#7F1D1D">${internalCount}</div><div class="a2-c-lbl">داخلي فقط</div></div>
+            <div class="a2-counter"><div class="a2-c-val mono" style="color:#78350F">${pricingFlagCount}</div><div class="a2-c-lbl">يحتاج تسعير بشري</div></div>
+            <div class="a2-counter"><div class="a2-c-val mono" style="color:#78350F">${verifyFlagCount}</div><div class="a2-c-lbl">بنود تحقق</div></div>
+          </div>
+        </div>
+
+        <div class="a2-filter-row" role="group" aria-label="فلتر المخرجات">
+          <button class="a2-filter-btn ${filter === "all" ? "active" : ""}" data-a2-filter="all" type="button">الكل (${deliverables.length})</button>
+          <button class="a2-filter-btn ${filter === "client_shareable" ? "active" : ""}" data-a2-filter="client_shareable" type="button">📤 قابل للمشاركة (${shareableCount})</button>
+          <button class="a2-filter-btn ${filter === "internal_only" ? "active" : ""}" data-a2-filter="internal_only" type="button">🔒 داخلي فقط (${internalCount})</button>
+        </div>
+
+        <div class="a2-list">${cardsHtml}</div>
+      `;
+
+      document.getElementById("a2-refresh-btn")?.addEventListener("click", () => loadAndRenderAgent2Tab(brandRow, true));
+      root.querySelectorAll("[data-a2-filter]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.agent2Filter = btn.dataset.a2Filter;
+          renderAgent2Content(brandRow, entry);
+        });
+      });
+      root.querySelectorAll("[data-a2-copy]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const d = deliverables.find(x => x.id === btn.dataset.a2Copy);
+          if (!d) return;
+          try {
+            await navigator.clipboard.writeText(d.content_md || "");
+            showToast(`تم نسخ "${d.title}"`, "success");
+          } catch {
+            showToast("تعذّر النسخ التلقائي — تحقق من صلاحية الحافظة", "error");
+          }
+        });
+      });
+      root.querySelectorAll("[data-a2-status]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const d = deliverables.find(x => x.id === btn.dataset.a2Status);
+          if (!d) return;
+          const nextStatus = btn.dataset.targetStatus;
+          if (nextStatus === "approved" && d.metadata?.needs_human_pricing) {
+            const ok = window.confirm("تنبيه: هذا المخرج لا يزال يحتوي على بنود تحتاج تسعير بشري ([Human Entry Required]). هل أنت متأكد من اعتماده الآن؟");
+            if (!ok) return;
+          }
+          btn.disabled = true;
+          try {
+            await supaFetch(`agent2_deliverables?id=eq.${encodeURIComponent(d.id)}`, {
+              method: "PATCH",
+              headers: { Prefer: "return=representation" },
+              body: JSON.stringify({ approval_status: nextStatus })
+            });
+            d.approval_status = nextStatus;
+            showToast(nextStatus === "approved" ? "تم اعتماد المخرج بنجاح" : "تم إرجاع المخرج لمسودة", "success");
+            renderAgent2Content(brandRow, entry);
+          } catch (err) {
+            btn.disabled = false;
+            if (err?.message !== "AUTH_REQUIRED") showToast(`فشل تحديث الحالة: ${err.message}`, "error");
+          }
+        });
+      });
+    }
+
+    async function initFounderAuth() {
+      document.getElementById("founder-auth-btn")?.addEventListener("click", handleAuthButtonClick);
+      document.getElementById("auth-close-btn")?.addEventListener("click", closeAuthModal);
+      document.getElementById("auth-cancel-btn")?.addEventListener("click", closeAuthModal);
+      document.getElementById("auth-modal-backdrop")?.addEventListener("click", e => {
+        if (e.target.id === "auth-modal-backdrop") closeAuthModal();
+      });
+      document.getElementById("auth-login-form")?.addEventListener("submit", handleAuthLoginSubmit);
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") closeAuthModal();
+      });
+
+      if (!supaAuthClient) {
+        updateAuthUI();
+        return;
+      }
+      try {
+        const { data } = await supaAuthClient.auth.getSession();
+        state.authSession = data?.session || null;
+        state.authUser = data?.session?.user || null;
+      } catch {
+        state.authSession = null;
+        state.authUser = null;
+      }
+      updateAuthUI();
+
+      supaAuthClient.auth.onAuthStateChange((_event, session) => {
+        state.authSession = session || null;
+        state.authUser = session?.user || null;
+        state.agent2Cache.clear();
+        updateAuthUI();
+        if (state.drawerTab === "agent2" && state.activeBriefBrandId) {
+          const r = state.records.find(x => x.id === state.activeBriefBrandId);
+          if (r) loadAndRenderAgent2Tab(r);
+        }
+      });
+    }
+
+    initFounderAuth();
     loadDashboardData();
   </script>
 </body>

@@ -217,35 +217,98 @@ def upsert_deliverables(supabase_url: str, service_key: str, payloads: list[dict
     return data if isinstance(data, list) else []
 
 
+def parse_v2_json(raw_json: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Parse Agent 2 v2.0.0 structured JSON payload into run meta + deliverable rows."""
+    header_meta = {
+        "agent_version": str(raw_json.get("agent_version") or "v2.0.0"),
+        "entry_wedge": str(raw_json.get("entry_wedge") or "Marketing & Social Media Management"),
+        "skills_invoked": list(raw_json.get("skills_invoked") or []),
+    }
+    raw_delivs = raw_json.get("deliverables") or []
+    if not isinstance(raw_delivs, list) or not raw_delivs:
+        raise ValueError("v2 JSON must contain a non-empty 'deliverables' list.")
+
+    deliverables: list[dict[str, Any]] = []
+    for idx, item in enumerate(raw_delivs, start=1):
+        sec_order = int(item.get("section_order") or idx)
+        deliv_type = str(item.get("deliverable_type") or f"section_{sec_order}")
+        title = str(item.get("title") or deliv_type)
+        visibility = str(item.get("visibility") or "internal_only")
+        approval_status = str(item.get("approval_status") or "draft_for_human_approval")
+        data = item.get("data") if isinstance(item.get("data"), dict) else {}
+        serialized = json.dumps(data, ensure_ascii=False, indent=2)
+        content_md = str(item.get("content_md") or "").strip() or f"## {sec_order}. {title}\n\n```json\n{serialized}\n```"
+
+        meta: dict[str, Any] = {
+            "schema_version": str(raw_json.get("schema_version") or "2.0.0"),
+            "structured": data,
+        }
+        if "[Human Entry Required]" in serialized or "[Human Entry Required]" in content_md:
+            meta["needs_human_pricing"] = True
+        if "للتحقق والتوحيد" in serialized or "يُؤكَّد" in serialized or "تُؤكَّد" in serialized:
+            meta["has_verification_items"] = True
+
+        deliverables.append(
+            {
+                "section_order": sec_order,
+                "deliverable_type": deliv_type,
+                "title": title,
+                "visibility": visibility,
+                "approval_status": approval_status,
+                "content_md": content_md,
+                "metadata": meta,
+            }
+        )
+    return header_meta, deliverables
+
+
 def main() -> int:
     _configure_utf8_stdio()
-    parser = argparse.ArgumentParser(description="Idempotently sync Agent 2 markdown deliverables into Supabase.")
-    parser.add_argument("--file", required=True, help="Path to Agent 2 markdown deliverable file")
+    parser = argparse.ArgumentParser(description="Idempotently sync Agent 2 v2 JSON or legacy markdown deliverables into Supabase.")
+    parser.add_argument("--file", required=True, help="Path to Agent 2 v2 JSON or markdown deliverable file")
     parser.add_argument("--brand-name", required=True, help="Brand name (exact or unique substring) in public.brands")
-    parser.add_argument("--run-slug", default="", help="Optional run_slug (defaults to markdown file stem)")
-    parser.add_argument("--run-type", default="stage02_pitch", help="run_type value (default: stage02_pitch)")
+    parser.add_argument("--run-slug", default="", help="Optional run_slug (defaults to file stem or JSON run_slug)")
+    parser.add_argument("--run-type", default="", help="run_type value (defaults to JSON run_type or stage02_pitch)")
     parser.add_argument("--dry-run", action="store_true", help="Parse and print summary without writing to Supabase")
     args = parser.parse_args()
 
     file_path = Path(args.file)
     if not file_path.exists():
-        raise FileNotFoundError(f"Markdown file not found: {file_path}")
+        raise FileNotFoundError(f"Deliverable file not found: {file_path}")
 
-    supabase_url, service_key = _get_required_env()
-    md_text = file_path.read_text(encoding="utf-8")
-    header_meta = _extract_header_meta(md_text)
-    deliverables = parse_stage02_markdown(md_text)
-    run_slug = (args.run_slug or file_path.stem).strip()
+    raw_text = file_path.read_text(encoding="utf-8")
+    if file_path.suffix.lower() == ".json":
+        raw_json = json.loads(raw_text)
+        header_meta, deliverables = parse_v2_json(raw_json)
+        run_slug = (args.run_slug or str(raw_json.get("run_slug") or "") or file_path.stem).strip()
+        run_type = (args.run_type or str(raw_json.get("run_type") or "") or "v2_output_first").strip()
+    else:
+        header_meta = _extract_header_meta(raw_text)
+        deliverables = parse_stage02_markdown(raw_text)
+        run_slug = (args.run_slug or file_path.stem).strip()
+        run_type = (args.run_type or "stage02_pitch").strip()
+
     source_label = _relative_source_label(file_path)
 
-    brand_id, resolved_brand_name = resolve_brand_id(supabase_url, service_key, args.brand_name)
+    if args.dry_run:
+        # In dry-run mode, avoid failing if .env/network is offline; resolve brand_id only if env is present.
+        brand_id = str(raw_json.get("brand_id") or "unavailable") if file_path.suffix.lower() == ".json" else "unavailable"
+        resolved_brand_name = args.brand_name
+        try:
+            supabase_url, service_key = _get_required_env()
+            brand_id, resolved_brand_name = resolve_brand_id(supabase_url, service_key, args.brand_name)
+        except Exception:
+            pass
+    else:
+        supabase_url, service_key = _get_required_env()
+        brand_id, resolved_brand_name = resolve_brand_id(supabase_url, service_key, args.brand_name)
 
     summary = {
         "mode": "dry_run" if args.dry_run else "live_upsert",
         "brand_id": brand_id,
         "brand_name": resolved_brand_name,
         "run_slug": run_slug,
-        "run_type": args.run_type,
+        "run_type": run_type,
         "agent_version": header_meta["agent_version"],
         "entry_wedge": header_meta["entry_wedge"],
         "skills_invoked_count": len(header_meta["skills_invoked"]),
@@ -259,7 +322,8 @@ def main() -> int:
                 "approval_status": d["approval_status"],
                 "title": d["title"],
                 "content_len": len(d["content_md"]),
-                "metadata": d["metadata"],
+                "has_structured": "structured" in d["metadata"],
+                "metadata_flags": {k: v for k, v in d["metadata"].items() if k != "structured"},
             }
             for d in deliverables
         ],
@@ -275,7 +339,7 @@ def main() -> int:
         {
             "brand_id": brand_id,
             "run_slug": run_slug,
-            "run_type": args.run_type,
+            "run_type": run_type,
             "agent_version": header_meta["agent_version"],
             "entry_wedge": header_meta["entry_wedge"],
             "skills_invoked": header_meta["skills_invoked"],

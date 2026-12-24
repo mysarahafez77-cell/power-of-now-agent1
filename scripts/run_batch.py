@@ -110,36 +110,56 @@ def _infer_brand_name(url: str) -> str:
     return slug.replace(".", " ").replace("_", " ").strip() or "Target Brand"
 
 
+def _validate_target_url(raw_url: str) -> str:
+    u = str(raw_url or "").strip()
+    if not (u.startswith("http://") or u.startswith("https://")):
+        raise ValueError(f"Invalid target URL (must start with http:// or https://): {u!r}")
+    return u
+
+
 def parse_batch_targets(raw_urls: str = "", file_path: str = "") -> list[dict[str, str]]:
-    """Parse comma-separated URLs or a JSON/newline file into normalized batch targets."""
+    """Parse comma-separated URLs or a JSON/newline file into validated batch targets."""
     targets: list[dict[str, str]] = []
     if file_path:
         p = Path(file_path)
-        text = p.read_text(encoding="utf-8")
-        try:
-            loaded = json.loads(text)
-            if isinstance(loaded, list):
-                for item in loaded:
-                    if isinstance(item, str) and item.strip():
-                        targets.append({"url": item.strip(), "name": _infer_brand_name(item)})
-                    elif isinstance(item, dict) and item.get("url"):
-                        targets.append({
-                            "url": str(item["url"]).strip(),
-                            "name": str(item.get("name") or _infer_brand_name(str(item["url"]))),
-                            "governorate": str(item.get("governorate") or "auto"),
-                            "category": str(item.get("category") or "auto"),
-                        })
-                return targets
-        except json.JSONDecodeError:
-            for ln in text.splitlines():
-                u = ln.strip()
-                if u and not u.startswith("#"):
+        text = p.read_text(encoding="utf-8-sig")
+        stripped = text.lstrip()
+        is_json_file = p.suffix.lower() == ".json" or stripped.startswith(("[", "{"))
+        if is_json_file:
+            try:
+                loaded = json.loads(stripped)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"Invalid JSON in batch targets file '{p}': {exc}") from exc
+            if not isinstance(loaded, list):
+                raise ValueError(f"Batch JSON file '{p}' must contain a JSON array of targets")
+            for item in loaded:
+                if isinstance(item, str) and item.strip():
+                    u = _validate_target_url(item)
                     targets.append({"url": u, "name": _infer_brand_name(u)})
+                elif isinstance(item, dict) and item.get("url"):
+                    u = _validate_target_url(str(item["url"]))
+                    targets.append({
+                        "url": u,
+                        "name": str(item.get("name") or _infer_brand_name(u)),
+                        "governorate": str(item.get("governorate") or "auto"),
+                        "category": str(item.get("category") or "auto"),
+                        "group": str(item.get("group") or ""),
+                    })
+                else:
+                    raise ValueError(f"Invalid target entry in '{p}': {item!r}")
             return targets
+
+        for ln in text.splitlines():
+            u = ln.strip()
+            if u and not u.startswith("#"):
+                u = _validate_target_url(u)
+                targets.append({"url": u, "name": _infer_brand_name(u)})
+        return targets
 
     for token in (raw_urls or "").split(","):
         u = token.strip()
         if u:
+            u = _validate_target_url(u)
             targets.append({"url": u, "name": _infer_brand_name(u)})
     return targets
 
@@ -211,8 +231,14 @@ def run_batch(
     started_at = datetime.now(timezone.utc).astimezone().isoformat()
     t_batch = time.perf_counter()
 
+    total_n = len(targets)
+    print(f"[RUN BATCH] Validated targets: {total_n}", flush=True)
+    for idx, t in enumerate(targets, 1):
+        print(f"  ({idx}/{total_n}) {t.get('name')} -> {t.get('url')} [{t.get('governorate') or governorate} | {t.get('category') or category}]", flush=True)
+
     for idx, target in enumerate(targets):
         brand_name = target.get("name") or _infer_brand_name(target.get("url", ""))
+        print(f"\n[RUN BATCH {idx + 1}/{total_n}] >>> Starting: {brand_name} ({target.get('url')})", flush=True)
         try:
             res = scrape_fn(target)
         except Exception as exc:
@@ -228,7 +254,10 @@ def run_batch(
             report["verdict"] = "PARTIAL"
         append_telemetry(report, telemetry_path=telemetry_path)
         reports.append(report)
-        cards.append(format_validation_card(report))
+        card = format_validation_card(report)
+        cards.append(card)
+        print(card, flush=True)
+        print("-" * 40, flush=True)
         v = report.get("verdict", "FAIL")
         verdict_counts[v] = verdict_counts.get(v, 0) + 1
         tokens = int((report.get("api_tokens") or {}).get("total_tokens") or 0)
@@ -252,7 +281,9 @@ def run_batch(
         })
 
         if idx < len(targets) - 1 and pause_max > 0:
-            time.sleep(random.uniform(max(0.0, pause_min), max(pause_min, pause_max)))
+            pause_s = random.uniform(max(0.0, pause_min), max(pause_min, pause_max))
+            print(f"[RUN BATCH] Human pause {pause_s:.1f}s before next brand...", flush=True)
+            time.sleep(pause_s)
 
     total_duration_s = round(time.perf_counter() - t_batch, 2)
     mission: dict[str, Any] | None = None
@@ -312,10 +343,7 @@ def main() -> int:
         criteria=args.criteria,
         brand_timeout_s=args.brand_timeout,
     )
-    for card in summary["validation_cards"]:
-        print(card)
-        print("-" * 40)
-    print(json.dumps({k: v for k, v in summary.items() if k != "validation_cards"}, ensure_ascii=False, indent=2))
+    print(json.dumps({k: v for k, v in summary.items() if k != "validation_cards"}, ensure_ascii=False, indent=2), flush=True)
     return 0
 
 

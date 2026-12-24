@@ -253,6 +253,133 @@
           "cost_usd": 0.0
         }
       ]
+    },
+    {
+      "mission_id": "M03",
+      "name": "Stage 4 Clean Eval — 3 Competing Ismailia F&B Brands",
+      "created_at": "2026-12-23T23:53:10.099977+02:00",
+      "governorate": "Ismailia",
+      "status": "PARTIAL",
+      "search_criteria": [
+        "Ismailia F&B Competitors (Post-Reset Clean Run)",
+        "Agent 1 -> Adapter -> Agent 2 v2.0.0 Full Power"
+      ],
+      "summary": {
+        "total_brands": 3,
+        "pass_count": 2,
+        "partial_count": 0,
+        "fail_count": 1,
+        "avg_completeness_pct": 63.7,
+        "total_duration_s": 1168.8,
+        "total_tokens": 56452,
+        "total_cost_usd": 0.007257
+      },
+      "brands": [
+        {
+          "brand_id": "",
+          "brand_name": "Burger House",
+          "group": "Stage 4 — Ismailia F&B",
+          "category": "Food & Beverage",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100.0,
+          "duration_s": 526.2,
+          "tokens": 31969,
+          "cost_usd": 0.004051
+        },
+        {
+          "brand_id": "",
+          "brand_name": "Arabawy",
+          "group": "Stage 4 — Ismailia F&B",
+          "category": "Food & Beverage",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 91.0,
+          "duration_s": 481.1,
+          "tokens": 24483,
+          "cost_usd": 0.003206
+        },
+        {
+          "brand_id": "",
+          "brand_name": "Hot Pizza",
+          "group": "Stage 4 — Ismailia F&B",
+          "category": "Food & Beverage",
+          "governorate": "Egypt",
+          "verdict": "FAIL",
+          "completeness_pct": 0.0,
+          "duration_s": 0.0,
+          "tokens": 0,
+          "cost_usd": 0.0
+        }
+      ]
+    },
+    {
+      "mission_id": "M04",
+      "name": "Stage 4 Retry — Hot Pizza (DNS Recovery)",
+      "created_at": "2026-12-24T00:13:58.200795+02:00",
+      "governorate": "Ismailia",
+      "status": "COMPLETED",
+      "search_criteria": [
+        "Retry after transient Errno 11001 DNS blip"
+      ],
+      "summary": {
+        "total_brands": 1,
+        "pass_count": 1,
+        "partial_count": 0,
+        "fail_count": 0,
+        "avg_completeness_pct": 100.0,
+        "total_duration_s": 393.0,
+        "total_tokens": 22040,
+        "total_cost_usd": 0.00282
+      },
+      "brands": [
+        {
+          "brand_id": "",
+          "brand_name": "Hot Pizza",
+          "group": "Stage 4 — Ismailia F&B (Retry)",
+          "category": "Food & Beverage",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100.0,
+          "duration_s": 390.7,
+          "tokens": 22040,
+          "cost_usd": 0.00282
+        }
+      ]
+    },
+    {
+      "mission_id": "M05",
+      "name": "Full Power Run — Frio Coffee House (Ismailia)",
+      "created_at": "2026-12-24T00:39:11.119166+02:00",
+      "governorate": "Ismailia",
+      "status": "COMPLETED",
+      "search_criteria": [
+        "Ismailia Specialty Coffee — Agent 1 -> Adapter -> Agent 2 v2.0.0 Full Power"
+      ],
+      "summary": {
+        "total_brands": 1,
+        "pass_count": 1,
+        "partial_count": 0,
+        "fail_count": 0,
+        "avg_completeness_pct": 82.0,
+        "total_duration_s": 393.1,
+        "total_tokens": 23033,
+        "total_cost_usd": 0.002922
+      },
+      "brands": [
+        {
+          "brand_id": "",
+          "brand_name": "Frio Coffee House",
+          "group": "Full Power — Ismailia Specialty Coffee",
+          "category": "Cafes & Specialty Coffee",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 82.0,
+          "duration_s": 391.2,
+          "tokens": 23033,
+          "cost_usd": 0.002922
+        }
+      ]
     }
   ]
 }

@@ -3,9 +3,9 @@
 > المرجع الحي لنسبة الإنجاز. يتم تحديث الحالة الرسمية (`✅ DONE` + رقم Commit SHA) بواسطة المنسق فقط بعد اجتياز بوابة الجودة (`Zero-Drift Audit`).
 
 ## ملخص التقدم
-- **الإنجاز الكلي:** `35 / 40` نشطة (`88%`) + `5` معلّقة (`T37`–`T41`) + `1` مؤجلة لـ `Agent 2 / v2` (`T34`)
-- **المرحلة النشطة:** `Maintenance` (`T37`–`T41` مسجّلة كمهام صيانة وتوثيق معلّقة على `pon-hub`)
-- **المهمة التالية:** `T37 — مراجعة diff ملف pon-hub/hub-data.js وعمل sync وpush نظيف بعد تعديلات الداشبورد والقواعد الأخيرة`
+- **الإنجاز الكلي:** `35 / 42` نشطة (`83%`) + `7` معلّقة (`T37`–`T43`) + `1` مؤجلة لـ `Agent 2 / v2` (`T34`)
+- **المرحلة النشطة:** `Pre-Client QA & Maintenance` (`T42`–`T43` كأولوية `P0` قبل شغل عملاء جدد + `T37`–`T41` صيانة وتوثيق على `pon-hub`)
+- **المهمة التالية:** `T42 — إصلاح scripts/marketing_synthesizer.py (منع هلوسة أسماء المنصات وتعميم التعليق الواحد)`
 - **الإصدار المستهدف:** `v1.5.1-stage1-pilot` (`4` مطاعم إسماعيلية `v1.5` + `2` القاهرة `inspiration_lab` + `RLS` + `Watchdog`)
 
 ## شروط المالك المعتمدة للتنفيذ
@@ -18,7 +18,7 @@
 
 ---
 
-## جدول المهام الكامل (`T01` – `T41`)
+## جدول المهام الكامل (`T01` – `T43`)
 
 | ID | Stage | المهمة | التصنيف | الأولوية | الجناح | الحالة | Commit |
 |---|---|---|---|---|---|---|---|
@@ -62,6 +62,8 @@
 | `T39` | Maintenance | تحديث قائمة `TABLES` في `scripts/backup_supabase.py` لإضافة جدولي `agent2_runs` و`agent2_deliverables` (11 جدول بدل 9) | Coding / Backup | P1 | Wing 1 | ⏳ PENDING | — |
 | `T40` | Maintenance | فحص ومواءمة `docs/03-outputs-and-usage/DASHBOARD_AND_COMMANDS.md` و`scripts/ops_validator.py` مع مسمّيات الأوضاع الـ 3 الجديدة (`رادار الصيد` / `مركز Agent 2` / `عرض العميل` / `بريف الحملة (مدخلات)`) ومع التقرير الموحّد ذي الـ 6 بنود | Docs / QA | P2 | Wing 1 | ⏳ PENDING | — |
 | `T41` | Maintenance | ربط وتوثيق خفيف في `docs/AGENT_EVAL_MATRIX.md` و`README.md` و`docs/DECISIONS_AND_SOLUTIONS.md` يضم القرارات الأخيرة (`4720759`، قفل `RLS`، الـ `Reset`، وتوحيد `AGENTS.md`) | Docs / Governance | P2 | Wing 1 | ⏳ PENDING | — |
+| `T42` | Pre-Client QA | إصلاح `scripts/marketing_synthesizer.py`: إزالة أمثلة المنصات الثابتة من سطر `229` وتقييد `source` برمجياً بالمنصات المسحوبة فعلياً للبراند فقط + منع تعميم حكم عام على الجمهور من تعليق واحد (`< 5` تعليقات) | Coding / Evidence | P0 | Wing 3 + Wing 1 | ⏳ PENDING | — |
+| `T43` | Pre-Client QA | تغطية القنوات المفقودة في `Agent 1`: دعم تمرير روابط `IG/TikTok` متعددة للبراند داخل `scripts/run_batch.py` (وتحسين اكتشاف `linktr.ee` ومعالجة الروابط المقطوعة مثل `instagram.com/_u/`) + فحص سبب `comments: Scrape Error` على صفحات مثل `Frio` | Coding / Data | P0 | Wing 1 | ⏳ PENDING | — |
 | `T34` | v2 / Agent 2 | المرحلة 3 — تطوير تاب خطة الحملة لكارت واحد متكامل يدعم أكثر من حملة لنفس البراند (`public.brand_campaigns`) وتجهيزه لـ `Agent 2` | Architecture / UI | P1 | Wing 2 + Wing 1 | 📦 DEFERRED (v2) | — |
 
 ---

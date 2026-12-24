@@ -3,9 +3,9 @@
 > المرجع الحي لنسبة الإنجاز. يتم تحديث الحالة الرسمية (`✅ DONE` + رقم Commit SHA) بواسطة المنسق فقط بعد اجتياز بوابة الجودة (`Zero-Drift Audit`).
 
 ## ملخص التقدم
-- **الإنجاز الكلي:** `35 / 42` نشطة (`83%`) + `7` معلّقة (`T37`–`T43`) + `1` مؤجلة لـ `Agent 2 / v2` (`T34`)
-- **المرحلة النشطة:** `Pre-Client QA & Maintenance` (`T42`–`T43` كأولوية `P0` قبل شغل عملاء جدد + `T37`–`T41` صيانة وتوثيق على `pon-hub`)
-- **المهمة التالية:** `T42 — إصلاح scripts/marketing_synthesizer.py (منع هلوسة أسماء المنصات وتعميم التعليق الواحد)`
+- **الإنجاز الكلي:** `37 / 43` نشطة (`86%`) + `6` معلّقة (`T38`–`T43`) + `1` مؤجلة لـ `Agent 2 / v2` (`T34`)
+- **المرحلة النشطة:** `Pre-Client QA & Maintenance` (`T42`–`T43` كأولوية `P0` + `T39` كأولوية `P1` للسيشن القادمة؛ اكتملت جلسة `v2.0.0` بالـ commits `819b1f6` / `2a79d23` / `d35c7d1`)
+- **المهمة التالية:** `T42 — إصلاح scripts/marketing_synthesizer.py (منع هلوسة أسماء المنصات وتعميم التعليق الواحد)` ثم `T43` ثم `T39`
 - **الإصدار المستهدف:** `v1.5.1-stage1-pilot` (`4` مطاعم إسماعيلية `v1.5` + `2` القاهرة `inspiration_lab` + `RLS` + `Watchdog`)
 
 ## شروط المالك المعتمدة للتنفيذ
@@ -57,13 +57,14 @@
 | `T33` | v1-close | تنفيذ بوابة الخطوة (3) — مقارنة السحب الآلي (`Auto-Only`) بسكرين شوتس المالك (`ADD SCREENSHOTS`) على `Burger House` و`Lemo's` وتوثيق تقرير الفجوة الكمّي والسياسة الهجينة (`D19`) | Operations / Evidence | P1 | Wing 3 + Wing 1 | ✅ DONE | `a9289aa` |
 | `T35` | v1.5 | ترقية محرك السحب `v1.5 — Active Investigator` (القواعد الـ 5: فتح الألبومات، البحث الموجّه + أعلى الريلز تاريخياً، استخراج الإشارات الموحّد + `public` تلقائياً، تتبع ردود الصفحة، وسقف 12 صورة + وسم `archived_price`) واختبار `Auto-Only` الحي على `Burger House` و`Lemo's` (`D20`) | Coding / Evidence | P1 | Wing 3 + Wing 1 | ✅ DONE | `7b8117b` |
 | `T36` | Stage 1 | إغلاق المرحلة 1 لقطاع المطاعم: حارس التجميد لـ Windows (`process_watchdog.py` — `300s`/ريل، `1500s`/براند)، `compute_price_tier()` (حدود EGP + فصل الكومبو/4X Bucket + منع تكرار القنوات + `samples_used >= 2`)، تفعيل `sb_secret_...` وسحب كتابة `anon` عن الـ 5 جداول التلقائية، توحيد مطاعم الإسماعيلية الـ 4 (`Gemo Burger` و`Hot Pizza` على `v1.5` + `Burger House` `$`)، وإضافة `Willy's Kitchen` و`What The Crust` (`Cairo` — `inspiration_lab`) (`D21`) | Security / QA / Data | P0 | Wing 1 + Wing 3 | ✅ DONE | `HEAD` |
-| `T37` | Maintenance | مراجعة `diff` ملف `pon-hub/hub-data.js` وعمل `sync` و`push` نظيف بعد تعديلات الداشبورد والقواعد الأخيرة | pon-hub / Sync | P1 | Wing 1 | ⏳ PENDING | — |
-| `T38` | Maintenance | حسم قرار `pon-academy/academy-data.js` و`references-dashboard-v7.html` (مراجعة وإدخالها في Git أم إبقائها محلياً/تنظيفها) | Repo Hygiene | P2 | Wing 1 | ⏳ PENDING | — |
+| `T37` | Maintenance | مراجعة `diff` ملف `pon-hub/hub-data.js` وعمل `sync` و`push` نظيف بعد تعديلات الداشبورد والقواعد الأخيرة | pon-hub / Sync | P1 | Wing 1 | ✅ DONE | `HEAD` |
+| `T38` | Maintenance | حسم قرار `references-dashboard-v7.html` فقط *(تم commit ملف `pon-academy/academy-data.js` بالفعل في `2a79d23`)* | Repo Hygiene | P2 | Wing 1 | ⏳ PENDING | — |
 | `T39` | Maintenance | تحديث قائمة `TABLES` في `scripts/backup_supabase.py` لإضافة جدولي `agent2_runs` و`agent2_deliverables` (11 جدول بدل 9) | Coding / Backup | P1 | Wing 1 | ⏳ PENDING | — |
 | `T40` | Maintenance | فحص ومواءمة `docs/03-outputs-and-usage/DASHBOARD_AND_COMMANDS.md` و`scripts/ops_validator.py` مع مسمّيات الأوضاع الـ 3 الجديدة (`رادار الصيد` / `مركز Agent 2` / `عرض العميل` / `بريف الحملة (مدخلات)`) ومع التقرير الموحّد ذي الـ 6 بنود | Docs / QA | P2 | Wing 1 | ⏳ PENDING | — |
 | `T41` | Maintenance | ربط وتوثيق خفيف في `docs/AGENT_EVAL_MATRIX.md` و`README.md` و`docs/DECISIONS_AND_SOLUTIONS.md` يضم القرارات الأخيرة (`4720759`، قفل `RLS`، الـ `Reset`، وتوحيد `AGENTS.md`) | Docs / Governance | P2 | Wing 1 | ⏳ PENDING | — |
 | `T42` | Pre-Client QA | إصلاح `scripts/marketing_synthesizer.py`: إزالة أمثلة المنصات الثابتة من سطر `229` وتقييد `source` برمجياً بالمنصات المسحوبة فعلياً للبراند فقط + منع تعميم حكم عام على الجمهور من تعليق واحد (`< 5` تعليقات) | Coding / Evidence | P0 | Wing 3 + Wing 1 | ⏳ PENDING | — |
 | `T43` | Pre-Client QA | تغطية القنوات المفقودة في `Agent 1`: دعم تمرير روابط `IG/TikTok` متعددة للبراند داخل `scripts/run_batch.py` (وتحسين اكتشاف `linktr.ee` ومعالجة الروابط المقطوعة مثل `instagram.com/_u/`) + فحص سبب `comments: Scrape Error` على صفحات مثل `Frio` | Coding / Data | P0 | Wing 1 | ⏳ PENDING | — |
+| `T44` | v2.0.0 Session | ترقية مهارات `Agent 2 v2.0.0` (إضافة `sales-enablement` + 14 `trigger_condition` + `VoC < 5`/`Fact vs Inference` + `learning_log.json` + `Impact/Effort` + `TOWS` + حسم `NAP`/`Shot List`) + Dry Run & Live Upsert لـ `Arabawy` + تحديث `sync_agent2_to_supabase.py` + إعادة تصميم `dashboard/index.html` بثيمي `Power Mode` و`Obsidian Teal` وتعميمها على كل البراندات (اجتياز `QA Audit` و`node --check` و`0` إيموجيز) | Agent 2 / UI / Sync | P0 | Wing 1 + Wing 2 + Wing 3 | ✅ DONE | `819b1f6` / `2a79d23` / `d35c7d1` |
 | `T34` | v2 / Agent 2 | المرحلة 3 — تطوير تاب خطة الحملة لكارت واحد متكامل يدعم أكثر من حملة لنفس البراند (`public.brand_campaigns`) وتجهيزه لـ `Agent 2` | Architecture / UI | P1 | Wing 2 + Wing 1 | 📦 DEFERRED (v2) | — |
 
 ---

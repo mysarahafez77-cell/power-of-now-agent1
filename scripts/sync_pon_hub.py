@@ -495,11 +495,14 @@ def parse_changelog() -> list[dict[str, Any]]:
     return sections
 
 
-def read_git_log(limit: int = 25) -> list[dict[str, str]]:
+def read_git_log(limit: int = 25, repo_dir: Path | None = None) -> list[dict[str, str]]:
+    target_dir = repo_dir or _ROOT_DIR
+    if not target_dir.exists():
+        return []
     try:
         proc = subprocess.run(
             ["git", "log", f"-n{limit}", "--pretty=format:%h|%ad|%s", "--date=short"],
-            cwd=str(_ROOT_DIR),
+            cwd=str(target_dir),
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -516,6 +519,23 @@ def read_git_log(limit: int = 25) -> list[dict[str, str]]:
         return commits
     except Exception:
         return []
+
+
+def read_agent2_status() -> tuple[list[dict[str, str]], dict[str, Any]]:
+    a2_dir = _ROOT_DIR / "power-of-now-agent2"
+    a2_commits = read_git_log(limit=10, repo_dir=a2_dir)
+    skills_dir = a2_dir / ".agent" / "skills"
+    skills_count = len(list(skills_dir.glob("*/SKILL.md"))) if skills_dir.exists() else 0
+    latest_sha = a2_commits[0]["sha"] if a2_commits else "unavailable"
+    latest_date = a2_commits[0]["date"] if a2_commits else "unavailable"
+    status_obj = {
+        "active": bool(a2_dir.exists()),
+        "version": "v2.0.0",
+        "latest_commit": latest_sha,
+        "latest_date": latest_date,
+        "skills_count": skills_count,
+    }
+    return a2_commits, status_obj
 
 
 def collect_technical_inventory() -> dict[str, Any]:
@@ -680,6 +700,7 @@ def build_hub_payload() -> dict[str, Any]:
     backlog = parse_backlog()
     changelog = parse_changelog()
     git_commits = read_git_log(limit=25)
+    agent2_commits, agent2_status = read_agent2_status()
     tech = collect_technical_inventory()
     ops = load_ops_telemetry()
     batch_missions = load_batch_missions()
@@ -710,12 +731,16 @@ def build_hub_payload() -> dict[str, Any]:
                 {
                     "id": "agent-2",
                     "name": "Agent 2 — استراتيجي المحتوى والإعلانات (مستودع مستقل)",
-                    "status": "جاهز للربط (الخطوة القادمة)",
-                    "status_tone": "lavender",
-                    "business_role": "يستلم حزمة البيانات الكاملة من لوحة Agent 1 ليصنع خطط 30 يوم وسكريبتات إعلانات وعروض بيعية للعملاء.",
+                    "status": f"نشط — {agent2_status['version']} (مربوط بـ Supabase والداشبورد)",
+                    "status_tone": "mint",
+                    "version": agent2_status["version"],
+                    "latest_commit": agent2_status["latest_commit"],
+                    "skills_count": agent2_status["skills_count"],
+                    "business_role": "يستلم حزمة Evidence Package الموحدة من Agent 1 ليصنع Master Campaign Card و3-Phase Funnel Cards وحقيبة البيع (sales-enablement).",
                     "highlights": [
-                        "جسر نقل بيانات كامل (Lossless Bridge) جاهز حالياً داخل لوحة Agent 1",
-                        "مكانه محجوز هنا في pon-hub لعرض خططه ومؤشراته فور ربطه",
+                        f"آخر commit لمستودع Agent 2: {agent2_status['latest_commit']} ({agent2_status['latest_date']})",
+                        f"عدد المهارات النشطة: {agent2_status['skills_count']} مهارة (Conditional Routing + VoC < 5 + Fact vs. Inference)",
+                        "مربوط مباشرةً بـ Supabase (agent2_runs / agent2_deliverables) والداشبورد بثيمي Power Mode وObsidian Teal",
                     ],
                 },
             ],
@@ -740,6 +765,9 @@ def build_hub_payload() -> dict[str, Any]:
         "backlog": backlog,
         "changelog": changelog,
         "git_log": git_commits,
+        "agent2_git_log": agent2_commits,
+        "agent2_head": agent2_commits[0] if agent2_commits else None,
+        "agent2_status": agent2_status,
         "ops_telemetry": ops,
         "batch_missions": batch_missions,
         "agent_eval": agent_eval,

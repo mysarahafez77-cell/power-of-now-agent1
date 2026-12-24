@@ -780,14 +780,17 @@
         <div class="panel">
           <div class="panel-head">
             <h2 class="panel-title">الوكلاء الرئيسيون في المنظومة</h2>
-            <span class="panel-note">Agent 1 يعمل الآن + مكان جاهز لـ Agent 2</span>
+            <span class="panel-note">Agent 1 &amp; Agent 2 (v2.0.0) يعملان الآن</span>
           </div>
           <div class="grid-2">
             ${agents.map(ag => `
               <div class="card soft">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
                   <strong style="font-size:15px">${esc(ag.name)}</strong>
-                  <span class="badge ${esc(ag.status_tone || "mint")}">${esc(ag.status)}</span>
+                  <div class="pill-row">
+                    ${ag.latest_commit ? `<span class="badge mono">${esc(ag.latest_commit)}</span>` : ""}
+                    <span class="badge ${esc(ag.status_tone || "mint")}">${esc(ag.status)}</span>
+                  </div>
                 </div>
                 <p class="panel-note" style="color:var(--text-primary)">${esc(ag.business_role)}</p>
                 <ul style="padding-inline-start:18px;font-size:12.5px;color:var(--text-secondary)">

@@ -1,4 +1,4 @@
-"""Local JSON Backup Exporter for Power of Now OS (All 7 Supabase Tables)."""
+"""Local JSON Backup Exporter for Power of Now OS (All 11 Supabase Tables)."""
 
 from __future__ import annotations
 
@@ -29,6 +29,8 @@ TABLES = (
     "market_events",
     "client_briefs",
     "menu_items",
+    "agent2_runs",
+    "agent2_deliverables",
 )
 
 _ROOT_DIR = Path(__file__).resolve().parent.parent

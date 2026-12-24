@@ -110,6 +110,40 @@ def _infer_brand_name(url: str) -> str:
     return slug.replace(".", " ").replace("_", " ").strip() or "Target Brand"
 
 
+def _normalize_social_url(raw_url: str) -> str:
+    """Validate and normalize social URLs (fixes instagram.com/_u/<handle> redirects and trims whitespace)."""
+    u = _validate_target_url(raw_url)
+    parsed = urlparse(u)
+    host = parsed.netloc.lower()
+    if "instagram.com" in host and parsed.path.startswith("/_u/"):
+        handle = parsed.path[len("/_u/"):].strip("/").split("/")[0]
+        if handle:
+            return f"https://www.instagram.com/{handle}/"
+    return u
+
+
+def _collect_extra_urls(item: dict[str, Any]) -> list[str]:
+    """Collect optional multi-platform URLs (IG / TikTok / Linktree) attached to a batch brand entry."""
+    extras: list[str] = []
+    for key in ("instagram_url", "tiktok_url", "linktree_url"):
+        val = item.get(key)
+        if isinstance(val, str) and val.strip():
+            extras.append(_normalize_social_url(val))
+    for key in ("extra_urls", "links"):
+        vals = item.get(key)
+        if isinstance(vals, list):
+            for v in vals:
+                if isinstance(v, str) and v.strip():
+                    extras.append(_normalize_social_url(v))
+    # Preserve order while deduplicating
+    return list(dict.fromkeys(extras))
+
+
+def _is_linktree_url(url: str) -> bool:
+    host = urlparse(url.strip()).netloc.lower()
+    return any(d in host for d in ("linktr.ee", "beacons.ai", "bio.link", "taplink.cc"))
+
+
 def _validate_target_url(raw_url: str) -> str:
     u = str(raw_url or "").strip()
     if not (u.startswith("http://") or u.startswith("https://")):
@@ -137,13 +171,16 @@ def parse_batch_targets(raw_urls: str = "", file_path: str = "") -> list[dict[st
                     u = _validate_target_url(item)
                     targets.append({"url": u, "name": _infer_brand_name(u)})
                 elif isinstance(item, dict) and item.get("url"):
-                    u = _validate_target_url(str(item["url"]))
+                    u = _normalize_social_url(str(item["url"]))
+                    extra_urls = _collect_extra_urls(item)
                     targets.append({
                         "url": u,
                         "name": str(item.get("name") or _infer_brand_name(u)),
                         "governorate": str(item.get("governorate") or "auto"),
                         "category": str(item.get("category") or "auto"),
                         "group": str(item.get("group") or ""),
+                        "extra_urls": extra_urls,
+                        "has_linktree": any(_is_linktree_url(x) for x in [u, *extra_urls]),
                     })
                 else:
                     raise ValueError(f"Invalid target entry in '{p}': {item!r}")

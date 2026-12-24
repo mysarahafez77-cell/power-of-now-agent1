@@ -163,18 +163,47 @@ def _enforce_persona_contract(raw_p: Any, fallback_title: str) -> dict[str, Any]
     }
 
 
-def _enforce_insights_contract(raw_insights: Any) -> list[dict[str, str]]:
+def _build_allowed_sources(counts: dict[str, int]) -> list[str]:
+    """Derive allowed source labels strictly from platforms/tables with real scraped signals."""
+    sources: list[str] = []
+    if counts.get("comments", 0) > 0:
+        sources.append("تعليقات السوشيال")
+    if counts.get("gmaps_reviews", 0) > 0:
+        sources.append("خرائط جوجل")
+    if counts.get("offers", 0) > 0:
+        sources.append("سجل العروض")
+    if counts.get("reels", 0) > 0:
+        sources.append("الريلز المرصودة")
+    if counts.get("meta_ads", 0) > 0:
+        sources.append("إعلانات Meta")
+    if counts.get("captions", 0) > 0:
+        sources.append("بوستات وكابشن الصفحة")
+    return sources or ["البيانات المسحوبة"]
+
+
+def _enforce_insights_contract(
+    raw_insights: Any,
+    allowed_sources: list[str] | None = None,
+    voc_count: int = 0,
+) -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     if not isinstance(raw_insights, list):
         return out
+    allowed = [s for s in (allowed_sources or []) if s]
+    default_src = allowed[0] if allowed else "البيانات المسحوبة"
+    small_sample = voc_count < 5
     for item in raw_insights[:5]:
         if not isinstance(item, dict):
             continue
         insight = str(item.get("insight") or "").strip()
         quote = str(item.get("evidence_quote") or "").strip()
-        source = str(item.get("source") or "البيانات المسحوبة").strip()
+        source = str(item.get("source") or default_src).strip()
+        if allowed and not any(a in source or source in a for a in allowed):
+            source = default_src
         if not insight or not quote or quote.lower() in ("null", "none"):
             continue
+        if small_sample and "عينة محدودة" not in insight and "tentative" not in insight.lower():
+            insight = f"[عينة محدودة < 5 — غير قابلة للتعميم] {insight}"
         out.append({
             "insight": insight[:260],
             "evidence_quote": quote[:220],
@@ -231,6 +260,13 @@ def synthesize_personas_and_insights(
         }
         return empty_draft, None, diag
 
+    allowed_sources = _build_allowed_sources(counts)
+    voc_count = int(counts.get("comments", 0))
+    small_voc_rule = (
+        f"6. تنبيه عينة صغيرة: عدد التعليقات المرصودة ({voc_count}) أقل من 5 — ممنوع تعميم حكم عام على جمهور البراند أو المدينة، وأي رؤية يجب وسمها كـ 'مؤشر أولي (tentative)'.\n"
+        if voc_count < 5
+        else ""
+    )
     prompt = (
         f"أنت خبير استراتيجية تسويق (Wing 3 — product-marketing / ICP / Jobs-to-be-Done) تحلل براند '{brand_name}' "
         f"(التصنيف: {category}، المحافظة: {governorate}).\n"
@@ -238,8 +274,9 @@ def synthesize_personas_and_insights(
         "1. اعتمد **حصرياً** على البيانات الحقيقية المرفقة أدناه. ممنوع منعاً باتاً اختراع سن محدد أو دخل أو عادات يومية أو ادعاءات غير مدعومة.\n"
         f"2. أي خانة (demographics / psychographics / buying_behaviour / day_in_life) ليس لها دليل مباشر في البيانات، اكتب فيها حرفياً: \"{UNOBSERVED_LABEL}\".\n"
         "3. كل Persona لازم تتضمن مصفوفة `evidence_quotes` فيها اقتباسات حرفية أو أرقام/عروض مرصودة من البيانات المرفقة فقط.\n"
-        "4. كل عنصر في `consumer_insights` (من 3 إلى 5 رؤى حادة بصياغة وكالة تسويق مصرية طبيعية) لازم يربط الرؤية باقتباس حرفي أو حقيقة مرصودة في `evidence_quote` واسم المصدر في `source` (مثل: تعليقات فيسبوك / عروض TikTok / إعلان Meta / ريلز إنستجرام / خرائط جوجل).\n"
-        "5. إذا لم تتوفر أدلة كافية لشريحة ثانية (`persona_2`) اترك `evidence_quotes` فارغة واكتب القيمة غير المرصودة حرفياً.\n\n"
+        f"4. كل عنصر في `consumer_insights` (من 3 إلى 5 رؤى حادة بصياغة وكالة تسويق مصرية طبيعية) لازم يربط الرؤية باقتباس حرفي أو حقيقة مرصودة في `evidence_quote` واسم المصدر في `source` مأخوذ حصرياً من المصادر الفعلية التالية فقط: {', '.join(allowed_sources)}.\n"
+        "5. إذا لم تتوفر أدلة كافية لشريحة ثانية (`persona_2`) اترك `evidence_quotes` فارغة واكتب القيمة غير المرصودة حرفياً.\n"
+        f"{small_voc_rule}\n"
         "أرجع JSON فقط بهذا الهيكل الدقيق:\n"
         "{\n"
         '  "persona_1": {"title": "...", "demographics": "...", "psychographics": "...", "buying_behaviour": "...", "day_in_life": "...", "evidence_quotes": ["..."]},\n'
@@ -268,8 +305,15 @@ def synthesize_personas_and_insights(
         "synthesized_at": now_iso,
         "model": res.get("model"),
         "evidence_counts": counts,
+        "allowed_sources": allowed_sources,
+        "voc_sample_warning": voc_count < 5,
+        "confidence": "tentative" if voc_count < 5 else "evidence_backed",
         "persona_1": _enforce_persona_contract(parsed.get("persona_1"), "الشريحة الأساسية (Persona 1)"),
         "persona_2": _enforce_persona_contract(parsed.get("persona_2"), "الشريحة الثانوية (Persona 2)"),
-        "consumer_insights": _enforce_insights_contract(parsed.get("consumer_insights")),
+        "consumer_insights": _enforce_insights_contract(
+            parsed.get("consumer_insights"),
+            allowed_sources=allowed_sources,
+            voc_count=voc_count,
+        ),
     }
     return synthesis, res.get("token_usage"), diag

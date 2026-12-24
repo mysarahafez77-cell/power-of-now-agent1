@@ -36,9 +36,9 @@
 |---|---|
 | [**AGENTS.md**](AGENTS.md) | غرفة التحكم: فريق الأجنحة الـ 3، الأوامر الـ 11، التوجيه الشرطي، بوابة الجودة، وقاعدة الرفع التلقائي الآمن على GitHub |
 | [**جرد المستودع والبيئة والأمان**](docs/01-inventory/REPO_AND_ENV_INVENTORY.md) | حصر الملفات، حزم Python، روابط الواجهة، خوادم MCP، وأسماء متغيرات `.env` |
-| [**المعمارية وقاعدة البيانات**](docs/02-architecture/SYSTEM_AND_DB_SCHEMA.md) | مخطط النظام الكامل وجداول Supabase الـ 7 وبنية `brand_dna` |
-| [**دليل الداشبورد والأوامر**](docs/03-outputs-and-usage/DASHBOARD_AND_COMMANDS.md) | شرح الأوضاع الثلاثة في الداشبورد واستخدام الأوامر اليومية |
-| [**متابعة التقدم**](docs/AGENT_1_PROGRESS.md) | قائمة المهام الحية (`T01`–`T25` — Waves 1–4) ونسبة الإنجاز المعتمدة |
+| [**المعمارية وقاعدة البيانات**](docs/02-architecture/SYSTEM_AND_DB_SCHEMA.md) | مخطط النظام الكامل وجداول Supabase الـ `11` (`9` لـ `Agent 1` + `agent2_runs` و`agent2_deliverables`) وبنية `brand_dna` |
+| [**دليل الداشبورد والأوامر**](docs/03-outputs-and-usage/DASHBOARD_AND_COMMANDS.md) | شرح الأوضاع الـ 3 (`رادار الصيد` / `مركز Agent 2` / `عرض العميل`) وثيمي `Power Mode` و`Obsidian Teal` والتقرير ذي الـ 6 بنود |
+| [**متابعة التقدم**](docs/AGENT_1_PROGRESS.md) | قائمة المهام الحية (`T01`–`T44`) ونسبة الإنجاز المعتمدة (`T34` مؤجلة لـ `v2`) |
 | [**سجل القرارات والمشاكل وحلولها**](docs/DECISIONS_AND_SOLUTIONS.md) | كل قرار منتج وكل عطل مكتشف وطريقة حله |
 | [**الأفكار المؤجلة (`Backlog`)**](docs/BACKLOG_IDEAS.md) | أفكار `v1.1+` و`Agent 2` (الموجود في مستودع `power-of-now-agent2` المستقل) |
 | [**سجل التغييرات (`CHANGELOG`)**](CHANGELOG.md) | سجل التحديثات والإصدارات |

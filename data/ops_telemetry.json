@@ -4464,5 +4464,126 @@
     ],
     "verdict": "PASS",
     "error": null
+  },
+  {
+    "timestamp": "2026-12-24T19:15:26.633026+00:00",
+    "command": "RUN AGENT 1",
+    "brand_name": "Slava Clothing",
+    "governorate": "Ismailia",
+    "category": "Men's Casual Wear",
+    "duration": {
+      "total_s": 670.79,
+      "per_platform": {
+        "vision_s": 49.69,
+        "facebook_s": 128.52,
+        "instagram_s": 14.43,
+        "tiktok_s": 24.31,
+        "meta_ads_s": 2.95,
+        "maps_s": 8.19,
+        "video_s": 385.9,
+        "synthesis_s": 9.43
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 19516,
+      "output_tokens": 1311,
+      "total_tokens": 20827,
+      "est_cost_usd": 0.002476,
+      "calls": 6
+    },
+    "gemini_diagnostics": [
+      {
+        "stage": "vision",
+        "ok": true,
+        "status": "analyzed (gemini-flash-lite-latest)",
+        "http_status": 200,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/1375260480275183/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/3792124194258138/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "marketing_synthesizer",
+        "ok": true,
+        "model": "gemini-3.1-flash-lite-preview",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": "JSONDecodeError: Expecting value: line 23 column 5 (char 935)"
+          },
+          {
+            "model": "gemini-3.1-flash-lite-preview",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      }
+    ],
+    "completeness_pct": 100,
+    "filled_fields": 12,
+    "applicable_fields": 12,
+    "empty_field_diagnoses": {},
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video",
+      "product-marketing"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "active_investigator_v1_5",
+      "instagram_scraper",
+      "tiktok_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "offer_tracker",
+      "marketing_synthesizer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
   }
 ]

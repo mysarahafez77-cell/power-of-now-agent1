@@ -7,7 +7,7 @@ window.AGENT2_TRACKER_SEED = {
     title: "لوحة تتبع فحص وتطوير Agent 2",
     subtitle: "3 محاور فحص (Agent | Workflow | Skills × M1–M6) · استخراج النصوص الدقيقة وبوابة الموافقة · مقارنة قبل/بعد بطبقتين على 7 براندات",
     updatedAt: "2026-12-27",
-    activePhase: "phase-2",
+    activePhase: "phase-3",
     cohortName: "Ismailia 7-Brand Cohort",
     agentVersionBefore: "v2.0.0 (Baseline — الجولة 1)",
     agentVersionAfter: "v2.1.0 (Post-Upgrade — الجولة 2)"
@@ -71,7 +71,7 @@ window.AGENT2_TRACKER_SEED = {
       status: "done",
       gate: false,
       owner: "Agent 2",
-      evidenceNote: "7/7 براندات v2.0.0 × 6 مخرجات منظّمة = 42 مخرجاً مرفوعة في Supabase (agent2_runs / agent2_deliverables) + إصلاح evidence_package_adapter.py.",
+      evidenceNote: "Commit c192988 على origin/main — 7/7 براندات v2.0.0 × 6 مخرجات منظّمة = 42 مخرجاً مرفوعة في Supabase + إصلاح evidence_package_adapter.py.",
       updatedAt: "2026-12-27"
     },
     {
@@ -79,10 +79,10 @@ window.AGENT2_TRACKER_SEED = {
       phaseId: "phase-2",
       title: "فحص الـ 7 براندات بمسطرة الطبقتين (أ + ب) وتسجيل جولة 1",
       description: "تقييم كل براند بـ Layer A (نجاح/رسوب صارم) و Layer B (6 معايير وكالة من 1 إلى 5 بالأدلة).",
-      status: "pending",
+      status: "done",
       gate: false,
       owner: "Orchestrator + Wing 3",
-      evidenceNote: "",
+      evidenceNote: "Layer A: 0/7 نجاح صارم (رسوب موحّد في ai-tells: em-dashes + Not X—Y + قالب متماثل). Layer B: متوسط الدفعة 2.5/5 (106/210). أضعف معيارين: اقتصاديات العرض 1.9 وترابط القمع 2.0.",
       updatedAt: "2026-12-27"
     },
     {
@@ -225,16 +225,16 @@ window.AGENT2_TRACKER_SEED = {
       isNew: false,
       pipelineStage: "round1_done",
       urls: { fb: "", ig: "", tt: "" },
-      notes: "جولة 1 مثبّتة في Supabase (stage03-v2-dryrun · 6 مخرجات v2.0.0) — جاهز لفحص A2-04.",
+      notes: "جولة 1 مثبّتة في Supabase (stage03-v2-dryrun · 6 مخرجات v2.0.0) — تم فحص A2-04 (2.7/5).",
       round1: {
-        layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
+        layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
-          entry_wedge: { score: null, note: "" },
-          swap_test: { score: null, note: "" },
-          offer_economics: { score: null, note: "" },
-          funnel_closing: { score: null, note: "" },
-          execution_readiness: { score: null, note: "" },
-          pitch_convincingness: { score: null, note: "" }
+          entry_wedge: { score: 4, note: "6/9 تعليقات منيو (66.7%) ومعدل رد علني 11.1% فقط على ريلز 188K." },
+          swap_test: { score: 2, note: "عنوان الحملة وشريحة 1 عامّة؛ تمييز ضعيف أمام منافسي البرجر والتيك أواي." },
+          offer_economics: { score: 2, note: "يذكر عرض 150 ج ومنتصف الأسبوع مشروطاً بدون هيكلة كومبو/إضافات أو هامش." },
+          funnel_closing: { score: 2, note: "SUB-01 يعد بنظام ردود علنية لكنه يُسلّم 0 سكريبت رد كومنت أو واتساب جاهز." },
+          execution_readiness: { score: 3, note: "زاوية ريل الشيف ورابط المنيو واضحان، لكن creative_prompt نص إنجليزي لصورة AI بدل Shot List عربي." },
+          pitch_convincingness: { score: 3, note: "هوك أرقام قوي (188K و6/9)، لكن 3 اعتراضات عامة و6 شرائح قالب مكرر." }
         },
         deltaSummary: ""
       },
@@ -260,16 +260,16 @@ window.AGENT2_TRACKER_SEED = {
       isNew: false,
       pipelineStage: "round1_done",
       urls: { fb: "", ig: "", tt: "" },
-      notes: "جولة 1 مثبّتة في Supabase (gemo-burger-v2-run1 · 6 مخرجات v2.0.0) — جاهز لفحص A2-04.",
+      notes: "جولة 1 مثبّتة في Supabase (gemo-burger-v2-run1 · 6 مخرجات v2.0.0) — تم فحص A2-04 (2.5/5).",
       round1: {
-        layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
+        layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
-          entry_wedge: { score: null, note: "" },
-          swap_test: { score: null, note: "" },
-          offer_economics: { score: null, note: "" },
-          funnel_closing: { score: null, note: "" },
-          execution_readiness: { score: null, note: "" },
-          pitch_convincingness: { score: null, note: "" }
+          entry_wedge: { score: 4, note: "51 صنف منيو مؤرشف + تسريب 'تم الرد' بالخاص + تقييم 4.8/5 بدون ساعات Maps." },
+          swap_test: { score: 2, note: "قالب حملة وشرائح شبه متطابق مع Arabawy — يفشل في Swap Test." },
+          offer_economics: { score: 2, note: "يسمّي أبطال المنيو (Gemo/Smash/Bombo) لكن بلا هيكلة كومبو أو وجبة عائلية/upsell." },
+          funnel_closing: { score: 2, note: "يعد بـ Zero-Leak Reply System بدون أي سكريبت رد كومنت أو واتساب للنسخ المباشر." },
+          execution_readiness: { score: 2, note: "برومبتات صور إنجليزية ولا يوجد Beat Sheet / Shot List عربي للموبايل رغم تفعيل video." },
+          pitch_convincingness: { score: 3, note: "يستشهد بـ 4.8/5 و'تم الرد' لكن باعتراضين عامين فقط وشرائح قالبية." }
         },
         deltaSummary: ""
       },
@@ -295,16 +295,16 @@ window.AGENT2_TRACKER_SEED = {
       isNew: false,
       pipelineStage: "round1_done",
       urls: { fb: "https://www.facebook.com/friocoffeehouse/", ig: "", tt: "" },
-      notes: "جولة 1 مثبّتة في Supabase (frio-coffee-house-v2-run1 · 6 مخرجات v2.0.0 · 6 إعلانات Meta · رابط IG _u/ مكسور · VoC=0).",
+      notes: "جولة 1 مثبّتة في Supabase (frio-coffee-house-v2-run1 · 6 مخرجات v2.0.0) — تم فحص A2-04 (2.7/5).",
       round1: {
-        layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
+        layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
-          entry_wedge: { score: null, note: "" },
-          swap_test: { score: null, note: "" },
-          offer_economics: { score: null, note: "" },
-          funnel_closing: { score: null, note: "" },
-          execution_readiness: { score: null, note: "" },
-          pitch_convincingness: { score: null, note: "" }
+          entry_wedge: { score: 4, note: "التقاط تجاري حاد: الكافيه الوحيد بـ 6 إعلانات Meta بدون سعر + رابط IG _u/ مكسور." },
+          swap_test: { score: 3, note: "يوظّف فوارق حقيقية (EPISODE 11: Sea smoke Sandwich 52K + الإخوة الأربعة) رغم قالب الحملة المكرر." },
+          offer_economics: { score: 2, note: "يسأل عن كومبو صباحي في Discovery فقط؛ صفر تصميم عرض كافيه (مشروب+صنف / ركود)." },
+          funnel_closing: { score: 2, note: "لا يوجد سكريبت إغلاق من الإعلان إلى DM/واتساب أو رد كومنت؛ روابط tel: فقط." },
+          execution_readiness: { score: 2, note: "برومبتات صور إنجليزية بدل سكريبت تصوير موبايل عربي للحلقة EPISODE 12." },
+          pitch_convincingness: { score: 3, note: "زاوية هدر الإعلانات قوية لكن باعتراضين عامين وشرائح قالبية." }
         },
         deltaSummary: ""
       },
@@ -330,16 +330,16 @@ window.AGENT2_TRACKER_SEED = {
       isNew: false,
       pipelineStage: "round1_done",
       urls: { fb: "", ig: "", tt: "" },
-      notes: "جولة 1 مثبّتة في Supabase (slava-clothing-v2-run1 · 6 مخرجات v2.0.0) — جاهز لفحص A2-04.",
+      notes: "جولة 1 مثبّتة في Supabase (slava-clothing-v2-run1 · 6 مخرجات v2.0.0) — تم فحص A2-04 (2.8/5).",
       round1: {
-        layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
+        layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
-          entry_wedge: { score: null, note: "" },
-          swap_test: { score: null, note: "" },
-          offer_economics: { score: null, note: "" },
-          funnel_closing: { score: null, note: "" },
-          execution_readiness: { score: null, note: "" },
-          pitch_convincingness: { score: null, note: "" }
+          entry_wedge: { score: 4, note: "يلتقط تسريب البيع بدقة: سؤال 'المقاسات' رُدّ عليه '٧٥٠' فقط بدون مقاس أو رابط على 500K." },
+          swap_test: { score: 3, note: "يربط slavaclothing.com و24 ش النيل و500K لكن الرسالة لا تزال قابلة للتركيب جزئياً على منافس." },
+          offer_economics: { score: 2, note: "أسعار قطع مفردة فقط (670/850)؛ صفر اقتصاديات ملابس (طقم/ضمان استبدال/حد شحن مجاني)." },
+          funnel_closing: { score: 2, note: "يعد بـ Size & Price Reply Flow بدون أي سكريبت رد كومنت أو مساعد مقاس واتساب جاهز." },
+          execution_readiness: { score: 3, note: "يتضمن CTA طول/وزن على واتساب وأسعار حقيقية، لكن ينقصه Shot List عربي لفحص التلبيس." },
+          pitch_convincingness: { score: 3, note: "يستشهد بدليل 'المقاسات → ٧٥٠' مباشرة، لكن اعتراضان فقط وشرائح قالبية." }
         },
         deltaSummary: ""
       },
@@ -365,16 +365,16 @@ window.AGENT2_TRACKER_SEED = {
       isNew: true,
       pipelineStage: "round1_done",
       urls: { fb: "https://www.facebook.com/rootsroastery", ig: "https://www.instagram.com/roots__roastery/", tt: "" },
-      notes: "جولة 1 مثبّتة في Supabase (roots-v2-run1 · 6 مخرجات v2.0.0 · FB 13K / IG 27.1K · 60 صنف منيو مؤرشف · VoC=2).",
+      notes: "جولة 1 مثبّتة في Supabase (roots-v2-run1 · 6 مخرجات v2.0.0) — تم فحص A2-04 (2.3/5).",
       round1: {
-        layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
+        layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
-          entry_wedge: { score: null, note: "" },
-          swap_test: { score: null, note: "" },
-          offer_economics: { score: null, note: "" },
-          funnel_closing: { score: null, note: "" },
-          execution_readiness: { score: null, note: "" },
-          pitch_convincingness: { score: null, note: "" }
+          entry_wedge: { score: 3, note: "يرصد 224K وPlus Code و60 صنف بن، لكنه يكتفي بزاوية 'تثبيت العنوان والمنيو' دون استثمار ميزة المحمصة." },
+          swap_test: { score: 3, note: "يوظّف 'إحنا مش بتوع أي حاجة' و5 توليفات بن، لكن هيكل SUB-R01..R04 مطابق لباقي الكافيهات." },
+          offer_economics: { score: 2, note: "يغيب عنه اقتصاديات المحمصة (عبوات بن تجزئة/باقة تذوق + فطار + أوقات ركود)." },
+          funnel_closing: { score: 2, note: "لا يوجد سكريبت رد جاهز لـ 'فين المكان' أو 'ممكن منيو الفطار' أو إغلاق طلب واتساب." },
+          execution_readiness: { score: 2, note: "برومبتات صور إنجليزية بدل Beat Sheet عربي لريل POV بالموبايل." },
+          pitch_convincingness: { score: 2, note: "اعتراضان ناعمان فقط؛ لا يترجم ضياع فرص 224K مشاهدة لخسارة تجارية تلزم صاحب المحل بمكالمة." }
         },
         deltaSummary: ""
       },
@@ -400,16 +400,16 @@ window.AGENT2_TRACKER_SEED = {
       isNew: true,
       pipelineStage: "round1_done",
       urls: { fb: "https://www.facebook.com/people/Noieg/100072495937766/", ig: "https://www.instagram.com/noi.eg/", tt: "" },
-      notes: "جولة 1 مثبّتة في Supabase (noi-eg-v2-run1 · 6 مخرجات v2.0.0 · FB 10K / IG 36.1K · VoC=5 مجاملات).",
+      notes: "جولة 1 مثبّتة في Supabase (noi-eg-v2-run1 · 6 مخرجات v2.0.0) — تم فحص A2-04 (2.2/5).",
       round1: {
-        layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
+        layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
-          entry_wedge: { score: null, note: "" },
-          swap_test: { score: null, note: "" },
-          offer_economics: { score: null, note: "" },
-          funnel_closing: { score: null, note: "" },
-          execution_readiness: { score: null, note: "" },
-          pitch_convincingness: { score: null, note: "" }
+          entry_wedge: { score: 3, note: "يرصد بصدق 36.1K و5 تعليقات مجاملات وhidden_dm، لكن زاوية الدخول عامة ('أضف CTA وثبّت المنيو')." },
+          swap_test: { score: 3, note: "يحافظ على نبرة Noi المرحة وماتشا/هوت شوكليت، لكن معمارية الحملة مطابقة لـ Roots وFrio." },
+          offer_economics: { score: 1, note: "صفر اقتصاديات كافيه: لا Pairing موسمي ولا عرض أوقات ركود ولا آلية رفع متوسط الفاتورة." },
+          funnel_closing: { score: 2, note: "يطلب CTA في آخر ثانيتين بدون كتابة النص الفعلي أو سكريبت رد كومنت/واتساب." },
+          execution_readiness: { score: 2, note: "برومبتات صور إنجليزية بدون سكريبت تصوير موبايل كوميدي يطابق فورمات Noi." },
+          pitch_convincingness: { score: 2, note: "أضعف إقناع تجاري: يسهل على المالك القول 'هويتنا شغالة' لغياب وزن تجاري مقنع." }
         },
         deltaSummary: ""
       },
@@ -435,16 +435,16 @@ window.AGENT2_TRACKER_SEED = {
       isNew: true,
       pipelineStage: "round1_done",
       urls: { fb: "https://www.facebook.com/Antiguoo.eg", ig: "https://www.instagram.com/antiguo.eg/", tt: "" },
-      notes: "جولة 1 مثبّتة في Supabase (antiguo-v2-run1 · 6 مخرجات v2.0.0 · FB 3.5K / IG 46.1K · Sector Guard: Apparel · VoC=1).",
+      notes: "جولة 1 مثبّتة في Supabase (antiguo-v2-run1 · 6 مخرجات v2.0.0) — تم فحص A2-04 (2.5/5).",
       round1: {
-        layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
+        layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
-          entry_wedge: { score: null, note: "" },
-          swap_test: { score: null, note: "" },
-          offer_economics: { score: null, note: "" },
-          funnel_closing: { score: null, note: "" },
-          execution_readiness: { score: null, note: "" },
-          pitch_convincingness: { score: null, note: "" }
+          entry_wedge: { score: 4, note: "رصد قوي: 46.1K IG (13× FB) + تقييم 5.0/5 بملاحظة خطأ '24 ساعة' + تسريب 'بكم'." },
+          swap_test: { score: 2, note: "يذكر Smart×Casual والبراندات، لكن لا يميّز Antiguo بوضوح عن Slava وHEDMA وSun." },
+          offer_economics: { score: 2, note: "يذكر تنسيق طقم بدون هيكلة Bundle أو ضمان مقاس/استبدال أو سياسة شحن واضحة." },
+          funnel_closing: { score: 2, note: "يعد بـ Price+Size+Exchange Reply System بدون أي سكريبت رد كومنت أو واتساب فعلي." },
+          execution_readiness: { score: 2, note: "برومبتات صور إنجليزية بدل Shot List عربي لتنسيق/تجربة اللبس بالموبايل." },
+          pitch_convincingness: { score: 3, note: "افتتاحية 13× IG و24h Maps قوية، لكن الاعتراضات والشرائح قالبية." }
         },
         deltaSummary: ""
       },

@@ -7,7 +7,7 @@ window.AGENT2_TRACKER_SEED = {
     title: "لوحة تتبع فحص وتطوير Agent 2",
     subtitle: "3 محاور فحص (Agent | Workflow | Skills × M1–M6) · استخراج النصوص الدقيقة وبوابة الموافقة · مقارنة قبل/بعد بطبقتين على 7 براندات",
     updatedAt: "2026-12-27",
-    activePhase: "phase-3",
+    activePhase: "phase-4",
     cohortName: "Ismailia 7-Brand Cohort",
     agentVersionBefore: "v2.0.0 (Baseline — الجولة 1)",
     agentVersionAfter: "v2.1.0 (Post-Upgrade — الجولة 2)"
@@ -112,10 +112,10 @@ window.AGENT2_TRACKER_SEED = {
       phaseId: "phase-3",
       title: "قراءة الملفات المختارة واستخراج النصوص الدقيقة (Exact Fit Texts)",
       description: "استخراج الـ Framework / Checklist / القالب المناسب وتطويعه للسوق المصري، ثم عرضه في ⛔ بوابة موافقة المالك.",
-      status: "review",
+      status: "done",
       gate: true,
       owner: "Founder Approval Gate",
-      evidenceNote: "14 بنداً (EX-01–EX-13) معتمدة بالكامل من الـ Chief Orchestrator المستقل بعد تطبيق 13 تعديلاً — بانتظار موافقة المالك في docs/AGENT_2_EXTRACTION_GATE.md (0 تعديل داخل power-of-now-agent2/).",
+      evidenceNote: "Commit f821c99 على origin/main — موافقة المالك (Dn) على جميع البنود الـ 14 (EX-01–EX-13 مع EX-09a/b) في docs/AGENT_2_EXTRACTION_GATE.md.",
       updatedAt: "2026-12-27"
     },
     {
@@ -123,10 +123,10 @@ window.AGENT2_TRACKER_SEED = {
       phaseId: "phase-4",
       title: "تطبيق النصوص والتعديلات المعتمدة على Agent / Workflow / Skills",
       description: "تطبيق البنود التي حصلت على حالة «معتمد» فقط داخل power-of-now-agent2/ وتوثيق كل تغيير.",
-      status: "pending",
+      status: "done",
       gate: false,
       owner: "Orchestrator",
-      evidenceNote: "",
+      evidenceNote: "Agent 2 v2.1.0: تطبيق 14/14 بنداً في 12 ملفاً + إنشاء references/stage03-v2.1-schema.json + تهيئة 7/7 learning_log.json معزولة (verify_a208.py: 0 failures). بانتظار موافقة المالك على الـ commit/push.",
       updatedAt: "2026-12-27"
     },
     {
@@ -687,11 +687,11 @@ window.AGENT2_TRACKER_SEED = {
       sourceUrl: "coreyhaines31/marketingskills/offers + sushpadhye6789/retail-marketing-skills/{strategy-consistency-check, first-principles}",
       extractedText: "6-slot Offer Scaffolding بوضع [سعر يُؤكَّد] / [هامش يُؤكَّد] / [Human Entry Required] للرقم الناقص فقط + جدول strategy_options إلزامي (A/B/C) + بوابة اتساق ومنع نسخ القوالب (إحالة إلى positioning §2.1 للـ Swap Test). التفاصيل الكاملة في docs/AGENT_2_EXTRACTION_GATE.md.",
       rationale: "معتمد من Chief Orchestrator بعد 4 تعديلات (توحيد source+captured_at وHuman Entry Required وإزالة الشرطات الطويلة وإحالة Swap Test).",
-      approvalStatus: "pending_review",
-      appliedInA208: false,
-      founderNote: "",
+      approvalStatus: "approved",
+      appliedInA208: true,
+      founderNote: "معتمد من المالك (Dn) ومطبّق في A2-08 (Agent 2 v2.1.0).",
       createdAt: "2026-12-27",
-      decidedAt: ""
+      decidedAt: "2026-12-27"
     },
     {
       id: "EX-02",
@@ -704,11 +704,11 @@ window.AGENT2_TRACKER_SEED = {
       sourceUrl: "sushpadhye6789/retail-marketing-skills/{pricing, offers} + coreyhaines31/marketingskills/offers",
       extractedText: "مسار الكافيه والمحمصة (Drink+Food Pairing، Off-Peak Seating مشروط بساعات العمل و### 5 Dayparting، Bean Starter Pack للمحامص فقط) + سلم Good-Better-Best للمطاعم + No Discount-to-Acquire عند غياب Brand Tier المؤكد.",
       rationale: "معتمد من Chief Orchestrator بعد 4 تعديلات (إزالة افتراض الواي فاي والمطبوع وربط Brand Tier المفقود).",
-      approvalStatus: "pending_review",
-      appliedInA208: false,
-      founderNote: "",
+      approvalStatus: "approved",
+      appliedInA208: true,
+      founderNote: "معتمد من المالك (Dn) ومطبّق في A2-08 (Agent 2 v2.1.0).",
       createdAt: "2026-12-27",
-      decidedAt: ""
+      decidedAt: "2026-12-27"
     },
     {
       id: "EX-03",
@@ -721,11 +721,11 @@ window.AGENT2_TRACKER_SEED = {
       sourceUrl: "sushpadhye6789/retail-marketing-skills/{overstock, offers, pricing}",
       extractedText: "Outfit Bundle (Good/Better/Best) + Size/Exchange Risk-Reversal + Free-Shipping AOV Threshold + تشخيص 5 أسباب لركود المقاسات + قناة التصريف حسب Brand Tier (مع قيد غياب Brand Tier المؤكد).",
       rationale: "معتمد من Chief Orchestrator بعد تعديلين (لن يُعاد توفيرها بدل تصنيعها للبوتيكات + fail-safe لغياب Brand Tier).",
-      approvalStatus: "pending_review",
-      appliedInA208: false,
-      founderNote: "",
+      approvalStatus: "approved",
+      appliedInA208: true,
+      founderNote: "معتمد من المالك (Dn) ومطبّق في A2-08 (Agent 2 v2.1.0).",
       createdAt: "2026-12-27",
-      decidedAt: ""
+      decidedAt: "2026-12-27"
     },
     {
       id: "EX-04",
@@ -738,11 +738,11 @@ window.AGENT2_TRACKER_SEED = {
       sourceUrl: "Fearofsnakes/pmm-skillset/positioning-audit + boringmarketer/positioning-angles",
       extractedText: "فرز Saturated/Contested/White Space (مع قيد < 3 منافسين) + Named-Competitor Swap Test كمالك وحيد داخل Agent 2 + Positioning Debt + قائمة علشان الكلام ده يبقى حقيقي.",
       rationale: "معتمد من Chief Orchestrator كمالك وحيد لقاعدة Swap Test لمنع التكرار عبر 4 ملفات.",
-      approvalStatus: "pending_review",
-      appliedInA208: false,
-      founderNote: "",
+      approvalStatus: "approved",
+      appliedInA208: true,
+      founderNote: "معتمد من المالك (Dn) ومطبّق في A2-08 (Agent 2 v2.1.0).",
       createdAt: "2026-12-27",
-      decidedAt: ""
+      decidedAt: "2026-12-27"
     },
     {
       id: "EX-05",
@@ -755,11 +755,11 @@ window.AGENT2_TRACKER_SEED = {
       sourceUrl: "boringmarketer/boring-marketing-skills/positioning-angles",
       extractedText: "Moment Split (فورية/يومية/مخطّط لها للمطاعم والملابس) + 8 مولّدات زوايا مع حظر كتابة أرقام مراحل Schwartz في المخرج المسلّم للمالك.",
       rationale: "معتمد من Chief Orchestrator بعد إضافة حارس منع اختلاق النتائج والمدد في Transformation.",
-      approvalStatus: "pending_review",
-      appliedInA208: false,
-      founderNote: "",
+      approvalStatus: "approved",
+      appliedInA208: true,
+      founderNote: "معتمد من المالك (Dn) ومطبّق في A2-08 (Agent 2 v2.1.0).",
       createdAt: "2026-12-27",
-      decidedAt: ""
+      decidedAt: "2026-12-27"
     },
     {
       id: "EX-06",
@@ -772,11 +772,11 @@ window.AGENT2_TRACKER_SEED = {
       sourceUrl: "sushpadhye6789/retail-marketing-skills/{first-principles, moat-builder, consistency}",
       extractedText: "اختبار المبادئ الأولى (4 ركائز) + اختيار Local B2C Moat واحد (Owned Audience / Brand / Habit / Location) + إحالة مختصرة لتدقيق أولويات ### 1.",
       rationale: "معتمد من Chief Orchestrator بعد تقليص تكرار ### 1 وإضافة (بإذن العميل إن وُجد).",
-      approvalStatus: "pending_review",
-      appliedInA208: false,
-      founderNote: "",
+      approvalStatus: "approved",
+      appliedInA208: true,
+      founderNote: "معتمد من المالك (Dn) ومطبّق في A2-08 (Agent 2 v2.1.0).",
       createdAt: "2026-12-27",
-      decidedAt: ""
+      decidedAt: "2026-12-27"
     },
     {
       id: "EX-07",
@@ -789,11 +789,11 @@ window.AGENT2_TRACKER_SEED = {
       sourceUrl: "Fearofsnakes/pmm-skillset/voc-synthesis",
       extractedText: "جدول Noise vs Weak Interest vs Substantive Signal + حفظ Echo Language + توحيد التكرار High (Confirmed) / Medium (Emerging) / Low (Anecdotal) + Say-Do Gap + ما لا نعرفه بعد.",
       rationale: "معتمد من Chief Orchestrator بعد توحيد المصطلح مع customer-research §3.",
-      approvalStatus: "pending_review",
-      appliedInA208: false,
-      founderNote: "",
+      approvalStatus: "approved",
+      appliedInA208: true,
+      founderNote: "معتمد من المالك (Dn) ومطبّق في A2-08 (Agent 2 v2.1.0).",
       createdAt: "2026-12-27",
-      decidedAt: ""
+      decidedAt: "2026-12-27"
     },
     {
       id: "EX-08",
@@ -806,11 +806,11 @@ window.AGENT2_TRACKER_SEED = {
       sourceUrl: "msitarzewski/agency-agents/carousel + arnabbagxd/Brand-building-skills/whatsapp-marketing",
       extractedText: "إلزام حقول three_part_hook، arabic_mobile_shot_list، carousel_outline، comment_reply_script، whatsapp_closing_flow + جدول 3 قطاعات (مطعم | كافيه/محمصة مع فصل البن | ملابس). ملاحظة A2-08: يتطلب تحديث stage03-v2 JSON schema بالتوازي.",
       rationale: "معتمد من Chief Orchestrator بعد فصل خصائص المحمصة عن الكافيه وتنبيه اعتمادية JSON schema.",
-      approvalStatus: "pending_review",
-      appliedInA208: false,
-      founderNote: "",
+      approvalStatus: "approved",
+      appliedInA208: true,
+      founderNote: "معتمد من المالك (Dn) ومطبّق في A2-08 (Agent 2 v2.1.0).",
       createdAt: "2026-12-27",
-      decidedAt: ""
+      decidedAt: "2026-12-27"
     },
     {
       id: "EX-09a",
@@ -823,11 +823,11 @@ window.AGENT2_TRACKER_SEED = {
       sourceUrl: "msitarzewski/agency-agents/carousel + boringmarketer/direct-response-copy",
       extractedText: "Read-or-Create إلزامي في الخطوة 0 (بـ Client Isolation) + تثبيت تعديلات المالك في checks[] + 3 سطور Delta-Loop في نهاية كل جولة (Applied Priors / Observed Delta / Next Brief Change).",
       rationale: "معتمد من Chief Orchestrator بعد تصحيح موضع الإدراج إلى ما بعد L34 خارج بلوك JSON.",
-      approvalStatus: "pending_review",
-      appliedInA208: false,
-      founderNote: "",
+      approvalStatus: "approved",
+      appliedInA208: true,
+      founderNote: "معتمد من المالك (Dn) ومطبّق في A2-08 (Agent 2 v2.1.0).",
       createdAt: "2026-12-27",
-      decidedAt: ""
+      decidedAt: "2026-12-27"
     },
     {
       id: "EX-09b",
@@ -840,11 +840,11 @@ window.AGENT2_TRACKER_SEED = {
       sourceUrl: "تدقيق داخلي مقابل video/SKILL.md",
       extractedText: "الإبقاء التام على L48 (بوابة الاتساق) وL56 (Fidelity Laddering)؛ وحذف التكرار فقط في L51–55 وL59–77 وتحديث إحالتي L24 وL82 إلى video/SKILL.md.",
       rationale: "معتمد من Chief Orchestrator بعد تصحيح خطأ خطير كان سيحذف بوابة الاتساق وFidelity Laddering.",
-      approvalStatus: "pending_review",
-      appliedInA208: false,
-      founderNote: "",
+      approvalStatus: "approved",
+      appliedInA208: true,
+      founderNote: "معتمد من المالك (Dn) ومطبّق في A2-08 (Agent 2 v2.1.0).",
       createdAt: "2026-12-27",
-      decidedAt: ""
+      decidedAt: "2026-12-27"
     },
     {
       id: "EX-10",
@@ -857,11 +857,11 @@ window.AGENT2_TRACKER_SEED = {
       sourceUrl: "arnabbagxd/Brand-building-skills/whatsapp-marketing + boringmarketer/direct-response-copy",
       extractedText: "DR Micro-Formula (4 قطع) + 3-Turn Opt-in Closing Scripts مفصولة لـ: (1) مطعم (2) كافيه مشروب/جلسة (3) محمصة/بن عند ثبوته (4) ملابس/ريتيل، مع ملاحظة استبدال [...] قبل الإرسال الفعلي.",
       rationale: "معتمد من Chief Orchestrator بعد فصل الكافيه عن المحمصة وإزالة افتراض V60 و'المقاس المضمون'.",
-      approvalStatus: "pending_review",
-      appliedInA208: false,
-      founderNote: "",
+      approvalStatus: "approved",
+      appliedInA208: true,
+      founderNote: "معتمد من المالك (Dn) ومطبّق في A2-08 (Agent 2 v2.1.0).",
       createdAt: "2026-12-27",
-      decidedAt: ""
+      decidedAt: "2026-12-27"
     },
     {
       id: "EX-11",
@@ -874,11 +874,11 @@ window.AGENT2_TRACKER_SEED = {
       sourceUrl: "sushpadhye6789/retail-marketing-skills/no-ai-slop + heydamir/unslop (CC-BY-4.0)",
       extractedText: "بوابة صامتة من 7 بنود قبل الحفظ: Em-Dash Ban، No Contrast/Colon Reveals (تُدمج مع L59)، إحالة Swap Test لـ positioning §2.1، No Perfect Balance، Retail Copy Check، نظافة RTL البصرية (unslop)، Detect vs Edit.",
       rationale: "معتمد من Chief Orchestrator بعد 4 تعديلات وتوضيح حدود عدم إزالة تقارير الفحص الداخلية.",
-      approvalStatus: "pending_review",
-      appliedInA208: false,
-      founderNote: "",
+      approvalStatus: "approved",
+      appliedInA208: true,
+      founderNote: "معتمد من المالك (Dn) ومطبّق في A2-08 (Agent 2 v2.1.0).",
       createdAt: "2026-12-27",
-      decidedAt: ""
+      decidedAt: "2026-12-27"
     },
     {
       id: "EX-12",
@@ -891,11 +891,11 @@ window.AGENT2_TRACKER_SEED = {
       sourceUrl: "msitarzewski/agency-agents/carousel + boringmarketer/direct-response-copy",
       extractedText: "كاروسيل 4–6 شرائح مرنة (Hook → Pain → Proof → Option → Offer → CTA) بصيغة JPG/PNG ومنطقة آمنة ~26% (500px على 9:16 وفق short-form-video-specs.md) + تصنيفات وعي داخلية (واعي بالمشكلة) + Promise-Match.",
       rationale: "معتمد من Chief Orchestrator بعد تصحيح 'مشكلجي' → 'واعي بالمشكلة' وتصحيح 20% → ~26%.",
-      approvalStatus: "pending_review",
-      appliedInA208: false,
-      founderNote: "",
+      approvalStatus: "approved",
+      appliedInA208: true,
+      founderNote: "معتمد من المالك (Dn) ومطبّق في A2-08 (Agent 2 v2.1.0).",
       createdAt: "2026-12-27",
-      decidedAt: ""
+      decidedAt: "2026-12-27"
     },
     {
       id: "EX-13",
@@ -908,11 +908,11 @@ window.AGENT2_TRACKER_SEED = {
       sourceUrl: "boringmarketer/pitch-the-fix + coreyhaines31/sales-enablement",
       extractedText: "2-Line Before/After WhatsApp Tear-Down (بدون مدد مفترضة، بحد أقصى 3 لمسات بعد موافقة المؤسس) + جدول 7 أعمدة مكتمل لـ 5 اعتراضات + Anti-Boilerplate 6-Slide Rule (إحالة Swap Test).",
       rationale: "معتمد من Chief Orchestrator بعد 7 تعديلات (حذف أسبوعين/10 دقايق/دقيقة واحدة واستعادة عمود الفئة).",
-      approvalStatus: "pending_review",
-      appliedInA208: false,
-      founderNote: "",
+      approvalStatus: "approved",
+      appliedInA208: true,
+      founderNote: "معتمد من المالك (Dn) ومطبّق في A2-08 (Agent 2 v2.1.0).",
       createdAt: "2026-12-27",
-      decidedAt: ""
+      decidedAt: "2026-12-27"
     }
   ]
 };

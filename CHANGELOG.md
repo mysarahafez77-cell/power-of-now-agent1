@@ -2,6 +2,16 @@
 
 All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documented here.
 
+## [v2.1.0-agent2-upgrade] - 2026-12-27
+
+### Added / Changed
+- **`A2-07` (`f821c99` pushed to `origin/main`) & `A2-08` (`Agent 2 v2.1.0` applied locally — pending commit/push approval):**
+  - Applied all `14` founder- and Orchestrator-approved items (`EX-01`–`EX-13` with `EX-09a`/`EX-09b`) across `12` files inside `power-of-now-agent2/` (`SKILL.md` bumped to `2.1.0`; `fnb-menu-engineering`, `retail-and-store-growth`, `positioning`, `marketing-strategy`, `customer-research`, `compound-learning`, `production-brief`, `copywriting`, `ad-creative`, `sales-enablement` bumped to `1.1.0`; `content-calendar` bumped to `1.0.1`).
+  - Added backward-compatible additive output contract `power-of-now-agent2/references/stage03-v2.1-schema.json` preserving all `dashboard/index.html` and `scripts/sync_agent2_to_supabase.py` fields while requiring `strategy_options`, `offer_scaffolding`, `three_part_hook`, `arabic_mobile_shot_list`, `carousel_outline`, `comment_reply_script`, `whatsapp_closing_flow`, `two_line_before_after_teardown`, `delta_loop_closeout`, and `anti_slop_gate_audit`.
+  - Initialized `7/7` strictly isolated `power-of-now-agent2/clients/<slug>/learning_log.json` files (git-ignored under `clients/`) seeded with each brand's Round 1 `A2-04` baseline learning and 3 hygiene/QA checks.
+  - Verified with automated hygiene/isolation suite (`verify_a208.py`: `0 failures`, `production-brief` preserves `بوابة الاتساق` and `Fidelity Laddering`, `compound-learning` `EX-09a` placed outside JSON fence, `sales-enablement` 7-column table complete, `0` banned tokens in newly added blocks).
+  - Updated `docs/AGENT_2_EXTRACTION_GATE.md`, `docs/AGENT_2_PROGRESS.md` (`8/10`, `80%`, active `Phase 4`, next `A2-09`), and `agent2-tracker/tracker-data.js` (`14/14` items `approved` & `appliedInA208: true`).
+
 ## [v2.0.1-agent2-tracker] - 2026-12-27
 
 ### Added / Fixed

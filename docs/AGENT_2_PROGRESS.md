@@ -5,9 +5,9 @@
 ---
 
 ## ملخص التقدم
-- **الإنجاز الكلي:** `6 / 10` (`60%`) + **`A2-07` في ⛔ بوابة موافقة المالك**
-- **المرحلة النشطة:** `المرحلة 3 — Synthesis (Agent / Workflow / Skills)`
-- **المهمة التالية:** `A2-07` — مراجعتك واعتمادك للنصوص الـ **`14`** المستخرجة في [`docs/AGENT_2_EXTRACTION_GATE.md`](AGENT_2_EXTRACTION_GATE.md) *(معتمدة بالكامل من الـ Chief Orchestrator المستقل)* قبل تطبيقها في `A2-08`
+- **الإنجاز الكلي:** `8 / 10` (`80%`)
+- **المرحلة النشطة:** `المرحلة 4 — Iteration (Delta Loop)`
+- **المهمة التالية:** `A2-09` — إعادة تشغيل `Agent 2 v2.1.0` على نفس الـ 7 براندات (جولة 2) وتحديث الداشبورد، بعد اعتماد رفع تعديلات `A2-08`
 - **آخر تحديث:** `2026-12-27`
 - **لوحة التتبع التفاعلية المستقلة:** `agent2-tracker/` (`http://127.0.0.1:8092/`)
 
@@ -23,8 +23,8 @@
 | `A2-04` | المرحلة 2 (Audit) | فحص الـ 7 براندات بمسطرة الطبقتين (أ: منع الهبد + ب: معايير الوكالة الـ 6) وتسجيل درجات وملاحظات جولة 1 | ✅ DONE | — | Commit `2077d98` على `origin/main` — `Layer A`: **`0/7`** · `Layer B`: **`2.5/5`** (`106/210`) |
 | `A2-05` | المرحلة 3 (Synthesis) | تشخيص الفجوات مقسّمة بالضبط لـ: **`Agent` \| `Workflow` \| `Skills`** (على المحطات `M1–M6`) | ✅ DONE | — | Commit `2b8950a` على `origin/main` — `3` فجوات `Agent` + `4` فجوات `Workflow` + `5` مهارات حرجة و`10` تحتاج تطوير |
 | `A2-06` | المرحلة 3 (Synthesis) | البحث في `References v8/v12` و`GitHub` والاتفاق مع المالك على الـ Skills الخارجية التي ستُقرأ | ✅ DONE | موافقة المصادر | تم اعتماد قراءة جميع الـ `10` مستودعات (`17` ملفاً) بقرار المالك وتحميلها وقراءتها بالكامل |
-| `A2-07` | المرحلة 3 (Synthesis) | قراءة ملفات الـ Skills المختارة سطر بسطر واستخراج النصوص الدقيقة (`Exact Fit Texts`) التي تحل الفجوات وعرضها في **⛔ بوابة الموافقة** | 👀 REVIEW | ⛔ بوابة موافقة المالك | تم استخراج **`14` بنداً** (`EX-01`–`EX-13` مع فصل `EX-09a/b`) واجتياز مراجعة الـ **Chief Orchestrator** المستقلة بعد تطبيق 13 تعديلاً — بانتظار موافقتك في [`AGENT_2_EXTRACTION_GATE.md`](AGENT_2_EXTRACTION_GATE.md) (`0` تعديل داخل `power-of-now-agent2/`) |
-| `A2-08` | المرحلة 4 (Iteration — Delta Loop) | تطبيق النصوص والتعديلات المعتمدة على `Agent` / `Workflow` / `Skills` | ⏳ PENDING | — | يُطبَّق فقط ما حصل على حالة `approved` في `A2-07` |
+| `A2-07` | المرحلة 3 (Synthesis) | قراءة ملفات الـ Skills المختارة سطر بسطر واستخراج النصوص الدقيقة (`Exact Fit Texts`) التي تحل الفجوات وعرضها في **⛔ بوابة الموافقة** | ✅ DONE | ⛔ بوابة موافقة المالك | Commit `f821c99` على `origin/main` — موافقة المالك (`Dn`) على الـ **`14` بنداً** (`EX-01`–`EX-13` مع فصل `EX-09a/b`) في [`AGENT_2_EXTRACTION_GATE.md`](AGENT_2_EXTRACTION_GATE.md) |
+| `A2-08` | المرحلة 4 (Iteration — Delta Loop) | تطبيق النصوص والتعديلات المعتمدة على `Agent` / `Workflow` / `Skills` | ✅ DONE | — | طُبّقت `14/14` بنود على `Agent 2 v2.1.0` (`12` ملفاً داخل `power-of-now-agent2/` + `references/stage03-v2.1-schema.json` + `7/7` ملفات `learning_log.json` معزولة). التحقق: `verify_a208.py` = `0 failures` *(بانتظار موافقة المالك على الـ commit/push)* |
 | `A2-09` | المرحلة 4 (Iteration — Delta Loop) | إعادة تشغيل `Agent 2` على نفس الـ 7 براندات (**جولة 2**) وتحديث الداشبورد | ⏳ PENDING | — | نفس الـ 7 براندات لضمان عدالة المقارنة |
 | `A2-10` | المرحلة 4 (Iteration — Delta Loop) | إصدار جدول المقارنة النهائي (**قبل vs بعد** على الطبقتين أ + ب) وملخص التطور (`Changelog`) | ⏳ PENDING | — | يُستخرج من لوحة `agent2-tracker/` بعد اكتمال جولة 2 |
 
@@ -175,5 +175,21 @@
 
 ---
 
-## سجل التطور والنصوص المعتمدة (`Changelog` — يُملأ في `A2-07` إلى `A2-10`)
-- لا توجد تعديلات مطبّقة على `Agent 2` بعد — هذا الملف يوثق نقطة البداية (`Baseline`) قبل بدء `A2-02`.
+## سجل التطور والنصوص المعتمدة (`Changelog` — `Agent 2 v2.0.0 → v2.1.0`)
+
+- **`2026-12-27` — `A2-07` ✅ DONE (`f821c99` على `origin/main`):** اعتماد المالك (`Dn`) للـ `14` بنداً (`EX-01`–`EX-13` مع `EX-09a`/`EX-09b`) في [`AGENT_2_EXTRACTION_GATE.md`](AGENT_2_EXTRACTION_GATE.md) بعد مراجعة الـ Chief Orchestrator المستقلة.
+- **`2026-12-27` — `A2-08` ✅ DONE (محلياً — بانتظار موافقة المالك على الـ commit/push):** ترقية **`power-of-now-agent2`** من `v2.0.0` إلى **`v2.1.0`** (`12` ملفاً معدلاً + `1` ملف Schema جديد + `7` ملفات `learning_log.json` محلية git-ignored):
+  1. `power-of-now-agent2/SKILL.md` (`2.0.0 → 2.1.0`): إضافة `EX-01` (`§2.1`: `Offer Scaffolding`، جدول `strategy_options`، منع نسخ القوالب)، `EX-08` (`### ط)`: عقد `content_cards_3phase` وتوجيه 3 قطاعات)، وتحديث صف `production-brief` للإحالة إلى `video`.
+  2. `power-of-now-agent2/references/stage03-v2.1-schema.json` (جديد): عقد JSON متوافق إضافياً بالكامل مع `scripts/sync_agent2_to_supabase.py` و`dashboard/index.html` ويُلزم بكل الحقول الجديدة (`strategy_options`, `offer_scaffolding`, `three_part_hook`, `arabic_mobile_shot_list`, `carousel_outline`, `comment_reply_script`, `whatsapp_closing_flow`, `two_line_before_after_teardown`, `delta_loop_closeout`, `anti_slop_gate_audit`).
+  3. `.agent/skills/fnb-menu-engineering/SKILL.md` (`1.0.0 → 1.1.0`): `EX-02` (`§3.1` مسار الكافيه والمحمصة + سلم `Good-Better-Best` للمطاعم + `No Discount-to-Acquire`).
+  4. `.agent/skills/retail-and-store-growth/SKILL.md` (`1.0.0 → 1.1.0`): `EX-03` (`§3.1` `Outfit Bundle`, `Size/Exchange Risk-Reversal`, `Free-Shipping AOV Threshold`, تشخيص 5 أسباب ركود المقاسات).
+  5. `.agent/skills/positioning/SKILL.md` (`1.0.0 → 1.1.0`): `EX-04` (`§2.1` **المالك الوحيد لـ `Named-Competitor Swap Test`** + `Claim Gate`) + `EX-05` (`§2.2` `Moment Split` + مولّدات الزوايا الـ 8).
+  6. `.agent/skills/marketing-strategy/SKILL.md` (`1.0.0 → 1.1.0`): `EX-06` (`§1.1` المبادئ الأولى + `Local B2C Moat Check` + تدقيق الأولويات).
+  7. `.agent/skills/customer-research/SKILL.md` (`1.0.0 → 1.1.0`): `EX-07` (`§2.1` فلترة `Noise / Weak Interest / Substantive Signal` قبل `VoC >= 5`).
+  8. `.agent/skills/compound-learning/SKILL.md` (`1.0.0 → 1.1.0`): `EX-09a` (بروتوكول الخطوة 0 `Read-or-Create` وحلقة `Delta-Loop` مُدرجاً خارج بلوك JSON بعد `L34`).
+  9. `.agent/skills/production-brief/SKILL.md` (`1.0.0 → 1.1.0`): `EX-09b` (حذف جدولي `Mobile Shot Lists` المكررين والإحالة إلى `video/SKILL.md` مع **الإبقاء التام على `بوابة الاتساق` و`Fidelity Laddering`**).
+  10. `.agent/skills/copywriting/SKILL.md` (`1.0.0 → 1.1.0`): `EX-10` (`DR Micro-Formula` + قوالب إغلاق 3 رسائل مفصولة لـ 4 مسارات) + `EX-11` (`Final Pre-Save Anti-Slop Gate` مندمجاً مع حظر النفي/التناقض في البند 3 بدون تكرار).
+  11. `.agent/skills/ad-creative/SKILL.md` (`1.0.0 → 1.1.0`): `EX-12` (`§5` قالب كاروسيل `4–6` شرائح بمنطقة آمنة `~26%` + تشخيص الهوك بـ `واعي بالمشكلة` و`Promise-Match`).
+  12. `.agent/skills/content-calendar/SKILL.md` (`1.0.0 → 1.0.1`): إحالة سطر واحد إلى `ad-creative §5`.
+  13. `.agent/skills/sales-enablement/SKILL.md` (`1.0.0 → 1.1.0`): `EX-13` (`2-Line Before/After Tear-Down` + جدول 7 أعمدة مكتمل لـ 5 اعتراضات + `Anti-Boilerplate 6-Slide Rule`).
+  14. `clients/<slug>/learning_log.json` (جديد، git-ignored تحت `clients/`): تهيئة `7/7` ملفات ذاكرة معزولة تماماً للبراندات السبعة (`arabawy`, `gemo-burger`, `frio-coffee-house`, `slava-clothing`, `roots`, `noi-eg`, `antiguo`) برصيد جولة 1 (`LRN-*-001`) و3 فحوص `checks[]`.

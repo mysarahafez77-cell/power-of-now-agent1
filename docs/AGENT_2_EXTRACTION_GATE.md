@@ -1,6 +1,7 @@
 # بوابة موافقة المالك: استخراج النصوص الدقيقة (`docs/AGENT_2_EXTRACTION_GATE.md` — `A2-07`)
 
-> **حالة البوابة:** `⛔ بانتظار موافقة المالك (Founder Approval Gate)` — **لم يُعدَّل أي حرف داخل `power-of-now-agent2/` بعد.**
+> **حالة البوابة:** **`✅ APPROVED BY FOUNDER & APPLIED IN A2-08 (Agent 2 v2.1.0 — 2026-12-27)`** — تم تطبيق جميع البنود الـ `14` داخل `power-of-now-agent2/` مع إنشاء `references/stage03-v2.1-schema.json` وتهيئة `7/7` ملفات `learning_log.json` معزولة (`verify_a208.py`: `0 failures`).
+> **اعتماد `A2-07` على `origin/main`:** Commit `f821c99`
 > **قرار الـ Chief Orchestrator المستقل:** **`✅ APPROVED (بعد تطبيق 13 تعديلاً إلزامياً من مراجعة الجودة)`** — انظر القسم 2 أدناه لتفاصيل كل ما اكتشفه وصحّحه الـ Orchestrator قبل عرض التقرير عليك.
 
 ---

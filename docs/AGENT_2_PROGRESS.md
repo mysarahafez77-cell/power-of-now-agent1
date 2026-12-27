@@ -5,9 +5,9 @@
 ---
 
 ## ملخص التقدم
-- **الإنجاز الكلي:** `5 / 10` (`50%`)
+- **الإنجاز الكلي:** `6 / 10` (`60%`) + **`A2-07` في ⛔ بوابة موافقة المالك**
 - **المرحلة النشطة:** `المرحلة 3 — Synthesis (Agent / Workflow / Skills)`
-- **المهمة التالية:** `A2-06` — البحث في `References v8` و`GitHub` والاتفاق مع المالك على الـ Skills الخارجية التي ستُقرأ
+- **المهمة التالية:** `A2-07` — مراجعتك واعتمادك للنصوص الـ **`14`** المستخرجة في [`docs/AGENT_2_EXTRACTION_GATE.md`](AGENT_2_EXTRACTION_GATE.md) *(معتمدة بالكامل من الـ Chief Orchestrator المستقل)* قبل تطبيقها في `A2-08`
 - **آخر تحديث:** `2026-12-27`
 - **لوحة التتبع التفاعلية المستقلة:** `agent2-tracker/` (`http://127.0.0.1:8092/`)
 
@@ -21,9 +21,9 @@
 | `A2-02` | المرحلة 1 (Run — Baseline) | سحب الـ 3 براندات الجدد بـ `Agent 1` (`Roots`, `Noi.eg`, `Antiguo`) بعد تأكيد روابطهم مع المالك (+ أي سكرين شوتس يدوية لو لزم) | ✅ DONE | تأكيد الروابط | `M06` (`68e8833`: `3/3 PASS`) + `M07` (`81f97f3`: `2/2 PASS 100%` — إضافة IG لـ `Roots` و`Noi.eg` وضبط تصنيف `Roots`؛ بدون سكرين شوتس) |
 | `A2-03` | المرحلة 1 (Run — Baseline) | تشغيل `Agent 2` الكامل على الـ 7 براندات وتثبيت **جولة 1 (`Baseline`)** على الداشبورد | ✅ DONE | — | Commit `c192988` على `origin/main` — `7/7` براندات × `6` مخرجات = **`42` مخرجاً** في Supabase + إصلاح `evidence_package_adapter.py` |
 | `A2-04` | المرحلة 2 (Audit) | فحص الـ 7 براندات بمسطرة الطبقتين (أ: منع الهبد + ب: معايير الوكالة الـ 6) وتسجيل درجات وملاحظات جولة 1 | ✅ DONE | — | Commit `2077d98` على `origin/main` — `Layer A`: **`0/7`** · `Layer B`: **`2.5/5`** (`106/210`) |
-| `A2-05` | المرحلة 3 (Synthesis) | تشخيص الفجوات مقسّمة بالضبط لـ: **`Agent` \| `Workflow` \| `Skills`** (على المحطات `M1–M6`) | ✅ DONE | — | `3` فجوات `Agent` + `4` فجوات `Workflow` + `5` مهارات حرجة (`positioning`, `fnb-menu-engineering`, `retail-and-store-growth`, `copywriting`, `video`) و`10` مهارات تحتاج تطوير |
-| `A2-06` | المرحلة 3 (Synthesis) | البحث في `References v8` و`GitHub` والاتفاق مع المالك على الـ Skills الخارجية التي ستُقرأ | ⏳ PENDING | موافقة المصادر | اختيار الملفات بناءً على الفجوات المثبتة في `A2-05` |
-| `A2-07` | المرحلة 3 (Synthesis) | قراءة ملفات الـ Skills المختارة سطر بسطر واستخراج النصوص الدقيقة (`Exact Fit Texts`) التي تحل الفجوات وعرضها في **⛔ بوابة الموافقة** | ⏳ PENDING | ⛔ بوابة موافقة المالك | ممنوع دخول أي حرف إلى ملفات `Agent 2` قبل موافقة المالك الصريحة |
+| `A2-05` | المرحلة 3 (Synthesis) | تشخيص الفجوات مقسّمة بالضبط لـ: **`Agent` \| `Workflow` \| `Skills`** (على المحطات `M1–M6`) | ✅ DONE | — | Commit `2b8950a` على `origin/main` — `3` فجوات `Agent` + `4` فجوات `Workflow` + `5` مهارات حرجة و`10` تحتاج تطوير |
+| `A2-06` | المرحلة 3 (Synthesis) | البحث في `References v8/v12` و`GitHub` والاتفاق مع المالك على الـ Skills الخارجية التي ستُقرأ | ✅ DONE | موافقة المصادر | تم اعتماد قراءة جميع الـ `10` مستودعات (`17` ملفاً) بقرار المالك وتحميلها وقراءتها بالكامل |
+| `A2-07` | المرحلة 3 (Synthesis) | قراءة ملفات الـ Skills المختارة سطر بسطر واستخراج النصوص الدقيقة (`Exact Fit Texts`) التي تحل الفجوات وعرضها في **⛔ بوابة الموافقة** | 👀 REVIEW | ⛔ بوابة موافقة المالك | تم استخراج **`14` بنداً** (`EX-01`–`EX-13` مع فصل `EX-09a/b`) واجتياز مراجعة الـ **Chief Orchestrator** المستقلة بعد تطبيق 13 تعديلاً — بانتظار موافقتك في [`AGENT_2_EXTRACTION_GATE.md`](AGENT_2_EXTRACTION_GATE.md) (`0` تعديل داخل `power-of-now-agent2/`) |
 | `A2-08` | المرحلة 4 (Iteration — Delta Loop) | تطبيق النصوص والتعديلات المعتمدة على `Agent` / `Workflow` / `Skills` | ⏳ PENDING | — | يُطبَّق فقط ما حصل على حالة `approved` في `A2-07` |
 | `A2-09` | المرحلة 4 (Iteration — Delta Loop) | إعادة تشغيل `Agent 2` على نفس الـ 7 براندات (**جولة 2**) وتحديث الداشبورد | ⏳ PENDING | — | نفس الـ 7 براندات لضمان عدالة المقارنة |
 | `A2-10` | المرحلة 4 (Iteration — Delta Loop) | إصدار جدول المقارنة النهائي (**قبل vs بعد** على الطبقتين أ + ب) وملخص التطور (`Changelog`) | ⏳ PENDING | — | يُستخرج من لوحة `agent2-tracker/` بعد اكتمال جولة 2 |
@@ -135,6 +135,24 @@
 2. البحث وعرض المهارات المرشحة من `references-dashboard-v8` و`GitHub` والاتفاق مع المالك على الملفات.
 3. قراءة ملفات الـ Skills الفعلية سطر بسطر واستخراج النص المناسب (`Framework` / `Checklist` / `Template`) وتطويعه للسوق المصري وحوكمتنا.
 4. **⛔ بوابة موافقة المالك:** عرض `(المشكلة ← المصدر ← النص المستخرج بالضبط وسبب اختياره)` — ولا يُعدَّل أي حرف في `Agent 2` بدون موافقة صريحة.
+
+---
+
+### قائمة المصادر المرشّحة (`A2-06` — `C1–C10` بانتظار موافقتك قبل القراءة في `A2-07`)
+> تم التحقق من وجود `references-dashboard-v12.html` (`140.5 KB` — أحدث من `v8`) على Google Drive والتحقق من مسارات الملفات الفعلية عبر GitHub API.
+
+| الكود | المحور / الفجوة | المصدر (`Repo`) | الملفات المرشحة للقراءة في `A2-07` | لماذا تحل الفجوة؟ |
+|---|---|---|---|---|
+| `C1` | `Agent` (`G-AG-01/02/03`) | `sushpadhye6789/retail-marketing-skills` | `skills/marketing-first-principles/SKILL.md` + `skills/strategy-consistency-check/SKILL.md` | عقلية استراتيجي تجاري ومنع تضارب/نسخ القالب عبر البراندات |
+| `C2` | **`M3` (`1.9/5` — الأضعف)** | `coreyhaines31/marketingskills` | `skills/offers/SKILL.md` | صياغة القيمة، التجميع (`Bundling`)، وتقليل مخاطرة العميل بدون حرق سعر |
+| `C3` | **`M3` (كافيه/محمصة + ملابس)** | `sushpadhye6789/retail-marketing-skills` | `skills/offers/SKILL.md` + `skills/pricing/SKILL.md` + `skills/overstock/SKILL.md` | اقتصاديات التجزئة والملابس (`Outfit Bundle`, شحن/استبدال) وعروض أوقات الركود |
+| `C4` | **`M2` (`Swap Test: 2.6/5`)** | `boringmarketer/boring-marketing-skills` | `skills/positioning-angles/SKILL.md` | زوايا تميّز محلية غير قابلة للتبديل مع المنافس |
+| `C5` | **`M2` (تموضع ضد منافس بالاسم)** | `Fearofsnakes/pmm-skillset` + `sushpadhye6789/retail-marketing-skills` | `skills/tier-1/positioning-audit/SKILL.md` + `skills/moat-builder/SKILL.md` | بوابة رفض التموضع العام وبناء ميزة محلية ضد منافس محدد في الإسماعيلية |
+| `C6` | **`M5` (إغلاق واتساب/`DM`: `2.0/5`)** | `arnabbagxd/Brand-building-skills` | `skills/whatsapp-marketing/SKILL.md` | قوالب إغلاق `Comment → DM → WhatsApp` في 3 رسائل قصيرة |
+| `C7` | **`M5` (هوك + كاروسيل + كوبي)** | `boringmarketer/boring-marketing-skills` + `msitarzewski/agency-agents` | `skills/direct-response-copy/SKILL.md` + `marketing/marketing-carousel-growth-engine.md` | هوكات توقف السكرول وبنية كاروسيل بيعية مباشرة |
+| `C8` | **`Layer A` (`ai-tells: 0/7`) + `G-WF-04`** | `sushpadhye6789/retail-marketing-skills` + `heydamir/unslop` | `skills/no-ai-slop/SKILL.md` + `heydamir/unslop` | بوابة إلزامية قبل الحفظ لمنع `—` و`Not X—Y` و`Perfect Balance` |
+| `C9` | **`M6` (`Pitch: 2.7/5` + اعتراضات)** | `boringmarketer/boring-marketing-skills` + `coreyhaines31/marketingskills` | `skills/pitch-the-fix/SKILL.md` + `skills/sales-enablement/SKILL.md` | تطوير عرض قبل/بعد ملموس و5 اعتراضات سوق مصري كاملة |
+| `C10` | **`M1` (جودة `VoC` — `Noi.eg`)** | `Fearofsnakes/pmm-skillset` | `skills/tier-2/voc-synthesis/SKILL.md` | فصل إشارات الشراء والألم عن المجاملات قبل احتساب `VoC >= 5` |
 
 ---
 

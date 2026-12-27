@@ -49,18 +49,18 @@ window.AGENT2_TRACKER_SEED = {
       status: "done",
       gate: false,
       owner: "Orchestrator",
-      evidenceNote: "تم إنشاء docs/AGENT_2_PROGRESS.md ولوحة agent2-tracker/ المعزولة بالكامل (T29 + T28) بتاريخ 2026-12-27.",
+      evidenceNote: "Commit b61adeb على origin/main — docs/AGENT_2_PROGRESS.md ولوحة agent2-tracker/ المعزولة (T29 + T28) بتاريخ 2026-12-27.",
       updatedAt: "2026-12-27"
     },
     {
       id: "A2-02",
       phaseId: "phase-1",
-      title: "سحب الـ 3 براندات الجدد بـ Agent 1 (Roots, Noi, Antiago)",
+      title: "سحب الـ 3 براندات الجدد بـ Agent 1 (Roots, Noi.eg, Antiguo)",
       description: "بعد تأكيد الروابط الرسمية ونشاط كل براند مع المالك (+ أي سكرين شوتس يدوية لو لزم).",
-      status: "pending",
+      status: "done",
       gate: false,
       owner: "Agent 1 + Founder",
-      evidenceNote: "بانتظار تأكيد الروابط الرسمية لـ Roots و Noi و Antiago قبل التشغيل.",
+      evidenceNote: "دفعة M06: 3/3 PASS (67,244 توكن / $0.00915 / 1020.2s) — تم التحقق من وجود الثلاثة في Supabase (local_battlefield).",
       updatedAt: "2026-12-27"
     },
     {
@@ -360,12 +360,12 @@ window.AGENT2_TRACKER_SEED = {
       id: "roots",
       name: "Roots",
       sector: "كافيه",
-      subSector: "جديد — بانتظار تأكيد النشاط والرابط",
+      subSector: "auto (مطلوب تصنيف: Cafes & Specialty Coffee)",
       governorate: "Ismailia",
       isNew: true,
-      pipelineStage: "awaiting_url",
-      urls: { fb: "", ig: "", tt: "" },
-      notes: "A2-02: بانتظار تأكيد الروابط الرسمية مع المالك قبل السحب بـ Agent 1.",
+      pipelineStage: "agent1_done",
+      urls: { fb: "https://www.facebook.com/rootsroastery", ig: "", tt: "" },
+      notes: "M06 PASS 100% (10/10) — FB 13K, 60 صنف منيو, public, Maps 4.6, 30,765 توكن ($0.00470). بدون IG/TT.",
       round1: {
         layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
         layerB: {
@@ -393,14 +393,14 @@ window.AGENT2_TRACKER_SEED = {
     },
     {
       id: "noi",
-      name: "Noi",
+      name: "Noi.eg",
       sector: "كافيه",
-      subSector: "جديد — بانتظار تأكيد النشاط والرابط",
+      subSector: "Cafes & Specialty Coffee",
       governorate: "Ismailia",
       isNew: true,
-      pipelineStage: "awaiting_url",
-      urls: { fb: "", ig: "", tt: "" },
-      notes: "A2-02: بانتظار تأكيد الروابط الرسمية مع المالك قبل السحب بـ Agent 1.",
+      pipelineStage: "agent1_done",
+      urls: { fb: "https://www.facebook.com/people/Noieg/100072495937766/", ig: "", tt: "" },
+      notes: "M06 PASS 89% (8/9) — FB 10K, hidden_dm, Maps 4.6, 16,807 توكن ($0.00201). بدون Reels/IG/TT.",
       round1: {
         layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
         layerB: {
@@ -428,14 +428,14 @@ window.AGENT2_TRACKER_SEED = {
     },
     {
       id: "antiago",
-      name: "Antiago",
+      name: "Antiguo",
       sector: "ملابس",
-      subSector: "جديد — بانتظار تأكيد النشاط والرابط",
+      subSector: "Clothing & Fashion",
       governorate: "Ismailia",
       isNew: true,
-      pipelineStage: "awaiting_url",
-      urls: { fb: "", ig: "", tt: "" },
-      notes: "A2-02: بانتظار تأكيد الروابط الرسمية مع المالك قبل السحب بـ Agent 1.",
+      pipelineStage: "agent1_done",
+      urls: { fb: "https://www.facebook.com/Antiguoo.eg", ig: "https://www.instagram.com/antiguo.eg/", tt: "" },
+      notes: "M06 PASS 100% (11/11) — FB 3.5K, IG 46.1K, hidden_dm, Maps 5.0, 3 ريلز, 19,672 توكن ($0.00243). بدون TT.",
       round1: {
         layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
         layerB: {

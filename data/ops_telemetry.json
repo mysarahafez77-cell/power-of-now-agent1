@@ -4585,5 +4585,357 @@
     ],
     "verdict": "PASS",
     "error": null
+  },
+  {
+    "timestamp": "2026-12-27T09:27:43.544618+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "Roots",
+    "governorate": "Ismailia",
+    "category": "auto",
+    "duration": {
+      "total_s": 393.74,
+      "per_platform": {
+        "vision_s": 139.76,
+        "facebook_s": 207.3,
+        "meta_ads_s": 3.68,
+        "maps_s": 18.57,
+        "video_s": 130.72,
+        "synthesis_s": 2.31
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 25346,
+      "output_tokens": 5419,
+      "total_tokens": 30765,
+      "est_cost_usd": 0.004702,
+      "calls": 8
+    },
+    "gemini_diagnostics": [
+      {
+        "stage": "vision",
+        "ok": true,
+        "status": "analyzed (gemini-flash-lite-latest)",
+        "http_status": 200,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/659999333806909/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 503,
+            "error": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+          },
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/895135299635554/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 503,
+            "error": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+          },
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/31782287744718213/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "marketing_synthesizer",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      }
+    ],
+    "completeness_pct": 100,
+    "filled_fields": 10,
+    "applicable_fields": 10,
+    "empty_field_diagnoses": {
+      "instagram": "no_account_configured",
+      "tiktok": "no_account_configured"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video",
+      "product-marketing"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "active_investigator_v1_5",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "marketing_synthesizer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-27T09:30:51.105502+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "Noi.eg",
+    "governorate": "Ismailia",
+    "category": "Cafes & Specialty Coffee",
+    "duration": {
+      "total_s": 169.93,
+      "per_platform": {
+        "vision_s": 67.43,
+        "facebook_s": 129.14,
+        "meta_ads_s": 14.93,
+        "maps_s": 5.24,
+        "video_s": 0.01,
+        "synthesis_s": 2.52
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 15706,
+      "output_tokens": 1101,
+      "total_tokens": 16807,
+      "est_cost_usd": 0.002011,
+      "calls": 5
+    },
+    "gemini_diagnostics": [
+      {
+        "stage": "vision",
+        "ok": true,
+        "status": "analyzed (gemini-flash-lite-latest)",
+        "http_status": 200,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "marketing_synthesizer",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      }
+    ],
+    "completeness_pct": 89,
+    "filled_fields": 8,
+    "applicable_fields": 9,
+    "empty_field_diagnoses": {
+      "reels": "No Reels Found / Scrape Gap",
+      "instagram": "no_account_configured",
+      "tiktok": "no_account_configured"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "product-marketing"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "active_investigator_v1_5",
+      "meta_ad_library",
+      "google_maps",
+      "marketing_synthesizer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-27T09:38:06.652010+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "Antiguo",
+    "governorate": "Ismailia",
+    "category": "Clothing & Fashion",
+    "duration": {
+      "total_s": 420.87,
+      "per_platform": {
+        "vision_s": 42.45,
+        "facebook_s": 113.4,
+        "instagram_s": 13.7,
+        "meta_ads_s": 15.19,
+        "maps_s": 4.59,
+        "video_s": 251.25,
+        "synthesis_s": 2.69
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 18115,
+      "output_tokens": 1557,
+      "total_tokens": 19672,
+      "est_cost_usd": 0.002434,
+      "calls": 6
+    },
+    "gemini_diagnostics": [
+      {
+        "stage": "vision",
+        "ok": true,
+        "status": "analyzed (gemini-flash-lite-latest)",
+        "http_status": 200,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/2384127828780398/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/1390514129113028/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/877782797944644/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "marketing_synthesizer",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      }
+    ],
+    "completeness_pct": 100,
+    "filled_fields": 11,
+    "applicable_fields": 11,
+    "empty_field_diagnoses": {
+      "tiktok": "no_account_configured"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video",
+      "product-marketing"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "active_investigator_v1_5",
+      "instagram_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "marketing_synthesizer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
   }
 ]

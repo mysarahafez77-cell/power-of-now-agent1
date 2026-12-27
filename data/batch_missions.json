@@ -380,6 +380,64 @@
           "cost_usd": 0.002922
         }
       ]
+    },
+    {
+      "mission_id": "M06",
+      "name": "A2-02 — Ismailia New Cohort (Roots, Noi.eg, Antiguo)",
+      "created_at": "2026-12-27T11:21:06.474397+02:00",
+      "governorate": "Ismailia",
+      "status": "COMPLETED",
+      "search_criteria": [
+        "Agent 2 Audit & Evolution Cohort — 3 New Brands"
+      ],
+      "summary": {
+        "total_brands": 3,
+        "pass_count": 3,
+        "partial_count": 0,
+        "fail_count": 0,
+        "avg_completeness_pct": 96.3,
+        "total_duration_s": 1020.2,
+        "total_tokens": 67244,
+        "total_cost_usd": 0.009147
+      },
+      "brands": [
+        {
+          "brand_id": "",
+          "brand_name": "Roots",
+          "group": "A2-02 — Agent 2 Cohort (New)",
+          "category": "auto",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100.0,
+          "duration_s": 393.7,
+          "tokens": 30765,
+          "cost_usd": 0.004702
+        },
+        {
+          "brand_id": "",
+          "brand_name": "Noi.eg",
+          "group": "A2-02 — Agent 2 Cohort (New)",
+          "category": "auto",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 89.0,
+          "duration_s": 169.9,
+          "tokens": 16807,
+          "cost_usd": 0.002011
+        },
+        {
+          "brand_id": "",
+          "brand_name": "Antiguo",
+          "group": "A2-02 — Agent 2 Cohort (New)",
+          "category": "auto",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100.0,
+          "duration_s": 420.9,
+          "tokens": 19672,
+          "cost_usd": 0.002434
+        }
+      ]
     }
   ]
 }

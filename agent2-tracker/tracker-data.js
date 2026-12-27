@@ -134,10 +134,10 @@ window.AGENT2_TRACKER_SEED = {
       phaseId: "phase-4",
       title: "إعادة تشغيل Agent 2 على نفس الـ 7 براندات (جولة 2)",
       description: "تشغيل الجولة الثانية على نفس الـ 7 براندات وتحديث الداشبورد لقياس أثر التطوير بعدالة.",
-      status: "pending",
+      status: "done",
       gate: false,
       owner: "Agent 2",
-      evidenceNote: "",
+      evidenceNote: "7/7 براندات v2.1.0 × 6 مخرجات = 42 مخرجاً مرفوعة في Supabase (run_slug: *-v2-1-run2) بعد نجاح verify_a209.py (0 failures).",
       updatedAt: "2026-12-27"
     },
     {
@@ -145,10 +145,10 @@ window.AGENT2_TRACKER_SEED = {
       phaseId: "phase-4",
       title: "إصدار جدول المقارنة النهائي (قبل vs بعد) وملخص التطور (Changelog)",
       description: "تصدير جدول المقارنة على الطبقتين أ + ب، والرسوم البيانية، وقائمة التغييرات الفعلية.",
-      status: "pending",
+      status: "done",
       gate: false,
       owner: "Orchestrator",
-      evidenceNote: "",
+      evidenceNote: "تدقيق مستقل لجولة 2: Layer A الصارم 0/7 ← 4/7 | Layer B 106/210 (2.5/5) ← 153/210 (3.6/5, +1.1) مع توثيق 4 فجوات صادقة لـ v2.2.",
       updatedAt: "2026-12-27"
     }
   ],
@@ -223,9 +223,9 @@ window.AGENT2_TRACKER_SEED = {
       subSector: "Food & Beverage",
       governorate: "Ismailia",
       isNew: false,
-      pipelineStage: "round1_done",
+      pipelineStage: "round2_done",
       urls: { fb: "", ig: "", tt: "" },
-      notes: "جولة 1 مثبّتة في Supabase (stage03-v2-dryrun · 6 مخرجات v2.0.0) — تم فحص A2-04 (2.7/5).",
+      notes: "جولة 1 مثبّتة في Supabase (stage03-v2-dryrun · v2.0.0: 2.7/5) | جولة 2 (arabawy-v2-1-run2 · v2.1.0: 3.8/5, Layer A 4/4 PASS).",
       round1: {
         layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
@@ -239,16 +239,16 @@ window.AGENT2_TRACKER_SEED = {
         deltaSummary: ""
       },
       round2: {
-        layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
+        layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "pass", sector_and_voc_guard: "pass" },
         layerB: {
-          entry_wedge: { score: null, note: "" },
-          swap_test: { score: null, note: "" },
-          offer_economics: { score: null, note: "" },
-          funnel_closing: { score: null, note: "" },
-          execution_readiness: { score: null, note: "" },
-          pitch_convincingness: { score: null, note: "" }
+          entry_wedge: { score: 4, note: "يرصد تضارب رقمين وساعات Maps ورابط IG المقطوع وحسم عرض 150 ج." },
+          swap_test: { score: 3, note: "يتفوّق على Burger House بحقائق عرباوي، لكن قالب العرض والمتابعة مكرران." },
+          offer_economics: { score: 4, note: "سلم Good-Better-Best محكم ومشروط بالتكلفة؛ ينقصه أسعار 2026 وFood Cost %." },
+          funnel_closing: { score: 4, note: "3 كروت بإغلاق 3 رسائل كامل، لكن رابط ammenu والرقم الموحّد لم يُؤكدا." },
+          execution_readiness: { score: 4, note: "Beat Sheet عربي واضح للبرجر تويستر وكاروسيل 5 شرائح؛ تنتظر تأكيد المكونات." },
+          pitch_convincingness: { score: 4, note: "5 اعتراضات و6 شرائح بأرقام حقيقية؛ ينقصه سعر الوكالة وتنويع نص المتابعة." }
         },
-        deltaSummary: ""
+        deltaSummary: "حذف الشرطات الطويلة وإسقاط اقتباس 11.1% غير الموثق وإضافة سلم Good-Better-Best وBeat Sheet عربي وإغلاق واتساب و5 اعتراضات، مع بقاء 5/6 أسعار مؤرشفة وغياب Food Cost % وحسم رقم الطلب."
       }
     },
     {
@@ -258,9 +258,9 @@ window.AGENT2_TRACKER_SEED = {
       subSector: "Takeaway & Fast Food",
       governorate: "Ismailia",
       isNew: false,
-      pipelineStage: "round1_done",
+      pipelineStage: "round2_done",
       urls: { fb: "", ig: "", tt: "" },
-      notes: "جولة 1 مثبّتة في Supabase (gemo-burger-v2-run1 · 6 مخرجات v2.0.0) — تم فحص A2-04 (2.5/5).",
+      notes: "جولة 1 مثبّتة في Supabase (gemo-burger-v2-run1 · v2.0.0: 2.5/5) | جولة 2 (gemo-burger-v2-1-run2 · v2.1.0: 3.8/5, Layer A 4/4 PASS).",
       round1: {
         layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
@@ -274,16 +274,16 @@ window.AGENT2_TRACKER_SEED = {
         deltaSummary: ""
       },
       round2: {
-        layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
+        layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "pass", sector_and_voc_guard: "pass" },
         layerB: {
-          entry_wedge: { score: null, note: "" },
-          swap_test: { score: null, note: "" },
-          offer_economics: { score: null, note: "" },
-          funnel_closing: { score: null, note: "" },
-          execution_readiness: { score: null, note: "" },
-          pitch_convincingness: { score: null, note: "" }
+          entry_wedge: { score: 4, note: "ينقي إعلان البنك ومسابقة بورسعيد ويعالج تم الرد وغياب ساعات 4.8 نجمة." },
+          swap_test: { score: 3, note: "ناشفيل بدون عظم وفصل بورسعيد يميزانه؛ هيكل الشرائح والـ Follow-up مطابق لـ Arabawy." },
+          offer_economics: { score: 4, note: "سلم بروست وبرجر وبوكسات عائلي ذكي؛ لكن 47 صنفاً مؤرشفة وبلا Food Cost %." },
+          funnel_closing: { score: 4, note: "4 كروت بإغلاق واتساب والرقم 01200005554؛ ينقصها حسم أسعار 2026 والموسمية." },
+          execution_readiness: { score: 4, note: "2 ريل Beat Sheet عربي وكاروسيل 6 شرائح جاهزة؛ ينقصها تأكيد درجات السبايسي." },
+          pitch_convincingness: { score: 4, note: "استشهاد حاد بـ 3.9M وتم الرد و4.8 نجمة؛ تسعير الوكالة ما زال معلقاً." }
         },
-        deltaSummary: ""
+        deltaSummary: "تنظيف صارم للأدلة (استبعاد إعلان البنك و3000 ج بورسعيد وفلترة 17 تعليقاً) مع سلم بروست/برجر و4 كروت متكاملة وسكريبتات إغلاق، وتبقى أسعار يوليو 2025 مؤرشفة وساعات Maps وموسمية فتة البروست معلّقة."
       }
     },
     {
@@ -293,9 +293,9 @@ window.AGENT2_TRACKER_SEED = {
       subSector: "Cafes & Specialty Coffee",
       governorate: "Ismailia",
       isNew: false,
-      pipelineStage: "round1_done",
+      pipelineStage: "round2_done",
       urls: { fb: "https://www.facebook.com/friocoffeehouse/", ig: "", tt: "" },
-      notes: "جولة 1 مثبّتة في Supabase (frio-coffee-house-v2-run1 · 6 مخرجات v2.0.0) — تم فحص A2-04 (2.7/5).",
+      notes: "جولة 1 مثبّتة في Supabase (frio-coffee-house-v2-run1 · v2.0.0: 2.7/5) | جولة 2 (frio-coffee-house-v2-1-run2 · v2.1.0: 3.5/5, Layer A 4/4 PASS).",
       round1: {
         layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
@@ -309,16 +309,16 @@ window.AGENT2_TRACKER_SEED = {
         deltaSummary: ""
       },
       round2: {
-        layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
+        layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "pass", sector_and_voc_guard: "pass" },
         layerB: {
-          entry_wedge: { score: null, note: "" },
-          swap_test: { score: null, note: "" },
-          offer_economics: { score: null, note: "" },
-          funnel_closing: { score: null, note: "" },
-          execution_readiness: { score: null, note: "" },
-          pitch_convincingness: { score: null, note: "" }
+          entry_wedge: { score: 4, note: "يرصد 6 إعلانات نشطة بدون سعر وكسر رابط IG وتأخر تقييم 4.4/5." },
+          swap_test: { score: 4, note: "مفصّل ضد Noi.eg بـ Sea smoke و6 إعلانات وقصة الإخوة الأربعة." },
+          offer_economics: { score: 3, note: "ثنائي صباحي وباقة هدوء منطقيان؛ لكن المنيو صفر وبلا أسعار أو هامش." },
+          funnel_closing: { score: 3, note: "السكريبتات مكتملة لكن كابشن C01 يخلو من (منيو) ثم DM تطلب (أيوة)." },
+          execution_readiness: { score: 3, note: "غلط مطبعي (لو فهد صحي) في هوك C01 وخطأ 4 خطوات مقابل 5 شرائح." },
+          pitch_convincingness: { score: 4, note: "زاوية حماية الإعلانات وإقناع الإخوة الأربعة قوية؛ يضعفها غياب VoC وسياستين لمتابعتين." }
         },
-        deltaSummary: ""
+        deltaSummary: "إضافة هيكلة كافيه (Drink+Food وOff-Peak) وSwap Test ضد Noi.eg و4 كروت بـ Beat Sheet وسكريبتات إغلاق و5 اعتراضات، لكن بقي VoC=0 والمنيو صفر وغلطة مطبعية (لو فهد صحي) وتناقض عدد شرائح الكاروسيل."
       }
     },
     {
@@ -328,9 +328,9 @@ window.AGENT2_TRACKER_SEED = {
       subSector: "Men's Casual Wear",
       governorate: "Ismailia",
       isNew: false,
-      pipelineStage: "round1_done",
+      pipelineStage: "round2_done",
       urls: { fb: "", ig: "", tt: "" },
-      notes: "جولة 1 مثبّتة في Supabase (slava-clothing-v2-run1 · 6 مخرجات v2.0.0) — تم فحص A2-04 (2.8/5).",
+      notes: "جولة 1 مثبّتة في Supabase (slava-clothing-v2-run1 · v2.0.0: 2.8/5) | جولة 2 (slava-clothing-v2-1-run2 · v2.1.0: 4.0/5, Layer A 4/4 PASS).",
       round1: {
         layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
@@ -344,16 +344,16 @@ window.AGENT2_TRACKER_SEED = {
         deltaSummary: ""
       },
       round2: {
-        layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
+        layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "pass", sector_and_voc_guard: "pass" },
         layerB: {
-          entry_wedge: { score: null, note: "" },
-          swap_test: { score: null, note: "" },
-          offer_economics: { score: null, note: "" },
-          funnel_closing: { score: null, note: "" },
-          execution_readiness: { score: null, note: "" },
-          pitch_convincingness: { score: null, note: "" }
+          entry_wedge: { score: 4, note: "يلتقط فخ خصم 15% وأسئلة المقاس والاستك ويحذف 495/670/850 غير الموثقة." },
+          swap_test: { score: 4, note: "يفرّق Slava عن Sun بـ 500K والموقع وBalloon Fit وتفصيل الاستك." },
+          offer_economics: { score: 4, note: "3 هياكل ملابس وتشخيص ركود مقاسات؛ لكن سعر 750 ج وحيد وبلا هامش." },
+          funnel_closing: { score: 4, note: "إغلاق مثالي بـ wa.me وطول/وزن وتفصيل الرجل؛ الأسعار والاستبدال والشحن معلقة." },
+          execution_readiness: { score: 4, note: "ريل Balloon Fit بخمس نبضات يجيب الاستك بدقة وكاروسيل 6 شرائح مكتمل." },
+          pitch_convincingness: { score: 4, note: "أقوى إقناع بدليل 7/8 تعليقات وفخ 15%؛ ينقصه سعر الوكالة وتنويع المتابعة." }
         },
-        deltaSummary: ""
+        deltaSummary: "تصحيح VoC من 19 لـ 8 خام وإسقاط أسعار غير موثقة وكشف فخ خصم 15% وإضافة 3 هياكل ملابس وتشخيص ركود المقاسات وريل Balloon Fit وإغلاق wa.me، مع بقاء الهامش والمخزون وسياسة الشحن للتحقق."
       }
     },
     {
@@ -363,9 +363,9 @@ window.AGENT2_TRACKER_SEED = {
       subSector: "Cafes & Specialty Coffee",
       governorate: "Ismailia",
       isNew: true,
-      pipelineStage: "round1_done",
+      pipelineStage: "round2_done",
       urls: { fb: "https://www.facebook.com/rootsroastery", ig: "https://www.instagram.com/roots__roastery/", tt: "" },
-      notes: "جولة 1 مثبّتة في Supabase (roots-v2-run1 · 6 مخرجات v2.0.0) — تم فحص A2-04 (2.3/5).",
+      notes: "جولة 1 مثبّتة في Supabase (roots-v2-run1 · v2.0.0: 2.3/5) | جولة 2 (roots-v2-1-run2 · v2.1.0: 3.3/5, Layer A 3/4 FAIL ai-tells).",
       round1: {
         layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
@@ -379,16 +379,16 @@ window.AGENT2_TRACKER_SEED = {
         deltaSummary: ""
       },
       round2: {
-        layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
+        layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
-          entry_wedge: { score: null, note: "" },
-          swap_test: { score: null, note: "" },
-          offer_economics: { score: null, note: "" },
-          funnel_closing: { score: null, note: "" },
-          execution_readiness: { score: null, note: "" },
-          pitch_convincingness: { score: null, note: "" }
+          entry_wedge: { score: 4, note: "يشخّص تعارض الوصول 224K مع Plus Code وأرشيف 2021 وازدواج الهاتف." },
+          swap_test: { score: 4, note: "فصل المحمصة وتوليفاتها الخمس يميّز روتس بوضوح عن Frio Coffee House." },
+          offer_economics: { score: 3, note: "باقة تجربة البن منفصلة عن الفطار؛ لكن أرشيف 2021 يترك الأوزان والهامش مجهولين." },
+          funnel_closing: { score: 3, note: "إغلاق المحمصة جيد، لكن كلمات التفعيل تتشتت وC02 يقول 4 شرائح من 5." },
+          execution_readiness: { score: 3, note: "تضارب 4 شرائح مقابل 5 في C02، وجزم بالطحن المنزلي بلا تحفّظ بالكابشن." },
+          pitch_convincingness: { score: 3, note: "قالب نفي مموّه (مش هنغيّرها؛ دورنا نبني) في OBJ4 وتهديد مالي ضعيف نسبياً." }
         },
-        deltaSummary: ""
+        deltaSummary: "تحوّل كبير بفصل مسار المحمصة (باقة البن) عن الكافيه وإضافة Beat Sheets وسكريبت إغلاق التوليفات وSwap Test ضد Frio، لكن سقط في Layer A لنفي مموّه في OBJ4 مع خطأ 4/5 شرائح وبقاء أرشيف 2021 وVoC=2."
       }
     },
     {
@@ -398,9 +398,9 @@ window.AGENT2_TRACKER_SEED = {
       subSector: "Cafes & Specialty Coffee",
       governorate: "Ismailia",
       isNew: true,
-      pipelineStage: "round1_done",
+      pipelineStage: "round2_done",
       urls: { fb: "https://www.facebook.com/people/Noieg/100072495937766/", ig: "https://www.instagram.com/noi.eg/", tt: "" },
-      notes: "جولة 1 مثبّتة في Supabase (noi-eg-v2-run1 · 6 مخرجات v2.0.0) — تم فحص A2-04 (2.2/5).",
+      notes: "جولة 1 مثبّتة في Supabase (noi-eg-v2-run1 · v2.0.0: 2.2/5) | جولة 2 (noi-eg-v2-1-run2 · v2.1.0: 3.5/5, Layer A 3/4 FAIL ai-tells).",
       round1: {
         layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
@@ -414,16 +414,16 @@ window.AGENT2_TRACKER_SEED = {
         deltaSummary: ""
       },
       round2: {
-        layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
+        layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
-          entry_wedge: { score: null, note: "" },
-          swap_test: { score: null, note: "" },
-          offer_economics: { score: null, note: "" },
-          funnel_closing: { score: null, note: "" },
-          execution_readiness: { score: null, note: "" },
-          pitch_convincingness: { score: null, note: "" }
+          entry_wedge: { score: 4, note: "يفضح إيجابية VoC الكاذبة (0/5 موضوعي) ورابط FB الرقمي وحالة hidden_dm." },
+          swap_test: { score: 3, note: "مميّز بـ 36.1K IG والكوميديا عن Roots، لكن منطق OBJ4 وتفاصيله قالبية." },
+          offer_economics: { score: 3, note: "ثنائي الشتاء وقعدة الهدوء مناسبان؛ لكن المنيو صفر وبلا أصناف مرافقة مؤكدة." },
+          funnel_closing: { score: 4, note: "تدفق (منيو/حجز) لواتساب واضح، لكنه يضع روابط tel: ويفتقر كلمة تفعيل بـ C02." },
+          execution_readiness: { score: 4, note: "Beat Sheets كوميدية مطابقة لنبرة Noi وكاروسيل 4 شرائح متطابق؛ خلط إنجليزي خفيف." },
+          pitch_convincingness: { score: 3, note: "خرق نفي مموّه في OBJ4 وغياب تعليقات IG يسهّل رفض المالك للعرض." }
         },
-        deltaSummary: ""
+        deltaSummary: "تصحيح إيجابية VoC الكاذبة (0 موضوعي و5 ضوضاء) وتقليص الحملات لمسارين مركّزين وإضافة هيكلة كافيه و3 كروت وإغلاق واتساب، لكن بقي خرق AI-tell مموّه في OBJ4 وغياب المنيو وتعليقات IG الفعلية."
       }
     },
     {
@@ -433,9 +433,9 @@ window.AGENT2_TRACKER_SEED = {
       subSector: "Clothing & Fashion",
       governorate: "Ismailia",
       isNew: true,
-      pipelineStage: "round1_done",
+      pipelineStage: "round2_done",
       urls: { fb: "https://www.facebook.com/Antiguoo.eg", ig: "https://www.instagram.com/antiguo.eg/", tt: "" },
-      notes: "جولة 1 مثبّتة في Supabase (antiguo-v2-run1 · 6 مخرجات v2.0.0) — تم فحص A2-04 (2.5/5).",
+      notes: "جولة 1 مثبّتة في Supabase (antiguo-v2-run1 · v2.0.0: 2.5/5) | جولة 2 (antiguo-v2-1-run2 · v2.1.0: 3.5/5, Layer A 3/4 FAIL ai-tells).",
       round1: {
         layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
@@ -449,16 +449,16 @@ window.AGENT2_TRACKER_SEED = {
         deltaSummary: ""
       },
       round2: {
-        layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
+        layerA: { evidence_100: "pass", zero_assumptions: "pass", zero_ai_tells: "fail", sector_and_voc_guard: "pass" },
         layerB: {
-          entry_wedge: { score: null, note: "" },
-          swap_test: { score: null, note: "" },
-          offer_economics: { score: null, note: "" },
-          funnel_closing: { score: null, note: "" },
-          execution_readiness: { score: null, note: "" },
-          pitch_convincingness: { score: null, note: "" }
+          entry_wedge: { score: 4, note: "يرصد فجوة IG×13.2 وخطأ 24 ساعة على Maps وhidden_dm وهليوبوليس." },
+          swap_test: { score: 3, note: "يميّز Smart×Casual والأكياس الحمراء عن Slava، لكن قالب المتابعة والعرض متشابهان." },
+          offer_economics: { score: 3, note: "الهياكل الثلاثة مكتملة رغم menu_items=0، لكن غياب الأسعار والمقاسات يشلّ التسعير." },
+          funnel_closing: { score: 4, note: "روابط wa.me ومساعد المقاس واضحان؛ ينقص كلمة تفعيل بـ C03 والأسعار والسياسة." },
+          execution_readiness: { score: 4, note: "3 بطاقات متنوعة (تنسيق، كاروسيل 5 شرائح، قصة فرع)؛ تنتظر توثيق هليوبوليس والعلامات." },
+          pitch_convincingness: { score: 3, note: "OBJ0 يحمل صيغة AI (لا فيه X ولا Y) وضعف VoC=0 يقلل إلحاح المالك." }
         },
-        deltaSummary: ""
+        deltaSummary: "توسيع كامل إلى 3 هياكل ملابس و3 كروت متمايزة وفصل 3 مسودات براند عن VoC=1 مع إغلاق wa.me وSwap Test ضد Slava، لكن سقط في Layer A بصيغة (لا فيه... ولا...) بـ OBJ0 وبقاء الأسعار وتعليقات IG وهليوبوليس غير موثّقة."
       }
     }
   ],

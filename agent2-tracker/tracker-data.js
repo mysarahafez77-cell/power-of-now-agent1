@@ -82,7 +82,7 @@ window.AGENT2_TRACKER_SEED = {
       status: "done",
       gate: false,
       owner: "Orchestrator + Wing 3",
-      evidenceNote: "Layer A: 0/7 نجاح صارم (رسوب موحّد في ai-tells: em-dashes + Not X—Y + قالب متماثل). Layer B: متوسط الدفعة 2.5/5 (106/210). أضعف معيارين: اقتصاديات العرض 1.9 وترابط القمع 2.0.",
+      evidenceNote: "Commit 2077d98 على origin/main — Layer A: 0/7 نجاح صارم (ai-tells). Layer B: متوسط 2.5/5 (106/210).",
       updatedAt: "2026-12-27"
     },
     {
@@ -90,10 +90,10 @@ window.AGENT2_TRACKER_SEED = {
       phaseId: "phase-3",
       title: "تشخيص الفجوات مقسّمة إلى: Agent | Workflow | Skills (M1–M6)",
       description: "فصل واضح بين مشاكل عقلية/حوكمة الأيجنت، وتسليم الـ Workflow، وفجوات الـ 20 مهارة على المحطات الـ 6.",
-      status: "pending",
+      status: "done",
       gate: false,
       owner: "Orchestrator",
-      evidenceNote: "",
+      evidenceNote: "تم التشخيص الكامل: 3 فجوات Agent + 4 فجوات Workflow + 5 مهارات حرجة (positioning, fnb-menu-engineering, retail-and-store-growth, copywriting, video) و10 مهارات تحتاج تطوير.",
       updatedAt: "2026-12-27"
     },
     {
@@ -472,25 +472,50 @@ window.AGENT2_TRACKER_SEED = {
           id: "ag-mindset",
           label: "عقلية Senior Marketing Strategist",
           question: "هل بيفكر كـ Senior Strategist بيوازن بين المكسب التجاري، قدرة تشغيل المحل، وسلوك المشتري المصري؟ ولا مجرد بيلخّص داتا؟",
-          status: "unrated",
-          note: ""
+          status: "gap",
+          note: "يشتغل كـ Risk-Averse Data Auditor يكرّر «ثبّت المنيو + ساعات Maps» في الـ 7 براندات بدل بناء عرض تجاري مربح ومفصّل لكل قطاع."
         },
         {
           id: "ag-governance-balance",
           label: "توازن الحوكمة مع الإبداع التسويقي",
           question: "هل قواعد الحوكمة (فصل الحقيقة عن الاستنتاج، منع الهبد، تعدد البدائل الاستراتيجية بالمقايضة) شغالة من غير ما تكتّف إبداعه التسويقي؟",
-          status: "unrated",
-          note: ""
+          status: "gap",
+          note: "بوابة No Assumptions / Food Cost % بلا قاعدة Commercial Scaffolding شلّت تصميم العروض (1.9/5)."
         },
         {
           id: "ag-tradeoffs",
           label: "تعدد البدائل الاستراتيجية بالمقايضة",
           question: "هل بيطرح اتجاهين أو 3 متمايزين بوضوح (مكسب / مخاطرة / متطلب) قبل التوصية بواحد؟",
-          status: "unrated",
-          note: ""
+          status: "gap",
+          note: "القاعدة #5 في SKILL.md تطلب 2–3 بدائل بالمقايضة، لكن 0/7 مخرجات احتوت على بدائل استراتيجية متمايزة."
         }
       ],
-      gaps: []
+      gaps: [
+        {
+          id: "G-AG-01",
+          title: "غياب قاعدة Commercial Scaffolding with Placeholders",
+          severity: "high",
+          targetFile: "power-of-now-agent2/SKILL.md",
+          evidence: "عند غياب Food Cost % أو أسعار 2026 يمتنع الأيجنت عن بناء هيكل العرض تماماً (Offer Economics = 1.9/5 عبر الـ 7 براندات).",
+          resolved: false
+        },
+        {
+          id: "G-AG-02",
+          title: "غياب حقل إلزامي لبدائل الاستراتيجية بالمقايضة (strategy_options)",
+          severity: "high",
+          targetFile: "power-of-now-agent2/SKILL.md",
+          evidence: "0/7 ملفات جولة 1 قدّمت 2–3 بدائل متمايزة بمكسب/مخاطرة/متطلب رغم وجود القاعدة #5.",
+          resolved: false
+        },
+        {
+          id: "G-AG-03",
+          title: "غياب حظر صريح على Template Cloning / Perfect Balance",
+          severity: "medium",
+          targetFile: "power-of-now-agent2/SKILL.md",
+          evidence: "تطابق هيكل الـ 4 Sub-Campaigns والـ 6 شرائح والاعتراضات المكررة عبر الـ 7 براندات (Swap Test = 2.6/5 وai-tells 0/7).",
+          resolved: false
+        }
+      ]
     },
 
     workflow: {
@@ -510,25 +535,58 @@ window.AGENT2_TRACKER_SEED = {
           id: "wf-routing-order",
           label: "منطقية الترتيب وتسليم المخرجات (Zero Overlap / Zero Gap)",
           question: "هل التشخيص بيسلّم التموضع ← التموضع بيسلّم الحملة الأم ← الحملة بتسلّم المحتوى والكرييتف ← الكل بيسلّم سكريبت الإغلاق وحقيبة البيع بدون تكرار أو فجوة؟",
-          status: "unrated",
-          note: ""
+          status: "gap",
+          note: "عنق زجاجة في عقد content_cards_3phase: يُسقط 3-Part Hook وArabic Mobile Shot List وComment/WhatsApp Closing Scripts رغم وجودها في المهارات."
         },
         {
           id: "wf-conditional-sector",
           label: "توفير الوقت والـ Conditional Routing لكل قطاع",
           question: "هل الـ Conditional Routing بيشغّل المهارات الصح لكل قطاع (مطعم vs كافيه vs ملابس) وبيتخطى غير اللازم؟",
-          status: "unrated",
-          note: ""
+          status: "partial",
+          note: "فصل F&B عن Apparel ناجح (Slava/Antiguo تخطوا fnb-menu-engineering)، لكن الكافيهات/المحامص (Frio, Roots, Noi.eg) مدموجة داخل منطق مطاعم البرجر."
         },
         {
           id: "wf-memory-delta",
           label: "ربط حلقة الذاكرة (learning_log.json) والمقارنة (Delta-loop)",
           question: "هل learning_log.json والمقارنة بين الجولات مربوطتان في المسار صح وتؤثران فعلاً في الجولة التالية؟",
-          status: "unrated",
-          note: ""
+          status: "gap",
+          note: "0/7 براندات لديها ملف learning_log.json تحت power-of-now-agent2/clients/*/."
         }
       ],
-      gaps: []
+      gaps: [
+        {
+          id: "G-WF-01",
+          title: "عنق زجاجة في عقد content_cards_3phase يُسقط أصول التحويل والتصوير",
+          severity: "high",
+          targetFile: "power-of-now-agent2/SKILL.md + stage03-v2 JSON schema",
+          evidence: "يحتفظ بـ creative_prompt إنجليزي لصور AI ويُسقط 3-Part Hook وShot List العربي وسكريبت الرد (Funnel Closing = 2.0/5, Execution = 2.3/5).",
+          resolved: false
+        },
+        {
+          id: "G-WF-02",
+          title: "غياب تفريع Conditional Routing لـ 3 قطاعات اقتصادية (مطعم vs كافيه/محمصة vs ملابس)",
+          severity: "high",
+          targetFile: "power-of-now-agent2/SKILL.md",
+          evidence: "الكافيهات الثلاثة (Frio, Roots, Noi.eg) اتعالجت بنفس قالب المطاعم بدون اقتصاديات المشروب+الصنف أو المحمصة.",
+          resolved: false
+        },
+        {
+          id: "G-WF-03",
+          title: "حلقة learning_log.json وDelta-Loop غير مفعّلة عملياً",
+          severity: "medium",
+          targetFile: "power-of-now-agent2/.agent/skills/compound-learning/SKILL.md",
+          evidence: "0/7 براندات تمتلك ملف clients/<slug>/learning_log.json رغم وجود الهيكل داخل المهارة.",
+          resolved: false
+        },
+        {
+          id: "G-WF-04",
+          title: "تكرار قديم لـ Mobile Shot Lists داخل production-brief وغياب Gate آلي لـ ai-tells",
+          severity: "low",
+          targetFile: "power-of-now-agent2/.agent/skills/production-brief/SKILL.md",
+          evidence: "جداول Shot List لا تزال موجودة في production-brief رغم نقل الملكية الحصرية لـ video، و0/7 نجحوا في ai-tells.",
+          resolved: false
+        }
+      ]
     },
 
     milestones: [
@@ -537,11 +595,11 @@ window.AGENT2_TRACKER_SEED = {
         name: "M1 — تشخيص الحقيقة وتسريب المبيعات",
         nameEn: "Diagnosis & Market Truth",
         question: "هل لقطنا «فين الفلوس/الزباين بتضيع بالظبط» في الصفحة والخرائط والمنافسين، ولا طلعنا ملاحظات سطحية؟",
-        sectorRatings: { restaurant: null, cafe: null, apparel: null },
+        sectorRatings: { restaurant: 4, cafe: 3, apparel: 4 },
         skills: [
-          { name: "customer-research", role: "صوت الجمهور وJTBD وCounterevidence (VoC ≥ 5)", status: "unrated", note: "" },
-          { name: "competitive-intelligence", role: "بدائل الشراء المحلية (local_battlefield) ومقارنة العروض", status: "unrated", note: "" },
-          { name: "market-research", role: "موسمية مصر وتشبع السوق المحلي ومخاطر القوة الشرائية", status: "unrated", note: "" }
+          { name: "customer-research", role: "صوت الجمهور وJTBD وCounterevidence (VoC ≥ 5)", status: "needs_upgrade", note: "تحتاج قاعدة فرز جودة VoC (تفريق المجاملات كما في Noi.eg) واستخراج إشارات عند VoC < 5." },
+          { name: "competitive-intelligence", role: "بدائل الشراء المحلية (local_battlefield) ومقارنة العروض", status: "strong", note: "مقارنة دقيقة بين منافسي الإسماعيلية بالأرقام (متابعين، إعلانات، Maps)." },
+          { name: "market-research", role: "موسمية مصر وتشبع السوق المحلي ومخاطر القوة الشرائية", status: "needs_upgrade", note: "حضور محدود لموسمية الكافيهات والشتاء والملابس المحلية في جولة 1." }
         ]
       },
       {
@@ -549,11 +607,11 @@ window.AGENT2_TRACKER_SEED = {
         name: "M2 — الشرائح والتموضع التنافسي",
         nameEn: "Segmentation & Positioning",
         question: "هل التموضع يخلّي الزبون يختار البراند ده تحديداً في الإسماعيلية؟ وهل ينجح في Swap Test (ماينفعش يركب على منافس لو شيلنا الاسم)؟",
-        sectorRatings: { restaurant: null, cafe: null, apparel: null },
+        sectorRatings: { restaurant: 2, cafe: 3, apparel: 2 },
         skills: [
-          { name: "consumer-segmentation", role: "شرائح B2C تغيّر القرار فعلاً (فرد/عائلة/شلة/حساسية سعر)", status: "unrated", note: "" },
-          { name: "positioning", role: "منطق الاختيار وسلسلة So What? وTOWS", status: "unrated", note: "" },
-          { name: "brand-management", role: "اتساق البراند عبر الفروع والقنوات وBrand Health", status: "unrated", note: "" }
+          { name: "consumer-segmentation", role: "شرائح B2C تغيّر القرار فعلاً (فرد/عائلة/شلة/حساسية سعر)", status: "needs_upgrade", note: "الشرائح عامة ومتشابهة عبر البراندات بدل مواقف شراء تغيّر القرار." },
+          { name: "positioning", role: "منطق الاختيار وسلسلة So What? وTOWS", status: "critical_gap", note: "Swap Test = 2.6/5 — لا تفرض اختبار رفض التبديل ضد منافسين محددين بالاسم في الإسماعيلية." },
+          { name: "brand-management", role: "اتساق البراند عبر الفروع والقنوات وBrand Health", status: "unrated", note: "متخطّاة شرطياً في جولة 1 لعدم وجود طلب Rebrand أو Brand Extension." }
         ]
       },
       {
@@ -561,12 +619,12 @@ window.AGENT2_TRACKER_SEED = {
         name: "M3 — هندسة العرض والمنطق التجاري للقطاع",
         nameEn: "Offer & Commercial Logic",
         question: "هل العرض مربح ومفصّل على اقتصاديات القطاع؟ (مطعم = كومبو/هامش؛ كافيه = مشروب+صنف/أوقات ركود وقعدة؛ ملابس = طقم/مقاسات/استبدال وشحن بدون حرق سعر)",
-        sectorRatings: { restaurant: null, cafe: null, apparel: null },
+        sectorRatings: { restaurant: 2, cafe: 1, apparel: 2 },
         skills: [
-          { name: "marketing-strategy", role: "الأولويات الاستراتيجية ومستوى البراند ونموذج التوزيع", status: "unrated", note: "" },
-          { name: "opportunity-analysis", role: "تحويل إشارات الصيد إلى فرص مرتبة بـ Impact/Effort", status: "unrated", note: "" },
-          { name: "fnb-menu-engineering", role: "هندسة منيو F&B فقط (Range role / كومبو / Dayparting)", status: "unrated", note: "" },
-          { name: "retail-and-store-growth", role: "Footfall / NAP / POS / حماية الهامش والولاء الواقعي", status: "unrated", note: "" }
+          { name: "marketing-strategy", role: "الأولويات الاستراتيجية ومستوى البراند ونموذج التوزيع", status: "needs_upgrade", note: "لم تُخرج 2–3 بدائل استراتيجية بالمقايضة في مخرجات جولة 1." },
+          { name: "opportunity-analysis", role: "تحويل إشارات الصيد إلى فرص مرتبة بـ Impact/Effort", status: "strong", note: "أقوى مهارة حالياً (Entry-Wedge Z = 3.7/5)." },
+          { name: "fnb-menu-engineering", role: "هندسة منيو F&B فقط (Range role / كومبو / Dayparting)", status: "critical_gap", note: "أضعف نقطة في الدفعة (Offer = 1.9/5، كافيهات = 1/5): غياب قالب الكافيه/المحمصة (Pairing + ركود + عبوات بن Roots) وشلل Food Cost %." },
+          { name: "retail-and-store-growth", role: "Footfall / NAP / POS / حماية الهامش والولاء الواقعي", status: "critical_gap", note: "ضعيفة في عروض الملابس: غياب Outfit Bundle وكسر خوف المقاس/الاستبدال وحد الشحن المجاني." }
         ]
       },
       {
@@ -574,11 +632,11 @@ window.AGENT2_TRACKER_SEED = {
         name: "M4 — معمارية الحملة ومسار التحويل",
         nameEn: "Campaign & Funnel Architecture",
         question: "هل Master Campaign ← Sub-Campaigns ← 3-Phase Funnel مترابطة من أول لفت الانتباه (Trigger) لحد الثقة (Engagement) لحد الشراء (Conversion)؟",
-        sectorRatings: { restaurant: null, cafe: null, apparel: null },
+        sectorRatings: { restaurant: 2, cafe: 2, apparel: 2 },
         skills: [
-          { name: "marketing-plan", role: "خطة 90 يوماً (AARRR + Master Campaign + DRASCI)", status: "unrated", note: "" },
-          { name: "content-calendar", role: "تقويم أسبوعي/شهري مصري وContent Atoms", status: "unrated", note: "" },
-          { name: "production-brief", role: "موجز حملة موحد يمنع انجراف الرسالة/العرض", status: "unrated", note: "" }
+          { name: "marketing-plan", role: "خطة 90 يوماً (AARRR + Master Campaign + DRASCI)", status: "needs_upgrade", note: "نفس هيكل الـ 4 Sub-Campaigns متكرر في الـ 7 براندات." },
+          { name: "content-calendar", role: "تقويم أسبوعي/شهري مصري وContent Atoms", status: "needs_upgrade", note: "3 كروت موحدة بلا تنويع فورمات فعلي أو ربط بأصول التحويل." },
+          { name: "production-brief", role: "موجز حملة موحد يمنع انجراف الرسالة/العرض", status: "needs_upgrade", note: "غائب عن المخرج الفعلي + تكرار قديم لـ Mobile Shot Lists." }
         ]
       },
       {
@@ -586,11 +644,11 @@ window.AGENT2_TRACKER_SEED = {
         name: "M5 — الإبداع، الكوبي، وإغلاق البيعة",
         nameEn: "Creative, Copy & Conversion Closing",
         question: "هل الهوك يوقف السكرول فعلاً؟ وهل الكابشن بيسلّم لوجهة طلب واضحة + سكريبت رد في الكومنت/الواتساب يقفل الأوردر فوراً؟",
-        sectorRatings: { restaurant: null, cafe: null, apparel: null },
+        sectorRatings: { restaurant: 2, cafe: 2, apparel: 2 },
         skills: [
-          { name: "ad-creative", role: "هوكات ثلاثية وزوايا إعلانية مصرية (Thumbstop → CTR)", status: "unrated", note: "" },
-          { name: "copywriting", role: "كابشن وإعلانات وردود DM/واتساب + Arabic AI-Tells Gate", status: "unrated", note: "" },
-          { name: "video", role: "إخراج ومونتاج موبايل 15–30s وملكية Shot List الوحيدة", status: "unrated", note: "" }
+          { name: "ad-creative", role: "هوكات ثلاثية وزوايا إعلانية مصرية (Thumbstop → CTR)", status: "needs_upgrade", note: "نظام 3-Part Hook موجود في الملف لكنه غائب عن الـ 7 مخرجات." },
+          { name: "copywriting", role: "كابشن وإعلانات وردود DM/واتساب + Arabic AI-Tells Gate", status: "critical_gap", note: "خرق ai-tells.md في 7/7 (— وNot X—Y) + 0 سكريبت رد كومنت/واتساب فعلي (Funnel Closing = 2.0/5)." },
+          { name: "video", role: "إخراج ومونتاج موبايل 15–30s وملكية Shot List الوحيدة", status: "critical_gap", note: "0/7 Beat Sheet / Shot List عربي للموبايل رغم تفعيل video — استُبدلت بـ creative_prompt إنجليزي (Execution = 2.3/5)." }
         ]
       },
       {
@@ -598,11 +656,11 @@ window.AGENT2_TRACKER_SEED = {
         name: "M6 — إقناع العميل والقياس والتعلّم",
         nameEn: "Agency Pitch, Eval & Learning",
         question: "هل الـ Demo ورسالة Pitch-the-Fix والرد على الاعتراضات يخلو صاحب المحل يقتنع يبدأ معانا بـ Entry-Wedge Z؟",
-        sectorRatings: { restaurant: null, cafe: null, apparel: null },
+        sectorRatings: { restaurant: 3, cafe: 2, apparel: 3 },
         skills: [
-          { name: "sales-enablement", role: "Pitch-the-Fix + 5-Step Objection Table + Entry-Wedge Z", status: "unrated", note: "" },
-          { name: "performance-analysis", role: "حساب دقيق ونوافذ مغلقة وفصل الملاحظة عن فرضية السبب", status: "unrated", note: "" },
-          { name: "compound-learning", role: "تحديث learning_log.json وحلقة التحسين المستمر", status: "unrated", note: "" }
+          { name: "sales-enablement", role: "Pitch-the-Fix + 5-Step Objection Table + Entry-Wedge Z", status: "needs_upgrade", note: "Pitch = 2.7/5: 2–3 اعتراضات بدل 5، شرائح مكررة، وغياب لقطة قبل/بعد ملموسة للسوق المصري." },
+          { name: "performance-analysis", role: "حساب دقيق ونوافذ مغلقة وفصل الملاحظة عن فرضية السبب", status: "unrated", note: "مؤجّلة شرطياً لحين توفر نافذة قياس/إنفاق فعلية." },
+          { name: "compound-learning", role: "تحديث learning_log.json وحلقة التحسين المستمر", status: "needs_upgrade", note: "0/7 ملفات learning_log.json مُنشأة عملياً." }
         ]
       }
     ],

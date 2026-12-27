@@ -60,7 +60,7 @@ window.AGENT2_TRACKER_SEED = {
       status: "done",
       gate: false,
       owner: "Agent 1 + Founder",
-      evidenceNote: "دفعة M06: 3/3 PASS (67,244 توكن / $0.00915 / 1020.2s) — تم التحقق من وجود الثلاثة في Supabase (local_battlefield).",
+      evidenceNote: "M06 (68e8833: 3/3 PASS، $0.00915) + M07 (2/2 PASS 100%، $0.00567): إضافة إنستجرام لـ Roots (27.1K) و Noi.eg (36.1K) وضبط تصنيف Roots إلى Cafes & Specialty Coffee؛ بدون سكرين شوتس بقرار المالك.",
       updatedAt: "2026-12-27"
     },
     {
@@ -360,12 +360,12 @@ window.AGENT2_TRACKER_SEED = {
       id: "roots",
       name: "Roots",
       sector: "كافيه",
-      subSector: "auto (مطلوب تصنيف: Cafes & Specialty Coffee)",
+      subSector: "Cafes & Specialty Coffee",
       governorate: "Ismailia",
       isNew: true,
       pipelineStage: "agent1_done",
-      urls: { fb: "https://www.facebook.com/rootsroastery", ig: "", tt: "" },
-      notes: "M06 PASS 100% (10/10) — FB 13K, 60 صنف منيو, public, Maps 4.6, 30,765 توكن ($0.00470). بدون IG/TT.",
+      urls: { fb: "https://www.facebook.com/rootsroastery", ig: "https://www.instagram.com/roots__roastery/", tt: "" },
+      notes: "M06+M07 PASS 100% (11/11) — FB 13K, IG 27,068, 60 صنف منيو محفوظ, 3 ريلز (2 IG + 1 FB), Maps 4.6, 2 تعليق. بدون TT وبدون سكرين شوتس. (ملاحظة: price_transparency عاد hidden_dm في M07 رغم وجود 60 صنف منيو).",
       round1: {
         layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
         layerB: {
@@ -399,8 +399,8 @@ window.AGENT2_TRACKER_SEED = {
       governorate: "Ismailia",
       isNew: true,
       pipelineStage: "agent1_done",
-      urls: { fb: "https://www.facebook.com/people/Noieg/100072495937766/", ig: "", tt: "" },
-      notes: "M06 PASS 89% (8/9) — FB 10K, hidden_dm, Maps 4.6, 16,807 توكن ($0.00201). بدون Reels/IG/TT.",
+      urls: { fb: "https://www.facebook.com/people/Noieg/100072495937766/", ig: "https://www.instagram.com/noi.eg/", tt: "" },
+      notes: "M06+M07 PASS 100% (11/11) — FB 10K, IG 36,125, 3 ريلز IG, hidden_dm, Maps 4.6, 5 تعليقات (تخطّى VoC>=5). بدون TT وبدون سكرين شوتس.",
       round1: {
         layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
         layerB: {

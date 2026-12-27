@@ -438,6 +438,52 @@
           "cost_usd": 0.002434
         }
       ]
+    },
+    {
+      "mission_id": "M07",
+      "name": "A2-02b — IG Enrichment (Roots & Noi.eg)",
+      "created_at": "2026-12-27T12:13:26.737982+02:00",
+      "governorate": "Ismailia",
+      "status": "COMPLETED",
+      "search_criteria": [
+        "Add confirmed Instagram handles for Roots & Noi.eg + fix Roots category"
+      ],
+      "summary": {
+        "total_brands": 2,
+        "pass_count": 2,
+        "partial_count": 0,
+        "fail_count": 0,
+        "avg_completeness_pct": 100.0,
+        "total_duration_s": 1177.8,
+        "total_tokens": 35648,
+        "total_cost_usd": 0.005669
+      },
+      "brands": [
+        {
+          "brand_id": "",
+          "brand_name": "Roots",
+          "group": "A2-02 — IG Enrichment + Category Fix",
+          "category": "Cafes & Specialty Coffee",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100.0,
+          "duration_s": 488.8,
+          "tokens": 16382,
+          "cost_usd": 0.003332
+        },
+        {
+          "brand_id": "",
+          "brand_name": "Noi.eg",
+          "group": "A2-02 — IG Enrichment",
+          "category": "Cafes & Specialty Coffee",
+          "governorate": "Ismailia",
+          "verdict": "PASS",
+          "completeness_pct": 100.0,
+          "duration_s": 664.6,
+          "tokens": 19266,
+          "cost_usd": 0.002337
+        }
+      ]
     }
   ]
 }

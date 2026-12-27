@@ -4937,5 +4937,270 @@
     ],
     "verdict": "PASS",
     "error": null
+  },
+  {
+    "timestamp": "2026-12-27T10:21:40.012746+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "Roots",
+    "governorate": "Ismailia",
+    "category": "Cafes & Specialty Coffee",
+    "duration": {
+      "total_s": 488.82,
+      "per_platform": {
+        "vision_s": 294.45,
+        "facebook_s": 357.65,
+        "instagram_s": 13.31,
+        "meta_ads_s": 15.19,
+        "maps_s": 17.38,
+        "video_s": 57.04,
+        "synthesis_s": 3.53
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 13773,
+      "output_tokens": 1509,
+      "total_tokens": 16382,
+      "est_cost_usd": 0.003332,
+      "calls": 7
+    },
+    "gemini_diagnostics": [
+      {
+        "stage": "vision",
+        "ok": true,
+        "status": "analyzed (gemini-flash-lite-latest)",
+        "http_status": 200,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 503,
+            "error": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+          },
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.instagram.com/p/DTNsLD1iM4e/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.instagram.com/p/DSssUKmCMlh/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.facebook.com/reel/659999333806909/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "marketing_synthesizer",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      }
+    ],
+    "completeness_pct": 100,
+    "filled_fields": 11,
+    "applicable_fields": 11,
+    "empty_field_diagnoses": {
+      "tiktok": "no_account_configured"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video",
+      "product-marketing"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "active_investigator_v1_5",
+      "instagram_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "marketing_synthesizer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
+  },
+  {
+    "timestamp": "2026-12-27T10:33:04.511039+00:00",
+    "command": "RUN BATCH",
+    "brand_name": "Noi.eg",
+    "governorate": "Ismailia",
+    "category": "Cafes & Specialty Coffee",
+    "duration": {
+      "total_s": 664.57,
+      "per_platform": {
+        "vision_s": 320.29,
+        "facebook_s": 386.39,
+        "instagram_s": 13.32,
+        "meta_ads_s": 15.95,
+        "maps_s": 9.21,
+        "video_s": 210.9,
+        "synthesis_s": 3.98
+      }
+    },
+    "api_tokens": {
+      "prompt_tokens": 17899,
+      "output_tokens": 1367,
+      "total_tokens": 19266,
+      "est_cost_usd": 0.002337,
+      "calls": 6
+    },
+    "gemini_diagnostics": [
+      {
+        "stage": "vision",
+        "ok": true,
+        "status": "analyzed (gemini-flash-lite-latest)",
+        "http_status": 200,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.instagram.com/p/Dfao421t3jX/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.instagram.com/p/DfxFS3ht6m6/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "video_analyzer",
+        "url": "https://www.instagram.com/p/Dg-ia7niOAr/",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      },
+      {
+        "stage": "marketing_synthesizer",
+        "ok": true,
+        "model": "gemini-flash-lite-latest",
+        "http_status": 200,
+        "error": null,
+        "attempts": [
+          {
+            "model": "gemini-flash-lite-latest",
+            "http_status": 200,
+            "error": ""
+          }
+        ]
+      }
+    ],
+    "completeness_pct": 100,
+    "filled_fields": 11,
+    "applicable_fields": 11,
+    "empty_field_diagnoses": {
+      "tiktok": "no_account_configured"
+    },
+    "skills_used": [
+      "power-of-now-marketing-rules",
+      "video",
+      "product-marketing"
+    ],
+    "skills_skipped": [
+      "frontend-design",
+      "web-design-guidelines",
+      "brainstorming"
+    ],
+    "modules_executed": [
+      "deep_scraper_v5",
+      "pillow_colors",
+      "gemini_vision",
+      "active_investigator_v1_5",
+      "instagram_scraper",
+      "meta_ad_library",
+      "google_maps",
+      "video_analyzer",
+      "marketing_synthesizer",
+      "supabase_upsert"
+    ],
+    "verdict": "PASS",
+    "error": null
   }
 ]

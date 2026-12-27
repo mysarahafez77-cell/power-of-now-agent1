@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-20",
+  "updated_at": "2026-12-27",
   "anti_repetition_rule": "يُمنع تكرار نفس الـ Preset أو Palette لمشروعين متتاليين إلا بطلب صريح من المالك؛ سجّل كل استخدام جديد في used_in وlast_used_at.",
   "presets": [
     {
@@ -77,8 +77,10 @@
       },
       "font_bundle_id": "fb-ibm-inter",
       "default_palette_id": "pal-fog-teal-coral",
-      "used_in": [],
-      "last_used_at": null
+      "used_in": [
+        "agent2-tracker"
+      ],
+      "last_used_at": "2026-12-27"
     },
     {
       "id": "preset-warm-hospitality",
@@ -200,8 +202,10 @@
         "min_ratio": 6.67,
         "grade": "AA"
       },
-      "used_in": [],
-      "last_used_at": null
+      "used_in": [
+        "agent2-tracker"
+      ],
+      "last_used_at": "2026-12-27"
     },
     {
       "id": "pal-cream-plum-green",
@@ -580,8 +584,10 @@
       ],
       "css_family": "\"IBM Plex Sans Arabic\", \"Inter\", system-ui, sans-serif",
       "google_fonts_url": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;600;700;800&display=swap",
-      "used_in": [],
-      "last_used_at": null
+      "used_in": [
+        "agent2-tracker"
+      ],
+      "last_used_at": "2026-12-27"
     },
     {
       "id": "fb-readex-space",

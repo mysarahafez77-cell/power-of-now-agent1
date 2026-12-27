@@ -2,6 +2,17 @@
 
 All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documented here.
 
+## [v2.0.1-agent2-tracker] - 2026-12-27
+
+### Added
+- **Standalone Agent 2 Audit & Evolution Tracker (`agent2-tracker/`, `A2-01`):** Created fully isolated Arabic RTL interactive dashboard (`index.html`, `tracker.css`, `tracker.js`, `tracker-data.js`, `vercel.json`) + `scripts/serve_agent2_tracker.py` (`127.0.0.1:8092`) + `start_agent2_tracker.bat` using unused `Modern SaaS Bento` (`preset-saas-bento`) + `Fog Grey / Ocean Teal / Coral` (`pal-fog-teal-coral`) + `IBM Plex Sans Arabic / Inter` (`fb-ibm-inter`) from `pon-hub/design-library.json` (`T28` anti-repetition compliant, `T29` zero cross-coupling). Tracks:
+  - 4-Phase, 10-Task execution plan (`A2-01`–`A2-10`) synced via live Markdown export to **`docs/AGENT_2_PROGRESS.md`**.
+  - 3 strict audit pillars (`Agent` | `Workflow` | `Skills × M1–M6` covering all 20 skills: 19 mapped + `market-sizing` On-Demand).
+  - Exact Fit Text Extraction protocol & **⛔ Founder Approval Gate** (`approved` required before toggling `appliedInA208`).
+  - Two-Layer Scorecard (`Layer A` strict Pass/Fail Guardrails + `Layer B` 6 Marketing Agency Standards `1–5` with evidence + `Delta Summary`) for the 7-brand Ismailia cohort (`Arabawy`, `Gemo Burger`, `Frio Coffee House`, `Slava Clothing`, `Roots`, `Noi`, `Antiago`) — initialized honestly with zero invented scores (`100% Evidence Rule`).
+  - Pure-SVG Before vs. After comparison charts (`R1` vs `R2` per brand + 6 standards + `M1–M6` milestone health) and auto-generated Changelog.
+- Created live reference doc `docs/AGENT_2_PROGRESS.md` (`A2-01`), updated `pon-hub/design-library.json` (`used_in: ["agent2-tracker"]`), and updated `docs/03-outputs-and-usage/DASHBOARD_AND_COMMANDS.md`.
+
 ## [v1.5.1-stage1-pilot] - 2026-12-22
 
 ### Added / Changed

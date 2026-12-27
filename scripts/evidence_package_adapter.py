@@ -30,15 +30,26 @@ try:
     from backup_supabase import (
         DEFAULT_SUPABASE_ANON_KEY,
         DEFAULT_SUPABASE_URL,
-        TABLES,
     )
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from backup_supabase import (
         DEFAULT_SUPABASE_ANON_KEY,
         DEFAULT_SUPABASE_URL,
-        TABLES,
     )
+
+# Read-only Agent 1 tables accessible to anon SELECT (excludes RLS-protected agent2_runs / agent2_deliverables).
+AGENT1_TABLES = (
+    "brands",
+    "social_metrics",
+    "meta_ads",
+    "google_maps_data",
+    "brand_dna",
+    "brand_snapshots",
+    "market_events",
+    "client_briefs",
+    "menu_items",
+)
 
 CONTRACT_VERSION = "1.0.0"
 VALID_EVIDENCE_TYPES = ("Metric", "Observation", "Customer Signal")
@@ -46,8 +57,10 @@ MACRO_SECTOR_MAP: dict[str, str] = {
     "Food & Beverage": "F&B",
     "Pizza & Italian": "F&B",
     "Takeaway & Fast Food": "F&B",
+    "Cafes & Specialty Coffee": "F&B",
     "Men's Casual Wear": "Apparel / Retail",
     "Women's Casual Wear": "Apparel / Retail",
+    "Clothing & Fashion": "Apparel / Retail",
 }
 REQUIRED_ITEM_KEYS = (
     "brand_id",
@@ -117,7 +130,7 @@ def fetch_all_tables_readonly(
     }
     base = supabase_url.rstrip("/")
     data: dict[str, list[dict[str, Any]]] = {}
-    for table in TABLES:
+    for table in AGENT1_TABLES:
         resp = requests.get(f"{base}/rest/v1/{table}?select=*", headers=headers, timeout=timeout)
         resp.raise_for_status()
         payload = resp.json()
@@ -706,7 +719,7 @@ def build_evidence_package(
             "price_tier": brand_row.get("price_tier"),
             "human_verified": brand_row.get("human_verified"),
         },
-        "tables_queried": list(TABLES),
+        "tables_queried": list(AGENT1_TABLES),
         "missing_data_flags": dedup_missing,
         "summary": {
             "total_items": len(items),

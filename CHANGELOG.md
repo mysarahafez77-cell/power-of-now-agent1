@@ -4,7 +4,11 @@ All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documente
 
 ## [v2.0.1-agent2-tracker] - 2026-12-27
 
-### Added
+### Added / Fixed
+- **`A2-02` & `A2-03` — Agent 2 Round 1 (`Baseline`) Complete Across All 7 Brands (`42` Deliverables Live):**
+  - Completed `M06` (`68e8833`: `Roots`, `Noi.eg`, `Antiguo` — `3/3 PASS`) and `M07` (`81f97f3`: Instagram enrichment for `Roots` `27.1K` and `Noi.eg` `36.1K` + `Roots` category fix — `2/2 PASS 100%`).
+  - Fixed `T39` regression in `scripts/evidence_package_adapter.py` (`AGENT1_TABLES` 9-table anon-safe whitelist excluding RLS-protected `agent2_runs` / `agent2_deliverables`, plus added `Cafes & Specialty Coffee` and `Clothing & Fashion` to `MACRO_SECTOR_MAP`).
+  - Authored and upserted `Agent 2 v2.0.0` Round 1 (`Baseline`) structured JSON packs (`6` deliverables each) for `Frio Coffee House`, `Roots`, `Noi.eg`, and `Antiguo` into Supabase (`agent2_runs` / `agent2_deliverables`), joining `Arabawy`, `Gemo Burger`, and `Slava Clothing` (`7 / 7` brands × `6` deliverables = `42` live baseline rows; strict `VoC < 5` and Sector Guard enforced).
 - **Standalone Agent 2 Audit & Evolution Tracker (`agent2-tracker/`, `A2-01`):** Created fully isolated Arabic RTL interactive dashboard (`index.html`, `tracker.css`, `tracker.js`, `tracker-data.js`, `vercel.json`) + `scripts/serve_agent2_tracker.py` (`127.0.0.1:8092`) + `start_agent2_tracker.bat` using unused `Modern SaaS Bento` (`preset-saas-bento`) + `Fog Grey / Ocean Teal / Coral` (`pal-fog-teal-coral`) + `IBM Plex Sans Arabic / Inter` (`fb-ibm-inter`) from `pon-hub/design-library.json` (`T28` anti-repetition compliant, `T29` zero cross-coupling). Tracks:
   - 4-Phase, 10-Task execution plan (`A2-01`–`A2-10`) synced via live Markdown export to **`docs/AGENT_2_PROGRESS.md`**.
   - 3 strict audit pillars (`Agent` | `Workflow` | `Skills × M1–M6` covering all 20 skills: 19 mapped + `market-sizing` On-Demand).

@@ -7,7 +7,7 @@ window.AGENT2_TRACKER_SEED = {
     title: "لوحة تتبع فحص وتطوير Agent 2",
     subtitle: "3 محاور فحص (Agent | Workflow | Skills × M1–M6) · استخراج النصوص الدقيقة وبوابة الموافقة · مقارنة قبل/بعد بطبقتين على 7 براندات",
     updatedAt: "2026-12-27",
-    activePhase: "phase-1",
+    activePhase: "phase-2",
     cohortName: "Ismailia 7-Brand Cohort",
     agentVersionBefore: "v2.0.0 (Baseline — الجولة 1)",
     agentVersionAfter: "v2.1.0 (Post-Upgrade — الجولة 2)"
@@ -60,7 +60,7 @@ window.AGENT2_TRACKER_SEED = {
       status: "done",
       gate: false,
       owner: "Agent 1 + Founder",
-      evidenceNote: "M06 (68e8833: 3/3 PASS، $0.00915) + M07 (2/2 PASS 100%، $0.00567): إضافة إنستجرام لـ Roots (27.1K) و Noi.eg (36.1K) وضبط تصنيف Roots إلى Cafes & Specialty Coffee؛ بدون سكرين شوتس بقرار المالك.",
+      evidenceNote: "M06 (68e8833: 3/3 PASS) + M07 (81f97f3: 2/2 PASS 100%): إضافة إنستجرام لـ Roots (27.1K) و Noi.eg (36.1K) وضبط تصنيف Roots إلى Cafes & Specialty Coffee؛ بدون سكرين شوتس.",
       updatedAt: "2026-12-27"
     },
     {
@@ -68,10 +68,10 @@ window.AGENT2_TRACKER_SEED = {
       phaseId: "phase-1",
       title: "تشغيل Agent 2 الكامل على الـ 7 براندات وتثبيت جولة 1 (Baseline)",
       description: "تثبيت مخرجات جولة 1 لكل البراندات الـ 7 على الداشبورد قبل أي تعديل في Agent 2.",
-      status: "pending",
+      status: "done",
       gate: false,
       owner: "Agent 2",
-      evidenceNote: "Arabawy و Gemo Burger و Slava Clothing و Frio Coffee House مسحوبة بـ Agent 1؛ يتبقى استكمال الـ 3 الجدد.",
+      evidenceNote: "7/7 براندات v2.0.0 × 6 مخرجات منظّمة = 42 مخرجاً مرفوعة في Supabase (agent2_runs / agent2_deliverables) + إصلاح evidence_package_adapter.py.",
       updatedAt: "2026-12-27"
     },
     {
@@ -223,9 +223,9 @@ window.AGENT2_TRACKER_SEED = {
       subSector: "Food & Beverage",
       governorate: "Ismailia",
       isNew: false,
-      pipelineStage: "agent1_done",
+      pipelineStage: "round1_done",
       urls: { fb: "", ig: "", tt: "" },
-      notes: "بيانات Agent 1 ومسودة v2 dryrun موجودة — جاهز لتثبيت جولة 1.",
+      notes: "جولة 1 مثبّتة في Supabase (stage03-v2-dryrun · 6 مخرجات v2.0.0) — جاهز لفحص A2-04.",
       round1: {
         layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
         layerB: {
@@ -258,9 +258,9 @@ window.AGENT2_TRACKER_SEED = {
       subSector: "Takeaway & Fast Food",
       governorate: "Ismailia",
       isNew: false,
-      pipelineStage: "agent1_done",
+      pipelineStage: "round1_done",
       urls: { fb: "", ig: "", tt: "" },
-      notes: "بيانات Agent 1 ومسودة v2 run موجودة — جاهز لتثبيت جولة 1.",
+      notes: "جولة 1 مثبّتة في Supabase (gemo-burger-v2-run1 · 6 مخرجات v2.0.0) — جاهز لفحص A2-04.",
       round1: {
         layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
         layerB: {
@@ -293,9 +293,9 @@ window.AGENT2_TRACKER_SEED = {
       subSector: "Cafes & Specialty Coffee",
       governorate: "Ismailia",
       isNew: false,
-      pipelineStage: "agent1_done",
-      urls: { fb: "", ig: "", tt: "" },
-      notes: "بيانات Agent 1 موجودة — جاهز لتشغيل وتثبيت جولة 1.",
+      pipelineStage: "round1_done",
+      urls: { fb: "https://www.facebook.com/friocoffeehouse/", ig: "", tt: "" },
+      notes: "جولة 1 مثبّتة في Supabase (frio-coffee-house-v2-run1 · 6 مخرجات v2.0.0 · 6 إعلانات Meta · رابط IG _u/ مكسور · VoC=0).",
       round1: {
         layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
         layerB: {
@@ -328,9 +328,9 @@ window.AGENT2_TRACKER_SEED = {
       subSector: "Men's Casual Wear",
       governorate: "Ismailia",
       isNew: false,
-      pipelineStage: "agent1_done",
+      pipelineStage: "round1_done",
       urls: { fb: "", ig: "", tt: "" },
-      notes: "بيانات Agent 1 ومسودة v2 run موجودة — جاهز لتثبيت جولة 1.",
+      notes: "جولة 1 مثبّتة في Supabase (slava-clothing-v2-run1 · 6 مخرجات v2.0.0) — جاهز لفحص A2-04.",
       round1: {
         layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
         layerB: {
@@ -363,9 +363,9 @@ window.AGENT2_TRACKER_SEED = {
       subSector: "Cafes & Specialty Coffee",
       governorate: "Ismailia",
       isNew: true,
-      pipelineStage: "agent1_done",
+      pipelineStage: "round1_done",
       urls: { fb: "https://www.facebook.com/rootsroastery", ig: "https://www.instagram.com/roots__roastery/", tt: "" },
-      notes: "M06+M07 PASS 100% (11/11) — FB 13K, IG 27,068, 60 صنف منيو محفوظ, 3 ريلز (2 IG + 1 FB), Maps 4.6, 2 تعليق. بدون TT وبدون سكرين شوتس. (ملاحظة: price_transparency عاد hidden_dm في M07 رغم وجود 60 صنف منيو).",
+      notes: "جولة 1 مثبّتة في Supabase (roots-v2-run1 · 6 مخرجات v2.0.0 · FB 13K / IG 27.1K · 60 صنف منيو مؤرشف · VoC=2).",
       round1: {
         layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
         layerB: {
@@ -398,9 +398,9 @@ window.AGENT2_TRACKER_SEED = {
       subSector: "Cafes & Specialty Coffee",
       governorate: "Ismailia",
       isNew: true,
-      pipelineStage: "agent1_done",
+      pipelineStage: "round1_done",
       urls: { fb: "https://www.facebook.com/people/Noieg/100072495937766/", ig: "https://www.instagram.com/noi.eg/", tt: "" },
-      notes: "M06+M07 PASS 100% (11/11) — FB 10K, IG 36,125, 3 ريلز IG, hidden_dm, Maps 4.6, 5 تعليقات (تخطّى VoC>=5). بدون TT وبدون سكرين شوتس.",
+      notes: "جولة 1 مثبّتة في Supabase (noi-eg-v2-run1 · 6 مخرجات v2.0.0 · FB 10K / IG 36.1K · VoC=5 مجاملات).",
       round1: {
         layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
         layerB: {
@@ -433,9 +433,9 @@ window.AGENT2_TRACKER_SEED = {
       subSector: "Clothing & Fashion",
       governorate: "Ismailia",
       isNew: true,
-      pipelineStage: "agent1_done",
+      pipelineStage: "round1_done",
       urls: { fb: "https://www.facebook.com/Antiguoo.eg", ig: "https://www.instagram.com/antiguo.eg/", tt: "" },
-      notes: "M06 PASS 100% (11/11) — FB 3.5K, IG 46.1K, hidden_dm, Maps 5.0, 3 ريلز, 19,672 توكن ($0.00243). بدون TT.",
+      notes: "جولة 1 مثبّتة في Supabase (antiguo-v2-run1 · 6 مخرجات v2.0.0 · FB 3.5K / IG 46.1K · Sector Guard: Apparel · VoC=1).",
       round1: {
         layerA: { evidence_100: null, zero_assumptions: null, zero_ai_tells: null, sector_and_voc_guard: null },
         layerB: {

@@ -31,6 +31,23 @@ from gemini_client import call_gemini_json, compress_image_to_jpeg  # noqa: E402
 from offer_tracker import _build_offer_record, merge_offers_log  # noqa: E402
 
 SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".jfif"}
+MAX_IMAGE_BYTES = 15 * 1024 * 1024  # 15 MB per screenshot upload limit
+
+
+def _has_valid_image_magic(path: Path) -> bool:
+    """Verify actual image file signature (magic bytes) to reject spoofed extensions."""
+    try:
+        with path.open("rb") as fh:
+            header = fh.read(16)
+    except OSError:
+        return False
+    if header.startswith(b"\x89PNG\r\n\x1a\n"):
+        return True
+    if header.startswith(b"\xff\xd8\xff"):
+        return True
+    if len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP":
+        return True
+    return False
 
 
 def _configure_utf8_stdio() -> None:
@@ -58,6 +75,13 @@ def discover_image_files(raw_path: str, max_images: int = 24) -> list[Path]:
         candidates = sorted(p.iterdir()) if p.is_dir() else [p]
         for child in candidates:
             if child.is_file() and child.suffix.lower() in SUPPORTED_EXTENSIONS:
+                try:
+                    if child.stat().st_size > MAX_IMAGE_BYTES:
+                        continue
+                except OSError:
+                    continue
+                if not _has_valid_image_magic(child):
+                    continue
                 resolved = child.resolve()
                 if resolved in seen:
                     continue

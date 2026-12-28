@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,12 +31,14 @@ try:
     from backup_supabase import (
         DEFAULT_SUPABASE_ANON_KEY,
         DEFAULT_SUPABASE_URL,
+        _load_dotenv_if_present,
     )
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from backup_supabase import (
         DEFAULT_SUPABASE_ANON_KEY,
         DEFAULT_SUPABASE_URL,
+        _load_dotenv_if_present,
     )
 
 # Read-only Agent 1 tables accessible to anon SELECT (excludes RLS-protected agent2_runs / agent2_deliverables).
@@ -123,12 +126,17 @@ def fetch_all_tables_readonly(
     anon_key: str = DEFAULT_SUPABASE_ANON_KEY,
     timeout: int = 20,
 ) -> dict[str, list[dict[str, Any]]]:
-    """Read all 9 live Supabase tables using SELECT-only anon access."""
-    headers = {
-        "apikey": anon_key,
-        "Authorization": f"Bearer {anon_key}",
-    }
-    base = supabase_url.rstrip("/")
+    """Read all 9 live Agent 1 Supabase tables (key loaded from .env if omitted)."""
+    _load_dotenv_if_present()
+    api_key = (anon_key or "").strip() or os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip() or os.getenv("SUPABASE_ANON_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("Missing SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY in environment/.env")
+    headers = (
+        {"apikey": api_key}
+        if api_key.startswith("sb_secret_")
+        else {"apikey": api_key, "Authorization": f"Bearer {api_key}"}
+    )
+    base = os.getenv("SUPABASE_URL", supabase_url).rstrip("/")
     data: dict[str, list[dict[str, Any]]] = {}
     for table in AGENT1_TABLES:
         resp = requests.get(f"{base}/rest/v1/{table}?select=*", headers=headers, timeout=timeout)

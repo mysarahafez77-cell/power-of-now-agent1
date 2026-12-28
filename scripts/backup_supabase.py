@@ -13,11 +13,7 @@ from typing import Any
 import requests
 
 DEFAULT_SUPABASE_URL = "https://rgxpoeslvulyhrpztfwv.supabase.co"
-DEFAULT_SUPABASE_ANON_KEY = (
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
-    "eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJneHBvZXNsdnVseWhycHp0Znd2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MjQ3NzEsImV4cCI6MjExMjQwMDc3MX0."
-    "7zyyIWUvTfbv-QL104c7kMbFvqiCMYuKAd_mTpGT4Y0"
-)
+DEFAULT_SUPABASE_ANON_KEY = ""  # Loaded from .env (never hardcoded in source control)
 PROJECT_REF = "rgxpoeslvulyhrpztfwv"
 TABLES = (
     "brands",
@@ -93,7 +89,9 @@ def export_backup(out_path: Path | None = None, check_only: bool = False) -> dic
     """Export all 7 Supabase tables and optionally write a timestamped local JSON file."""
     _load_dotenv_if_present()
     supabase_url = os.getenv("SUPABASE_URL", DEFAULT_SUPABASE_URL)
-    api_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip() or os.getenv("SUPABASE_ANON_KEY", DEFAULT_SUPABASE_ANON_KEY)
+    api_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip() or os.getenv("SUPABASE_ANON_KEY", DEFAULT_SUPABASE_ANON_KEY).strip()
+    if not api_key:
+        raise RuntimeError("Missing SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY in environment/.env")
 
     tables_data: dict[str, list[dict[str, Any]]] = {}
     table_counts: dict[str, int] = {}

@@ -2,6 +2,16 @@
 
 All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documented here.
 
+## [v2.1.1-security-hardening] - 2026-12-28
+
+### Security / Hardening
+- **20-Point Application Security Audit (`docs/SECURITY_AUDIT_2026_12.md`):**
+  - Removed hardcoded Supabase anon JWT fallbacks from `scripts/backup_supabase.py`, `scripts/deep_scraper_v5.py`, and `scripts/watchlist_reminders.py`; wired `.env` loading + empty-key guards into `scripts/evidence_package_adapter.py` (supporting `sb_secret_...` headers).
+  - Added `scripts/security_secret_guard.py` automated tracked-file secret scanner (allowlisting only the documented public browser `anon` key in `dashboard/index.html`).
+  - Added `Strict-Transport-Security`, `Permissions-Policy`, and explicit `Content-Security-Policy` headers across `dashboard/vercel.json`, `pon-hub/vercel.json`, `agent2-tracker/vercel.json`, and new `pon-academy/vercel.json`.
+  - Created `scripts/_secure_http.py` (`HardenedStaticHandler`: blocks dotfiles/`.env`/`.git`, disables directory listings, sanitizes error responses, injects security headers) and wired it into `serve_pon_hub.py`, `serve_pon_academy.py`, and `serve_agent2_tracker.py`.
+  - Hardened `scripts/ingest_screenshots.py` with `15 MB` upload limit and PNG/JPEG/WEBP magic-byte verification.
+
 ## [v2.1.0-agent2-upgrade] - 2026-12-27
 
 ### Added / Changed

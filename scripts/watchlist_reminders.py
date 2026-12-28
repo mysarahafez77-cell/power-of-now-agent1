@@ -14,18 +14,30 @@ from datetime import UTC, datetime, timedelta
 import requests
 
 DEFAULT_SUPABASE_URL = "https://rgxpoeslvulyhrpztfwv.supabase.co"
-DEFAULT_SUPABASE_ANON_KEY = (
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
-    "eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJneHBvZXNsdnVseWhycHp0Znd2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MjQ3NzEsImV4cCI6MjExMjQwMDc3MX0."
-    "7zyyIWUvTfbv-QL104c7kMbFvqiCMYuKAd_mTpGT4Y0"
-)
+DEFAULT_SUPABASE_ANON_KEY = ""  # Loaded from .env (never hardcoded in source control)
+
+
+def _load_dotenv_if_present() -> None:
+    """Load key=value pairs from .env into os.environ without overwriting existing vars."""
+    env_path = pathlib.Path(__file__).resolve().parent.parent / ".env"
+    if not env_path.exists():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k = k.strip()
+        v = v.strip().strip('"').strip("'")
+        if k and k not in os.environ:
+            os.environ[k] = v
 
 
 def fetch_watched_brands(supabase_url: str, api_key: str) -> tuple[list[dict], dict[str, int]]:
     """Fetch watched brands and active Meta Ads counts per brand_id via Supabase REST."""
+    auth_hdrs = {"apikey": api_key} if api_key.startswith("sb_secret_") else {"apikey": api_key, "Authorization": f"Bearer {api_key}"}
     headers = {
-        "apikey": api_key,
-        "Authorization": f"Bearer {api_key}",
+        **auth_hdrs,
         "Accept": "application/json",
     }
     brands_resp = requests.get(
@@ -149,8 +161,11 @@ def main() -> None:
     parser.add_argument("--check", action="store_true", help="Fetch watched brands and print summary count")
     args = parser.parse_args()
 
+    _load_dotenv_if_present()
     url = os.getenv("SUPABASE_URL", DEFAULT_SUPABASE_URL)
-    key = os.getenv("SUPABASE_ANON_KEY", DEFAULT_SUPABASE_ANON_KEY)
+    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip() or os.getenv("SUPABASE_ANON_KEY", DEFAULT_SUPABASE_ANON_KEY).strip()
+    if not key:
+        raise RuntimeError("Missing SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY in environment/.env")
 
     brands, ad_counts = fetch_watched_brands(url, key)
     events = build_calendar_events(brands, ad_counts, include_future=not args.due_only)

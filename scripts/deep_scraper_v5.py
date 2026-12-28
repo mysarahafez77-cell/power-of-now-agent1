@@ -26,11 +26,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import requests
 
 DEFAULT_SUPABASE_URL = "https://rgxpoeslvulyhrpztfwv.supabase.co"
-DEFAULT_SUPABASE_ANON_KEY = (
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
-    "eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJneHBvZXNsdnVseWhycHp0Znd2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MjQ3NzEsImV4cCI6MjExMjQwMDc3MX0."
-    "7zyyIWUvTfbv-QL104c7kMbFvqiCMYuKAd_mTpGT4Y0"
-)
+DEFAULT_SUPABASE_ANON_KEY = ""  # Loaded from .env (never hardcoded in source control)
 
 _ROOT_DIR = Path(__file__).resolve().parent.parent
 _SCREENSHOT_DIR = _ROOT_DIR / "tests" / "screenshots"
@@ -1459,7 +1455,10 @@ def get_supabase_key(require_service_role: bool = False) -> tuple[str, str]:
         return srv, "service_role"
     if require_service_role:
         raise RuntimeError("SUPABASE_SERVICE_ROLE_KEY is missing in environment/.env")
-    return os.getenv("SUPABASE_ANON_KEY", DEFAULT_SUPABASE_ANON_KEY), "anon"
+    anon = os.getenv("SUPABASE_ANON_KEY", DEFAULT_SUPABASE_ANON_KEY).strip()
+    if not anon:
+        raise RuntimeError("Missing SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY in environment/.env")
+    return anon, "anon"
 
 
 def _supabase_auth_headers(key: str) -> dict[str, str]:

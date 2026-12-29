@@ -284,63 +284,263 @@ def parse_frontmatter(md_text: str) -> dict[str, str]:
     return out
 
 
-def scan_skills() -> list[dict[str, Any]]:
-    """Scan .agent/skills/ (folders with SKILL.md + rule files) and attach Arabic business descriptions."""
-    skills_dir = _ROOT_DIR / ".agent" / "skills"
-    if not skills_dir.exists():
-        return []
+_AGENT2_SKILL_ARABIC_META: dict[str, dict[str, str]] = {
+    "customer-research": {
+        "title_ar": "بحث صوت الجمهور والعملاء",
+        "summary_ar": "يستخرج دوافع الشراء والشكاوى والاقتباسات الحرفية مع ضبط قلة التعليقات.",
+        "when_ar": "في بداية تحليل أي براند أو حملة.",
+    },
+    "consumer-segmentation": {
+        "title_ar": "تقسيم شرائح العملاء",
+        "summary_ar": "يقسّم السوق لشرائح حقيقية تغيّر القرار (فردي، شلة، عائلة، حساس للسعر).",
+        "when_ar": "بعد بحث صوت الجمهور مباشرة.",
+    },
+    "competitive-intelligence": {
+        "title_ar": "تحليل المنافسين وحرب السوق",
+        "summary_ar": "يرصد من يتفوق في كل جبهة محلية ويكشف نقطة ضعف القائد (دون تقليده).",
+        "when_ar": "عند مقارنة المنافسين في نفس القطاع.",
+    },
+    "positioning": {
+        "title_ar": "التموضع وتحليل التمايز (ERRC)",
+        "summary_ar": "يحدد المساحة الفاضية ويختبر التميز (Swap Test) للخروج من حرب الأسعار.",
+        "when_ar": "بعد تحليل المنافسين لبناء زاوية البراند.",
+    },
+    "marketing-strategy": {
+        "title_ar": "الاستراتيجية التسويقية الأساسية",
+        "summary_ar": "يحدد الأولويات التجارية وشريحة السعر وقنوات البيع وصوت البراند.",
+        "when_ar": "بعد اعتماد التموضع.",
+    },
+    "opportunity-analysis": {
+        "title_ar": "ترتيب الفرص التجارية",
+        "summary_ar": "يحوّل فجوات السحب والإعلانات والشكاوى إلى فرص مرتبة بالأثر والسهولة.",
+        "when_ar": "لتحديد زاوية الدخول الأولى (Entry-Wedge Z).",
+    },
+    "fnb-menu-engineering": {
+        "title_ar": "هندسة منيو المطاعم والكافيهات",
+        "summary_ar": "يبني الكومبو والإضافات وتوازن الأصناف بدون حرق هامش أو اختراع تكلفة.",
+        "when_ar": "يعمل مع المطاعم والكافيهات فقط.",
+    },
+    "retail-and-store-growth": {
+        "title_ar": "نمو متاجر الملابس والريتيل",
+        "summary_ar": "يركز على زيارة الفرع والمقاسات والأطقم والاستبدال وحماية الهامش.",
+        "when_ar": "يعمل مع الملابس والريتيل فقط.",
+    },
+    "marketing-plan": {
+        "title_ar": "خطة الحملة الأم (90 يوماً)",
+        "summary_ar": "يبني عقد الحملة الرئيسية والحملات الفرعية ومؤشرات القياس والمسؤوليات.",
+        "when_ar": "عند إعداد خطة كاملة بعد الاستراتيجية.",
+    },
+    "content-calendar": {
+        "title_ar": "تقويم المحتوى والسلاسل",
+        "summary_ar": "يرتب المحتوى الأسبوعي والشهري (ريلز، كاروسيل، ستوري) بربط واضح للهدف.",
+        "when_ar": "في مرحلة تخطيط النشر أو خطة رمضان.",
+    },
+    "production-brief": {
+        "title_ar": "بريف الإنتاج والتنفيذ",
+        "summary_ar": "يمنع تشتت الرسالة بين الفريق ويوحّد المطلوب من التصوير والتصميم.",
+        "when_ar": "قبل بدء تنفيذ أي حملة أو محتوى.",
+    },
+    "ad-creative": {
+        "title_ar": "الهوكات والزوايا الإعلانية",
+        "summary_ar": "يبني هوكات ثلاثية (بصري، منطوق، نص) ومخطط شرائح الكاروسيل.",
+        "when_ar": "عند إعداد الإعلانات أو البوستات الجذابة.",
+    },
+    "copywriting": {
+        "title_ar": "الكوبي وسكريبتات الإغلاق",
+        "summary_ar": "يكتب كابشن مصري طبيعي مع رد التعليق ومسار إغلاق الواتساب.",
+        "when_ar": "مع كل بطاقة محتوى أو إعلان.",
+    },
+    "video": {
+        "title_ar": "إخراج ريلز الموبايل (Beat Sheet)",
+        "summary_ar": "يكتب خطة تصوير موبايل سريعة منفصلة للمطاعم عن الكافيهات والملابس.",
+        "when_ar": "عند تجهيز بطاقة محتوى فيديو/ريل.",
+    },
+    "sales-enablement": {
+        "title_ar": "حقيبة بيع العميل للوكالة",
+        "summary_ar": "يجهّز رسالة التواصل الأولى والرد على الاعتراضات وعرض الـ 6 شرائح.",
+        "when_ar": "لعملاء الوكالة فقط (يُتخطى في Own-Media).",
+    },
+    "performance-analysis": {
+        "title_ar": "تحليل الأداء بدون تخمين",
+        "summary_ar": "يقرأ النتائج ضمن نوافذ زمنية واضحة ويمنع ادعاء أرقام مبيعات غير متوفرة.",
+        "when_ar": "بعد بدء النشر وتوفر أرقام فعلية.",
+    },
+    "compound-learning": {
+        "title_ar": "التعلّم التراكمي وحلقة الذاكرة",
+        "summary_ar": "يسجّل ما نجح وفشل لكل براند بشكل معزول لتحسين الجولات القادمة.",
+        "when_ar": "في نهاية كل دورة أو حملة.",
+    },
+    "market-research": {
+        "title_ar": "السياق والموسمية المصرية",
+        "summary_ar": "يقرأ مواسم مصر (مثل رمضان والأعياد) وسلوك الشراء المحلي بدون أرقام وهمية.",
+        "when_ar": "عند تخطيط حملة موسمية أو إطلاق.",
+    },
+    "brand-management": {
+        "title_ar": "اتساق وهوية البراند",
+        "summary_ar": "يحافظ على توحيد شكل وصوت البراند عبر كل القنوات والفروع.",
+        "when_ar": "عند مراجعة هوية قائمة أو تعدد فروع.",
+    },
+    "market-sizing": {
+        "title_ar": "تقدير فرص التوسع (عند الطلب)",
+        "summary_ar": "يُستخدم فقط عند دراسة فتح فرع جديد أو دخول مدينة جديدة تماماً.",
+        "when_ar": "مهارة اختيارية عند التوسع فقط.",
+    },
+}
 
+_TEAM_B_CANDIDATES: list[dict[str, Any]] = [
+    {
+        "id": "instant-data-scraper",
+        "name": "instant-data-scraper",
+        "kind": "قناة إدخال (قيد التقييم)",
+        "wing": "الجناح 1 — التخطيط والجودة",
+        "agent_owner": "agent_1",
+        "team_tag": "team_b_challenger",
+        "title_ar": "Instant Data Scraper (إضافة متصفح)",
+        "summary_ar": "قناة إدخال يدوية مساعدة لـ Agent 1 تصب في نفس قاعدة البيانات مع فلتر الحداثة وarchived_price.",
+        "when_ar": "قيد التجربة والتقييم (Team B) قبل أي اعتماد.",
+        "description_en": "",
+        "path": "D24 / T29-v2",
+    },
+    {
+        "id": "apify-gated-concepts",
+        "name": "apify-gated-concepts",
+        "kind": "مرشح بوابة Apify",
+        "wing": "الجناح 3 — التسويق بالدليل",
+        "agent_owner": "agent_1",
+        "team_tag": "team_b_challenger",
+        "title_ar": "مفاهيم Apify (خاضعة للبوابة)",
+        "summary_ar": "أي فكرة أو مفهوم من Apify لا يدخل للعمل إلا إذا حل فجوة مسجّلة فعلاً في السوق المصري.",
+        "when_ar": "تُفرز أولاً في صندوق أبحاث PON.",
+        "description_en": "",
+        "path": "D24 / Apify Gate",
+    },
+    {
+        "id": "own-media-buzz-pack",
+        "name": "own-media-buzz-pack",
+        "kind": "قالب محتوى (قيد التجربة)",
+        "wing": "الجناح 3 — التسويق بالدليل",
+        "agent_owner": "agent_2",
+        "team_tag": "team_b_challenger",
+        "title_ar": "حزمة صفحة رمضان الإسماعيلية (Own-Media)",
+        "summary_ar": "سلاسل القلبان وHidden Gems والألعاب وخارطة الـ 30 يوم بصور AI موثقة.",
+        "when_ar": "قيد التجهيز لإطلاق صفحتنا الخاصة.",
+        "description_en": "",
+        "path": "power-of-now-agent2/SKILL.md",
+    },
+]
+
+
+def _map_stage_ar(stage: str) -> str:
+    s = (stage or "").strip().lower()
+    if any(k in s for k in ("stage 0", "stage 1")):
+        return "التأسيس وقاعدة البيانات"
+    if any(k in s for k in ("stage 2", "stage 3", "wave 2", "v1.5")):
+        return "محرك السحب والبيانات"
+    if any(k in s for k in ("stage 4", "stage 5", "wave 1", "wave 3", "wave 4", "v1.2")):
+        return "الواجهات والحوكمة"
+    if any(k in s for k in ("ops", "v1-close", "maintenance", "pre-client")):
+        return "التشغيل والجودة"
+    if any(k in s for k in ("v2", "agent 2", "v7.5")):
+        return "تطوير Agent 2 والداشبورد"
+    if "المرحلة 1" in stage:
+        return "تشغيل الجولة 1 (الأساس)"
+    if "المرحلة 2" in stage:
+        return "فحص الجودة والتدقيق"
+    if "المرحلة 3" in stage:
+        return "تحليل الفجوات والاستخراج"
+    if "المرحلة 4" in stage:
+        return "التطوير والجولة 2"
+    return "عام"
+
+
+def scan_skills() -> list[dict[str, Any]]:
+    """Scan root (.agent/skills) + Agent 2 (power-of-now-agent2/.agent/skills) + Team B candidates."""
     items: list[dict[str, Any]] = []
-    for entry in sorted(skills_dir.iterdir(), key=lambda p: p.name.lower()):
-        if entry.is_dir():
+
+    skills_dir = _ROOT_DIR / ".agent" / "skills"
+    if skills_dir.exists():
+        for entry in sorted(skills_dir.iterdir(), key=lambda p: p.name.lower()):
+            if entry.is_dir():
+                skill_md = entry / "SKILL.md"
+                if not skill_md.exists():
+                    continue
+                raw = _read_text(skill_md)
+                fm = parse_frontmatter(raw)
+                key = entry.name
+                kind = "مهارة"
+                rel_path = f".agent/skills/{entry.name}/SKILL.md"
+            elif entry.is_file() and entry.suffix.lower() == ".md":
+                raw = _read_text(entry)
+                fm = parse_frontmatter(raw)
+                key = entry.stem
+                kind = "قواعد مشروع"
+                rel_path = f".agent/skills/{entry.name}"
+            else:
+                continue
+
+            meta = _SKILL_ARABIC_META.get(key)
+            if meta:
+                wing = meta["wing"]
+                title_ar = meta["title_ar"]
+                summary_ar = meta["summary_ar"]
+                when_ar = meta["when_ar"]
+            else:
+                wing = "الجناح 1 — التخطيط والجودة"
+                title_ar = fm.get("name") or key
+                summary_ar = f"مهارة مساعدة ({title_ar}) تدعم تنفيذ مهام متخصصة داخل النظام."
+                when_ar = "تشتغل تلقائياً عندما يطابق الطلب نطاق تخصصها."
+
+            owner = "agent_1" if "الجناح 3" in wing else "shared"
+            items.append({
+                "id": key,
+                "name": fm.get("name") or key,
+                "kind": kind,
+                "wing": wing,
+                "agent_owner": owner,
+                "team_tag": "team_a_baseline",
+                "title_ar": title_ar,
+                "summary_ar": summary_ar,
+                "when_ar": when_ar,
+                "description_en": (fm.get("description") or "")[:200],
+                "path": rel_path,
+            })
+
+    a2_skills_dir = _ROOT_DIR / "power-of-now-agent2" / ".agent" / "skills"
+    if a2_skills_dir.exists():
+        for entry in sorted(a2_skills_dir.iterdir(), key=lambda p: p.name.lower()):
+            if not entry.is_dir():
+                continue
             skill_md = entry / "SKILL.md"
             if not skill_md.exists():
                 continue
             raw = _read_text(skill_md)
             fm = parse_frontmatter(raw)
             key = entry.name
-            kind = "مهارة"
-            rel_path = f".agent/skills/{entry.name}/SKILL.md"
-        elif entry.is_file() and entry.suffix.lower() == ".md":
-            raw = _read_text(entry)
-            fm = parse_frontmatter(raw)
-            key = entry.stem
-            kind = "قواعد مشروع"
-            rel_path = f".agent/skills/{entry.name}"
-        else:
-            continue
+            meta = _AGENT2_SKILL_ARABIC_META.get(key, {})
+            items.append({
+                "id": f"a2-{key}",
+                "name": fm.get("name") or key,
+                "kind": "مهارة استراتيجية",
+                "wing": "الجناح 3 — التسويق بالدليل",
+                "agent_owner": "agent_2",
+                "team_tag": "team_a_baseline",
+                "title_ar": meta.get("title_ar") or key,
+                "summary_ar": meta.get("summary_ar") or "مهارة متخصصة ضمن فريق Agent 2 الاستراتيجي.",
+                "when_ar": meta.get("when_ar") or "تشتغل حسب نوع القطاع والطلب.",
+                "description_en": (fm.get("description") or "")[:200],
+                "path": f"power-of-now-agent2/.agent/skills/{key}/SKILL.md",
+            })
 
-        meta = _SKILL_ARABIC_META.get(key)
-        desc_en = fm.get("description") or ""
-        if meta:
-            wing = meta["wing"]
-            title_ar = meta["title_ar"]
-            summary_ar = meta["summary_ar"]
-            when_ar = meta["when_ar"]
-        else:
-            wing = "مهارات إضافية"
-            title_ar = fm.get("name") or key
-            summary_ar = f"مهارة مساعدة ({title_ar}) تدعم تنفيذ مهام متخصصة داخل النظام."
-            when_ar = "تشتغل تلقائياً عندما يطابق الطلب نطاق تخصصها."
-
-        items.append({
-            "id": key,
-            "name": fm.get("name") or key,
-            "kind": kind,
-            "wing": wing,
-            "title_ar": title_ar,
-            "summary_ar": summary_ar,
-            "when_ar": when_ar,
-            "description_en": desc_en[:240],
-            "path": rel_path,
-        })
+    items.extend(_TEAM_B_CANDIDATES)
 
     wing_order = {
         "الجناح 1 — التخطيط والجودة": 1,
         "الجناح 2 — التصميم والواجهات": 2,
         "الجناح 3 — التسويق بالدليل": 3,
     }
-    items.sort(key=lambda x: (wing_order.get(x["wing"], 9), x["name"].lower()))
+    team_order = {"team_a_baseline": 0, "team_b_challenger": 1}
+    owner_order = {"shared": 0, "agent_1": 1, "agent_2": 2}
+    items.sort(key=lambda x: (team_order.get(x["team_tag"], 9), owner_order.get(x["agent_owner"], 9), wing_order.get(x["wing"], 9), x["name"].lower()))
     return items
 
 
@@ -399,9 +599,12 @@ def parse_progress_md() -> dict[str, Any]:
         status_raw = r.get("الحالة", "")
         is_done = "DONE" in status_raw or "✅" in status_raw
         is_deferred = ("DEFERRED" in status_raw.upper() or "📦" in status_raw) and not is_done
+        stage_raw = r.get("Stage", "")
         tasks.append({
             "id": r.get("ID", ""),
-            "stage": r.get("Stage", ""),
+            "stage": stage_raw,
+            "stage_ar": _map_stage_ar(stage_raw),
+            "agent_owner": "agent_2" if "agent 2" in stage_raw.lower() or r.get("ID") in ("T44", "T45") else "agent_1",
             "title": r.get("المهمة", ""),
             "tag": r.get("التصنيف", ""),
             "priority": r.get("الأولوية", ""),
@@ -417,18 +620,60 @@ def parse_progress_md() -> dict[str, Any]:
     total_cnt = len(active_tasks)
     pct = round((done_cnt / total_cnt) * 100) if total_cnt else 0
     next_pending = next((t for t in active_tasks if not t["done"]), None)
-    deferred_note = f" (+ {len(deferred_tasks)} مؤجلة لـ Agent 2 / v2)" if deferred_tasks else ""
     return {
         "completed": done_cnt,
         "total": total_cnt,
         "deferred_count": len(deferred_tasks),
         "pct": pct,
-        "active_stage": next_pending["stage"] if next_pending else f"Agent 1 (v1) — مكتمل ومُغلق ({done_cnt}/{total_cnt} نشطة{deferred_note})",
+        "active_stage": _map_stage_ar(next_pending["stage"]) if next_pending else "مكتمل ومستقر (v1.5.1)",
         "next_task": (
             f"{next_pending['id']} — {next_pending['title']}"
             if next_pending
-            else "تم إغلاق Agent 1 (v1) بالكامل — جاهز لجلسة Product Management وAgent 2"
+            else "اكتملت جميع المهام النشطة"
         ),
+        "next_task_short": (
+            f"مراجعة واعتماد {next_pending['id']} ثم الرفع"
+            if next_pending
+            else "جاهز للمرحلة التالية"
+        ),
+        "tasks": tasks,
+    }
+
+
+def parse_agent2_progress_md() -> dict[str, Any]:
+    raw = _read_text(_ROOT_DIR / "docs" / "AGENT_2_PROGRESS.md")
+    rows = parse_markdown_table(extract_markdown_section(raw, "خطة التنفيذ"))
+    tasks: list[dict[str, Any]] = []
+    for r in rows:
+        tid = r.get("ID", "").strip()
+        if not tid.startswith("A2-"):
+            continue
+        status_raw = r.get("الحالة", "")
+        is_done = "DONE" in status_raw or "✅" in status_raw
+        stage_raw = r.get("المرحلة", "")
+        tasks.append({
+            "id": tid,
+            "stage": stage_raw,
+            "stage_ar": _map_stage_ar(stage_raw),
+            "agent_owner": "agent_2",
+            "title": r.get("المهمة", ""),
+            "tag": "Agent 2 Upgrade",
+            "priority": "P0" if r.get("بوابة", "") not in ("", "—") else "P1",
+            "wing": "Wing 3",
+            "status_raw": status_raw,
+            "done": is_done,
+            "deferred": False,
+            "commit": "—",
+        })
+    done_cnt = sum(1 for t in tasks if t["done"])
+    total_cnt = len(tasks)
+    pct = round((done_cnt / total_cnt) * 100) if total_cnt else 0
+    return {
+        "completed": done_cnt,
+        "total": total_cnt,
+        "pct": pct,
+        "active_stage": "v2.2.0 — Own-Media وتحليل التمايز",
+        "next_task_short": "تطبيق فاحص الكليشيهات لرفع نظافة الأسلوب إلى 7/7",
         "tasks": tasks,
     }
 
@@ -466,16 +711,25 @@ def parse_decisions_and_solutions() -> dict[str, Any]:
 def parse_backlog() -> list[dict[str, str]]:
     raw = _read_text(_ROOT_DIR / "docs" / "BACKLOG_IDEAS.md")
     rows = parse_markdown_table(raw)
-    return [
-        {
+    out: list[dict[str, str]] = []
+    for r in rows:
+        area = r.get("القسم / الوكيل", "")
+        al = area.lower()
+        if "agent 2" in al and "agent 1" not in al:
+            owner = "agent_2"
+        elif "agent 1" in al and "agent 2" not in al:
+            owner = "agent_1"
+        else:
+            owner = "shared"
+        out.append({
             "id": r.get("ID", ""),
             "idea": r.get("الفكرة", ""),
-            "area": r.get("القسم / الوكيل", ""),
+            "area": area,
+            "agent_owner": owner,
             "value": r.get("القيمة للبيزنس", ""),
             "priority": r.get("الأولوية المستقبلية", ""),
-        }
-        for r in rows
-    ]
+        })
+    return out
 
 
 def parse_changelog() -> list[dict[str, Any]]:
@@ -528,9 +782,14 @@ def read_agent2_status() -> tuple[list[dict[str, str]], dict[str, Any]]:
     skills_count = len(list(skills_dir.glob("*/SKILL.md"))) if skills_dir.exists() else 0
     latest_sha = a2_commits[0]["sha"] if a2_commits else "unavailable"
     latest_date = a2_commits[0]["date"] if a2_commits else "unavailable"
+    a2_skill_md = a2_dir / "SKILL.md"
+    a2_fm = parse_frontmatter(_read_text(a2_skill_md)) if a2_skill_md.exists() else {}
+    a2_ver = a2_fm.get("version") or "2.2.0"
+    if not str(a2_ver).startswith("v"):
+        a2_ver = f"v{a2_ver}"
     status_obj = {
         "active": bool(a2_dir.exists()),
-        "version": "v2.0.0",
+        "version": a2_ver,
         "latest_commit": latest_sha,
         "latest_date": latest_date,
         "skills_count": skills_count,
@@ -696,6 +955,7 @@ def build_hub_payload() -> dict[str, Any]:
     skills = scan_skills()
     scripts_list = scan_scripts()
     progress = parse_progress_md()
+    progress_agent2 = parse_agent2_progress_md()
     dec_sol = parse_decisions_and_solutions()
     backlog = parse_backlog()
     changelog = parse_changelog()
@@ -713,7 +973,7 @@ def build_hub_payload() -> dict[str, Any]:
         "project": {
             "name": "Power of Now OS",
             "subtitle": "منظومة ذكاء السوق المصري وتحليل المنافسين — لوحة قيادة المؤسس",
-            "target_release": "v1.2.0-agent-1",
+            "target_release": "v2.2 / v7.5",
             "supabase_ref": "rgxpoeslvulyhrpztfwv",
             "agents": [
                 {
@@ -745,11 +1005,11 @@ def build_hub_payload() -> dict[str, Any]:
                 },
             ],
             "blueprint_steps": [
-                {"step": "1", "title": "مدخلاتك وروابط المنافسين", "desc": "تكتب أمر بسيط مثل RUN AGENT 1 أو ترفع سكرين شوتس منيو وأسعار."},
-                {"step": "2", "title": "السحب والتحليل بالدليل", "desc": "يسحب السوشيال والإعلانات والريلز والخرائط ويستخرج الألوان والتعليقات بدقة."},
-                {"step": "3", "title": "حفظ آمن في 8 جداول", "desc": "تتخزن البيانات في Supabase مع حماية عدم مسح أي دليل سابق وملفات Client Briefs ونسخ احتياطي محلي."},
-                {"step": "4", "title": "لوحة Agent 1 للعملاء", "desc": "تعرض الفرص الجاهزة، بنك الـ Hooks، شكاوى السوق، وملف كل منافس بوضوح."},
-                {"step": "5", "title": "التسليم إلى Agent 2", "desc": "نسخ حزمة البيانات كاملة بضغطة زر لبناء الحملات والخطط التسويقية."},
+                {"step": "1", "title": "اختيار السوق والمنافسين", "desc": "تحدد البراندات في الإسماعيلية (منافس مباشر) ومراجع القاهرة (إلهام). القيمة: تركيز 100% على سوقك الحقيقي."},
+                {"step": "2", "title": "Agent 1 يكشف السوق", "desc": "يسحب الأسعار والإعلانات والريلز وشكاوى الزباين تلقائياً. القيمة: توفير أيام بحث يدوي بأرقام حقيقية."},
+                {"step": "3", "title": "خريطة حرب المنافسين", "desc": "يقارن مين بيكسب في كل جبهة ويكشف نقطة ضعف القائد. القيمة: تعرف تضرب فين من غير تخمين."},
+                {"step": "4", "title": "Agent 2 يصنع الخطة والمحتوى", "desc": "يبني زاوية التمايز (ERRC)، العرض، سكريبت الريل وإغلاق الواتساب. القيمة: جاهزية تنفيذ وبيع فورية."},
+                {"step": "5", "title": "قرار سريع: عميل أو صفحتنا", "desc": "تستخدم النتيجة لإقناع عميل وكالة أو لنشر محتوى قلبان في صفحتنا (Own-Media). القيمة: عائد مباشر."},
             ],
         },
         "overview_readme": _read_text(_ROOT_DIR / "README.md"),
@@ -760,6 +1020,7 @@ def build_hub_payload() -> dict[str, Any]:
         "skills": skills,
         "scripts": scripts_list,
         "progress": progress,
+        "progress_agent2": progress_agent2,
         "decisions": dec_sol["decisions"],
         "gaps_solutions": dec_sol["gaps_solutions"],
         "backlog": backlog,

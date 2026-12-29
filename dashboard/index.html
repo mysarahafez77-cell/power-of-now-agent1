@@ -285,8 +285,8 @@
       border-radius: var(--radius-md);
       padding: 3px;
       gap: 4px;
-      flex-wrap: nowrap;
-      overflow-x: auto;
+      flex-wrap: wrap;
+      justify-content: center;
       max-width: 100%;
     }
     .mode-nav-btn {
@@ -304,6 +304,18 @@
     }
     .mode-nav-btn:hover { color: var(--text-primary); background: var(--bg-surface); }
     .mode-nav-btn.active {
+      background: var(--accent-teal-dim);
+      color: var(--text-primary);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .mode-nav-btn.active.warroom {
+      background: var(--accent-rose-dim);
+      color: var(--text-primary);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .mode-nav-btn.active.ownmedia {
       background: var(--accent-teal-dim);
       color: var(--text-primary);
       border-color: var(--border);
@@ -504,17 +516,20 @@
     @media (max-width: 640px) {
       .app-shell { padding: 10px 10px 36px; }
       .mode-nav {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px;
         width: 100%;
         overflow: visible;
       }
       .mode-nav-btn {
         font-size: 11px;
-        padding: 6px 4px;
-        white-space: normal;
+        padding: 6px 8px;
+        white-space: nowrap;
         line-height: 1.25;
         text-align: center;
+        flex: 1 1 auto;
       }
       #bridge-brand-select { min-width: 0 !important; width: 100% !important; max-width: 100% !important; }
       .search-input { min-width: 0; width: 100%; }
@@ -2111,6 +2126,154 @@
       border-radius: 10px !important;
     }
 
+    /* v7.5 Agency Modules: Market Pulse, War Room, Own-Media & v2.1 Structured Blocks */
+    .pulse-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 900px) { .pulse-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 480px) { .pulse-strip { grid-template-columns: 1fr; } }
+    .pulse-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .pulse-label { font-size: 11px; font-weight: 700; color: var(--text-secondary); }
+    .pulse-value { font-size: 20px; font-weight: 800; color: var(--text-primary); line-height: 1.15; }
+    .pulse-sub { font-size: 11px; color: var(--text-muted); line-height: 1.35; }
+    .wr-selector-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    .wr-brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 120ms ease, background-color 120ms ease;
+    }
+    .wr-brand-pill.selected {
+      background: var(--accent-rose-dim);
+      border-color: var(--accent-rose);
+      color: var(--text-primary);
+    }
+    .wr-brand-pill:active { transform: translate(1px, 1px); box-shadow: none; }
+    .wr-verdict-banner {
+      background: var(--bg-surface-2);
+      border: 2px solid var(--border);
+      border-right: 6px solid var(--accent-rose);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 820px) { .wr-verdict-banner { grid-template-columns: 1fr; } }
+    .wr-verdict-col { display: flex; flex-direction: column; gap: 4px; }
+    .wr-verdict-label { font-size: 11px; font-weight: 800; color: var(--text-secondary); }
+    .wr-verdict-main { font-size: 14px; font-weight: 800; color: var(--text-primary); line-height: 1.4; }
+    .wr-table-wrap { overflow-x: auto; max-width: 100%; border: 2px solid var(--border); border-radius: var(--radius-md); }
+    .wr-table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: var(--bg-surface); }
+    .wr-table th, .wr-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); text-align: right; vertical-align: top; }
+    .wr-table thead th { background: var(--bg-surface-2); font-weight: 800; border-bottom: 2px solid var(--border); white-space: nowrap; }
+    .wr-cell-win { background: var(--accent-teal-dim); font-weight: 800; }
+    .wr-cell-weak { background: var(--accent-rose-dim); }
+    .diff-3grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    @media (max-width: 900px) { .diff-3grid { grid-template-columns: 1fr; } }
+    .diff-zone-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .diff-zone-card.stakes { border-top: 5px solid var(--text-muted); }
+    .diff-zone-card.battle { border-top: 5px solid var(--accent-brass); }
+    .diff-zone-card.white { border-top: 5px solid var(--accent-teal); }
+    .diff-zone-card h4 { margin: 0; font-size: 13.5px; font-weight: 800; }
+    .diff-zone-card ul { margin: 0; padding-right: 18px; font-size: 12px; line-height: 1.55; color: var(--text-primary); }
+    .errc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    @media (max-width: 1000px) { .errc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .errc-grid { grid-template-columns: 1fr; } }
+    .errc-card {
+      background: var(--bg-surface-2);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .errc-card h5 { margin: 0; font-size: 12.5px; font-weight: 800; }
+    .errc-card p { margin: 0; font-size: 11.8px; line-height: 1.5; color: var(--text-secondary); }
+    .om-hero-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    @media (max-width: 900px) { .om-hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 480px) { .om-hero-grid { grid-template-columns: 1fr; } }
+    .om-trust-alert {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--accent-brass);
+      background: var(--accent-brass-dim);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text-primary);
+    }
+    .om-week-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 1000px) { .om-week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .om-week-grid { grid-template-columns: 1fr; } }
+    .om-week-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .om-week-card h5 { margin: 0; font-size: 13px; font-weight: 800; }
+    .om-week-card p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
+    .a2-hook-box {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .a2-teardown-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+    @media (max-width: 720px) { .a2-teardown-grid { grid-template-columns: 1fr; } }
+    .a2-teardown-card {
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12.2px;
+      line-height: 1.55;
+      background: var(--bg-surface-2);
+    }
+    .a2-teardown-card.before { border-right: 4px solid var(--accent-rose); }
+    .a2-teardown-card.after { border-right: 4px solid var(--accent-teal); }
+
     @media print {
       body { background: #ffffff !important; color: #0f172a !important; }
       .app-shell, .backdrop, .drawer-backdrop { display: none !important; }
@@ -2133,16 +2296,24 @@
       <div class="brand-title-wrap" style="align-items:center">
         <span class="brand-eyebrow" style="display:inline-flex;align-items:center;gap:6px">
           <svg class="pon-sa3ka-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
-          POWER OF NOW OS v7.0 — WAR ROOM &amp; AGENT 2 BRIDGE
+          POWER OF NOW OS v7.5 — 5-MODE AGENCY &amp; WAR ROOM
         </span>
         <h1 class="brand-title">غرفة عمليات ذكاء السوق</h1>
-        <p class="brand-subtitle">رادار الصيد الحي، مركز Agent 2، وعرض العميل النظيف</p>
+        <p class="brand-subtitle">رادار السوق، حرب المنافسين، وضع صفحتنا (Own-Media)، مركز Agent 2، وعرض العميل</p>
       </div>
 
       <nav class="mode-nav" aria-label="أوضاع القيادة">
         <button class="mode-nav-btn active" data-view="hunter" type="button">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="6"/></svg>
-          رادار الصيد
+          رادار السوق
+        </button>
+        <button class="mode-nav-btn warroom" data-view="warroom" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px"><path d="M12 2l3 7h7l-5.5 4 2.5 7-7-4.5L5 20l2.5-7L2 9h7z"/></svg>
+          حرب المنافسين
+        </button>
+        <button class="mode-nav-btn ownmedia" data-view="ownmedia" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12h8M12 8v8"/></svg>
+          صفحتنا
         </button>
         <button class="mode-nav-btn bridge" data-view="bridge" type="button">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
@@ -2188,8 +2359,11 @@
 
     <div id="error-banner" class="error-banner"></div>
 
-    <!-- MODE 1:  رادار الصيد (Hunter Mode) -->
+    <!-- MODE 1: رادار السوق والصيد (Market Radar & Hunter Mode) -->
     <section id="view-hunter" class="view-section active">
+      <!-- Market Pulse Strip (Ismailia local_battlefield vs inspiration_lab) -->
+      <div id="market-pulse-strip" class="pulse-strip" aria-label="نبض السوق الحي"></div>
+
       <!-- A. Unified Signal Feed (Active Market Events + Manual Watchlist) -->
       <section class="events-radar">
         <div class="events-radar-head">
@@ -2345,7 +2519,40 @@
       </div>
     </section>
 
-    <!-- MODE 3:  عرض العميل (Isolated Single-Governorate & Single-Sector Pitch Mode) -->
+    <!-- MODE 2: حرب المنافسين وتحليل التمايز (Competitive War Room) -->
+    <section id="view-warroom" class="view-section">
+      <div class="warroom-hero">
+        <div>
+          <span class="brand-eyebrow" style="color:var(--accent-rose)">COMPETITIVE WAR ROOM | تحليل المنافسين vs التمايز</span>
+          <h2 style="font-size:20px;font-weight:800;margin-top:4px">لو قامت حرب بين 2 براند أو أكتر: مين يكسب ومين يخسر وفي إيه؟</h2>
+          <p class="panel-note">مقارنة حية 100% من أدلة Agent 1 داخل نفس القطاع في الإسماعيلية بدون أي أرقام مخترعة</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label class="panel-note" for="warroom-sector-select">القطاع:</label>
+          <select id="warroom-sector-select" class="select-input"></select>
+        </div>
+      </div>
+
+      <section class="panel" style="margin-bottom:14px">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">اختار البراندات للمواجهة (من 2 إلى 4 براندات)</h2>
+            <span class="panel-note">اضغط على أي براند لإضافته أو إخراجه من غرفة الحرب</span>
+          </div>
+          <span id="warroom-selection-note" class="panel-note">0 براند</span>
+        </div>
+        <div id="warroom-brand-pills" class="wr-selector-row"></div>
+      </section>
+
+      <div id="warroom-content"></div>
+    </section>
+
+    <!-- MODE 3: صفحتنا الخاصة (Own-Media Buzz Mode) -->
+    <section id="view-ownmedia" class="view-section">
+      <div id="ownmedia-content"></div>
+    </section>
+
+    <!-- MODE 4: عرض العميل (Isolated Single-Governorate & Single-Sector Pitch Mode) -->
     <section id="view-pitch" class="view-section">
       <div class="warroom-hero">
         <div>
@@ -2394,7 +2601,7 @@
     </section>
 
     <footer style="margin-top:20px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-      <span class="panel-note">Power of Now OS v7.0 — War Room, Active Radar &amp; Client Pitch Suite</span>
+      <span class="panel-note">Power of Now OS v7.5 — Market Radar, War Room, Own-Media, Agent 2 &amp; Client Pitch Suite</span>
       <span class="panel-note mono">http://127.0.0.1:8080/</span>
     </footer>
   </div>
@@ -2731,6 +2938,9 @@
       sort: "power_desc",
       adminMode: false,
       bridgeBrandId: null,
+      warRoomSector: null,
+      warRoomSelectedIds: [],
+      menuItemsByBrand: new Map(),
       pitchGov: null,
       pitchSector: null,
       pitchShowCairoHooks: false,
@@ -3021,7 +3231,7 @@
       errBanner.classList.remove("visible");
       setConnectionStatus("", "جارٍ المزامنة...");
       try {
-        const [brands, gmaps, socials, ads, dnas, events, snapshots, briefs] = await Promise.all([
+        const [brands, gmaps, socials, ads, dnas, events, snapshots, briefs, menuItems] = await Promise.all([
           supaFetch("brands?select=*"),
           supaFetch("google_maps_data?select=*"),
           supaFetch("social_metrics?select=*"),
@@ -3029,10 +3239,17 @@
           supaFetch("brand_dna?select=*"),
           supaFetch("market_events?select=*&order=detected_at.desc&limit=50").catch(() => []),
           supaFetch("brand_snapshots?select=*&order=captured_at.desc&limit=250").catch(() => []),
-          supaFetch("client_briefs?select=*").catch(() => [])
+          supaFetch("client_briefs?select=*").catch(() => []),
+          supaFetch("menu_items?select=id,brand_id,item_name,price_egp,archived_price,is_combo").catch(() => [])
         ]);
         state.records = normalizeBrandRecords(brands, gmaps, socials, ads, dnas);
         state.events = Array.isArray(events) ? events : [];
+        state.menuItemsByBrand = new Map();
+        (Array.isArray(menuItems) ? menuItems : []).forEach(mi => {
+          if (!mi || !mi.brand_id) return;
+          if (!state.menuItemsByBrand.has(mi.brand_id)) state.menuItemsByBrand.set(mi.brand_id, []);
+          state.menuItemsByBrand.get(mi.brand_id).push(mi);
+        });
         state.snapshotsByBrand = new Map();
         (Array.isArray(snapshots) ? snapshots : []).forEach(sn => {
           if (!sn || !sn.brand_id) return;
@@ -3077,6 +3294,8 @@
       document.querySelectorAll(".mode-nav-btn").forEach(b =>b.classList.toggle("active", b.dataset.view === viewName));
       document.querySelectorAll(".view-section").forEach(s =>s.classList.toggle("active", s.id === `view-${viewName}`));
       document.body.classList.toggle("pitch-mode", viewName === "pitch");
+      if (viewName === "warroom") renderWarRoomView();
+      if (viewName === "ownmedia") renderOwnMediaView();
       if (viewName === "bridge") renderBridgeView();
       if (viewName === "pitch") renderPitchView();
     }
@@ -3339,6 +3558,7 @@
     }
 
     function renderHunterTopBlocks() {
+      renderMarketPulseStrip();
       renderEventsRadar();
       renderAngleSorter();
       renderHooksBank();
@@ -5331,8 +5551,525 @@
     function renderAll() {
       renderHunterTopBlocks();
       renderFiltersAndTable();
+      if (state.view === "warroom") renderWarRoomView();
+      if (state.view === "ownmedia") renderOwnMediaView();
       if (state.view === "bridge") renderBridgeView();
       if (state.view === "pitch") renderPitchView();
+    }
+
+    /* v7.5: Market Pulse Strip, Competitive War Room & Own-Media Mode */
+    function getBrandSectorBucket(r) {
+      const cat = String(r.category || "").toLowerCase();
+      const sub = String(r.sub_category || "").toLowerCase();
+      const nm = String(r.brand_name || "").toLowerCase();
+      const joined = `${cat} ${sub} ${nm}`;
+      if (/coffee|cafe|roaster|كافيه|قهوة|بن|مقهى/.test(joined)) return "كافيهات ومحامص (Cafes & Roasteries)";
+      if (/cloth|apparel|fashion|wear|ملابس|أزياء|ستور|هودي/.test(joined)) return "ملابس وأزياء (Apparel & Retail)";
+      if (/food|restaurant|burger|pizza|grill|takeaway|fast|مطعم|برجر|بيتزا|مشويات|أكل/.test(joined)) return "مطاعم ووجبات (Restaurants & F&B)";
+      return r.category || "غير مصنف";
+    }
+
+    function getBrandMaxReelViews(r) {
+      const reels = Array.isArray(r.topReels) ? r.topReels : [];
+      return reels.reduce((mx, x) => Math.max(mx, Number(x?.views) || 0), 0);
+    }
+
+    function getBrandAvgReelsPct(r) {
+      const pcts = (r.socials || []).map(s => Number(s.media_mix?.reels_pct)).filter(v => Number.isFinite(v) && v >= 0);
+      if (!pcts.length) return null;
+      return Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length);
+    }
+
+    function getBrandPricedMenuCount(r) {
+      const items = state.menuItemsByBrand.get(r.id) || [];
+      const activePriced = items.filter(x => !x.archived_price && Number(x.price_egp) > 0);
+      return activePriced.length;
+    }
+
+    function hasPriceAskingComments(r) {
+      const re = /بكام|السعر|سعره|سعرها|منيو|الاسعار|الأسعار|تفاصيل|price\?|how much/i;
+      return (r.rawComments || []).some(c => re.test(getCommentText(c)));
+    }
+
+    function shortBrandName(r) {
+      return String(r.brand_name || "").split("|")[0].trim() || "براند";
+    }
+
+    function renderMarketPulseStrip() {
+      const el = document.getElementById("market-pulse-strip");
+      if (!el) return;
+      const localBrands = state.records.filter(r => r.market_role === "local_battlefield");
+      const labBrands = state.records.filter(r => r.market_role === "inspiration_lab");
+      const localAds = localBrands.reduce((s, r) => s + (r.activeAdsCount || 0), 0);
+      const labAds = labBrands.reduce((s, r) => s + (r.activeAdsCount || 0), 0);
+      const localOffers = localBrands.reduce((s, r) => s + (Array.isArray(r.me?.offers_log) ? r.me.offers_log.length : 0), 0);
+      const topLocalReel = localBrands.reduce((best, r) => {
+        const v = getBrandMaxReelViews(r);
+        return v > best.views ? { views: v, name: shortBrandName(r) } : best;
+      }, { views: 0, name: "غير متاح" });
+      const topLabReel = labBrands.reduce((best, r) => {
+        const v = getBrandMaxReelViews(r);
+        return v > best.views ? { views: v, name: shortBrandName(r) } : best;
+      }, { views: 0, name: "غير متاح" });
+
+      el.innerHTML = `
+        <div class="pulse-card">
+          <span class="pulse-label">ساحة المعركة (الإسماعيلية فقط)</span>
+          <span class="pulse-value">${formatNumber(localBrands.length)} براند</span>
+          <span class="pulse-sub">مقابل ${formatNumber(labBrands.length)} براند في معمل الإلهام (خارج المحافظة)</span>
+        </div>
+        <div class="pulse-card">
+          <span class="pulse-label">الضغط الإعلاني النشط (Meta Ads)</span>
+          <span class="pulse-value">${formatNumber(localAds)} إعلان محلي</span>
+          <span class="pulse-sub">مقابل ${formatNumber(labAds)} في معمل الإلهام | إشارات الرادار: ${formatNumber(state.events.length)}</span>
+        </div>
+        <div class="pulse-card">
+          <span class="pulse-label">أقوى ريل مرصود (Viral Signal)</span>
+          <span class="pulse-value">${topLocalReel.views > 0 ? formatCompact(topLocalReel.views) : "غير متاح"}</span>
+          <span class="pulse-sub">${escapeHtml(topLocalReel.name)} محلياً | مرجع الإلهام: ${topLabReel.views > 0 ? `${formatCompact(topLabReel.views)} (${escapeHtml(topLabReel.name)})` : "غير متاح"}</span>
+        </div>
+        <div class="pulse-card">
+          <span class="pulse-label">العروض المرصودة محلياً</span>
+          <span class="pulse-value">${formatNumber(localOffers)} عرض</span>
+          <span class="pulse-sub">في ${localBrands.filter(r => Array.isArray(r.me?.offers_log) && r.me.offers_log.length).length} براند داخل الإسماعيلية</span>
+        </div>
+      `;
+    }
+
+    function renderWarRoomView() {
+      const sectorSel = document.getElementById("warroom-sector-select");
+      const pillsWrap = document.getElementById("warroom-brand-pills");
+      const noteEl = document.getElementById("warroom-selection-note");
+      const contentEl = document.getElementById("warroom-content");
+      if (!sectorSel || !pillsWrap || !contentEl) return;
+
+      const localRecords = state.records.filter(r => r.market_role === "local_battlefield");
+      const sectorCounts = new Map();
+      localRecords.forEach(r => {
+        const b = getBrandSectorBucket(r);
+        if (!sectorCounts.has(b)) sectorCounts.set(b, []);
+        sectorCounts.get(b).push(r);
+      });
+      const sectors = Array.from(sectorCounts.entries()).sort((a, b) => b[1].length - a[1].length);
+
+      if (!sectors.length) {
+        sectorSel.innerHTML = `<option value="">لا توجد بيانات</option>`;
+        pillsWrap.innerHTML = "";
+        contentEl.innerHTML = `<div class="panel"><p class="panel-note">لا توجد براندات محلية (الإسماعيلية) محمّلة بعد.</p></div>`;
+        return;
+      }
+
+      if (!state.warRoomSector || !sectorCounts.has(state.warRoomSector)) {
+        state.warRoomSector = sectors[0][0];
+      }
+
+      sectorSel.innerHTML = sectors.map(([name, list]) =>
+        `<option value="${escapeHtml(name)}" ${name === state.warRoomSector ? "selected" : ""}>${escapeHtml(name)} (${list.length})</option>`
+      ).join("");
+
+      const cohort = (sectorCounts.get(state.warRoomSector) || []).slice().sort((a, b) => b.totalFollowers - a.totalFollowers);
+      const validIds = new Set(cohort.map(r => r.id));
+      state.warRoomSelectedIds = (state.warRoomSelectedIds || []).filter(id => validIds.has(id));
+      if (state.warRoomSelectedIds.length < 2) {
+        state.warRoomSelectedIds = cohort.slice(0, Math.min(3, cohort.length)).map(r => r.id);
+      }
+
+      pillsWrap.innerHTML = cohort.map(r => {
+        const selected = state.warRoomSelectedIds.includes(r.id);
+        return `<button type="button" class="wr-brand-pill ${selected ? "selected" : ""}" data-wr-toggle="${escapeHtml(r.id)}">
+          <span>${selected ? "✓" : "+"}</span>
+          <span>${escapeHtml(shortBrandName(r))}</span>
+          <span class="mono" style="opacity:0.75;font-size:10.5px">${formatCompact(r.totalFollowers)}</span>
+        </button>`;
+      }).join("");
+
+      pillsWrap.querySelectorAll("[data-wr-toggle]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.wrToggle;
+          const idx = state.warRoomSelectedIds.indexOf(id);
+          if (idx >= 0) {
+            state.warRoomSelectedIds.splice(idx, 1);
+          } else if (state.warRoomSelectedIds.length < 4) {
+            state.warRoomSelectedIds.push(id);
+          } else {
+            showToast("الحد الأقصى للمقارنة الواضحة 4 براندات", "warn");
+            return;
+          }
+          renderWarRoomView();
+        });
+      });
+
+      const selectedBrands = cohort.filter(r => state.warRoomSelectedIds.includes(r.id));
+      if (noteEl) noteEl.textContent = `${selectedBrands.length} براند محدد (من 2 إلى 4)`;
+
+      if (selectedBrands.length < 2) {
+        contentEl.innerHTML = `<div class="panel"><p class="panel-note" style="margin:0">اختار براندين على الأقل من نفس القطاع فوق عشان تبدأ محاكاة الحرب وتحليل التمايز.</p></div>`;
+        return;
+      }
+
+      // Compute 5 evidence-only fronts
+      const fronts = [
+        {
+          key: "reach",
+          label: "1. الوصول العضوي (المتابعين)",
+          metricOf: r => r.totalFollowers || 0,
+          render: r => `<strong>${formatNumber(r.totalFollowers)}</strong><div class="panel-note" style="margin:2px 0 0">${r.socials.length} منصة مرصودة</div>`,
+          flankDesc: "وصول عضوي أضعف من المنافس، يحتاج ريلز انتشار ومحتوى مشاركة"
+        },
+        {
+          key: "reels",
+          label: "2. قوة الريلز والانتشار",
+          metricOf: r => {
+            const v = getBrandMaxReelViews(r);
+            return v > 0 ? v : ((getBrandAvgReelsPct(r) || 0) * 10);
+          },
+          render: r => {
+            const v = getBrandMaxReelViews(r);
+            const pct = getBrandAvgReelsPct(r);
+            const vTxt = v > 0 ? `${formatCompact(v)} مشاهدة` : "المشاهدات غير متاحة";
+            const pTxt = pct !== null ? `نسبة الريلز: ${pct}%` : "توزيع الفورمات غير متاح";
+            return `<strong>${escapeHtml(vTxt)}</strong><div class="panel-note" style="margin:2px 0 0">${escapeHtml(pTxt)}</div>`;
+          },
+          flankDesc: "ضعف واضح في الريلز الفيرال، ودي أسرع جبهة تخطف بيها الانتباه"
+        },
+        {
+          key: "ads",
+          label: "3. الضغط الإعلاني (Meta Ads)",
+          metricOf: r => r.activeAdsCount || 0,
+          render: r => `<strong>${formatNumber(r.activeAdsCount)} إعلان نشط</strong><div class="panel-note" style="margin:2px 0 0">${r.activeAdsCount > 0 ? "مرصود في Meta Ad Library" : "غير مرصود وقت السحب"}</div>`,
+          flankDesc: "غياب إعلانات ممولة مرصودة وقت السحب (فرصة خطف طلب فوري بإعلان موجه)"
+        },
+        {
+          key: "maps",
+          label: "4. ثقة خرائط جوجل (Maps)",
+          metricOf: r => r.rating !== null ? Math.round(r.rating * 100) + Math.min(r.reviews_count || 0, 50) : -1,
+          render: r => {
+            const rateTxt = r.rating !== null ? `${r.rating.toFixed(1)} / 5` : "غير متاح";
+            const revTxt = r.reviews_count > 0 ? `${formatNumber(r.reviews_count)} مراجعة` : "غير متاح (G20)";
+            return `<strong>${escapeHtml(rateTxt)}</strong><div class="panel-note" style="margin:2px 0 0">${escapeHtml(revTxt)}</div>`;
+          },
+          flankDesc: "ثقة الخرائط أو عدد المراجعات ناقص، فرصة لرفع دليل الثقة المحلي"
+        },
+        {
+          key: "conversion",
+          label: "5. شفافية السعر ونظافة التحويل",
+          metricOf: r => {
+            const priced = getBrandPricedMenuCount(r);
+            const asks = hasPriceAskingComments(r);
+            const transpBonus = r.priceTransparency === "public" ? 10 : (r.priceTransparency === "hidden_dm" ? -10 : 0);
+            return (priced > 0 ? Math.min(priced, 30) : 0) + transpBonus - (asks ? 8 : 0);
+          },
+          render: r => {
+            const priced = getBrandPricedMenuCount(r);
+            const asks = hasPriceAskingComments(r);
+            return `<strong>${priced > 0 ? `${priced} صنف مسعّر` : "0 أسعار حديثة"}</strong><div class="panel-note" style="margin:2px 0 0">${asks ? "تعليقات تسأل عن السعر!" : escapeHtml(formatArabicValue(r.priceTransparency, "price_transparency"))}</div>`;
+          },
+          flankDesc: "تسريب مبيعات بسبب غياب الأسعار الواضحة وتكرار سؤال (بكام؟)"
+        }
+      ];
+
+      const wins = new Map(selectedBrands.map(r => [r.id, 0]));
+      const weakFronts = new Map(selectedBrands.map(r => [r.id, []]));
+
+      const tableRows = fronts.map(f => {
+        const vals = selectedBrands.map(r => ({ r, val: f.metricOf(r) }));
+        const maxVal = Math.max(...vals.map(v => v.val));
+        const minVal = Math.min(...vals.map(v => v.val));
+        const hasSpread = maxVal !== minVal;
+        if (hasSpread && maxVal > 0) {
+          vals.filter(v => v.val === maxVal).forEach(v => wins.set(v.r.id, (wins.get(v.r.id) || 0) + 1));
+        }
+        vals.forEach(v => {
+          if (v.val <= 0 || (hasSpread && v.val === minVal)) {
+            weakFronts.get(v.r.id).push(f);
+          }
+        });
+        return `<tr>
+          <td style="font-weight:800;white-space:nowrap">${escapeHtml(f.label)}</td>
+          ${vals.map(v => {
+            const isWin = hasSpread && maxVal > 0 && v.val === maxVal;
+            const isWeak = !isWin && (v.val <= 0 || (hasSpread && v.val === minVal));
+            const cls = isWin ? "wr-cell-win" : (isWeak ? "wr-cell-weak" : "");
+            const badge = isWin ? `<span class="chip teal" style="font-size:10px;margin-top:4px">الأقوى هنا</span>` : (isWeak ? `<span class="chip rose" style="font-size:10px;margin-top:4px">جبهة مكشوفة</span>` : "");
+            return `<td class="${cls}">${f.render(v.r)}${badge ? `<div>${badge}</div>` : ""}</td>`;
+          }).join("")}
+        </tr>`;
+      }).join("");
+
+      const ranked = selectedBrands.slice().sort((a, b) => (wins.get(b.id) || 0) - (wins.get(a.id) || 0) || b.totalFollowers - a.totalFollowers);
+      const leader = ranked[0];
+      const runnerUp = ranked[1];
+      const leaderFlank = (weakFronts.get(leader.id) || [])[0] || null;
+      const leaderWins = wins.get(leader.id) || 0;
+
+      // Evidence-derived Differentiation Analysis (Table Stakes / Battleground / White Space)
+      const stakesList = [];
+      const battleList = [];
+      const whiteList = [];
+      const adsActiveBrands = selectedBrands.filter(r => r.activeAdsCount > 0);
+      const askingBrands = selectedBrands.filter(r => hasPriceAskingComments(r));
+      const noReelsBrands = selectedBrands.filter(r => getBrandMaxReelViews(r) === 0 && (getBrandAvgReelsPct(r) || 0) < 20);
+      const ratedHigh = selectedBrands.filter(r => r.rating !== null && r.rating >= 4.2);
+      const offersBrands = selectedBrands.filter(r => Array.isArray(r.me?.offers_log) && r.me.offers_log.length > 0);
+
+      if (ratedHigh.length >= Math.ceil(selectedBrands.length * 0.6)) {
+        stakesList.push(`تقييم جوجل فوق 4.2 نجمة متكرر عند ${ratedHigh.length} من ${selectedBrands.length} براندات (لم يعد ميزة بيعية لوحده).`);
+      } else {
+        battleList.push(`تفاوت تقييمات الخرائط بين البراندات المختارة: الثقة المحلية لسه ساحة تنافس.`);
+      }
+      stakesList.push(`الوجود الأساسي على فيسبوك/إنستجرام وتصوير المنتج نفسه شرط دخول، مش سبب إن الزبون يختارك.`);
+
+      if (adsActiveBrands.length >= 2) {
+        battleList.push(`${adsActiveBrands.length} براندات بتعلن حالياً على Meta (${adsActiveBrands.map(shortBrandName).join("، ")}): الإعلان الممول ساحة خناقة.`);
+      } else if (adsActiveBrands.length === 1) {
+        battleList.push(`${shortBrandName(adsActiveBrands[0])} هو الوحيد اللي ليه إعلان نشط مرصود الآن (${adsActiveBrands[0].activeAdsCount} إعلان).`);
+      } else {
+        whiteList.push(`صفر إعلانات ممولة مرصودة لكل البراندات المختارة: الإعلان المحلي الموجه لسه مساحة فاضية تماماً.`);
+      }
+
+      if (offersBrands.length >= 2) {
+        battleList.push(`العروض والخصومات متكررة عند ${offersBrands.length} براندات: خناقة سعر واضحة، تجنب التقليد.`);
+      } else if (offersBrands.length === 0) {
+        whiteList.push(`لا توجد عروض مهيكلة مرصودة (كومبو / تشارك / باقة): تصميم عرض ذكي يحفظ الهامش مساحة فاضية.`);
+      }
+
+      if (askingBrands.length >= 1) {
+        whiteList.push(`الجمهور بيسأل عن السعر والمنيو في ${askingBrands.length} براندات (${askingBrands.map(shortBrandName).join("، ")}): الشفافية السعرية والرد الفوري مساحة فاضية تكسب فورا.`);
+      }
+      if (noReelsBrands.length >= 1) {
+        whiteList.push(`ضعف الريلز القصيرة مرصود عند ${noReelsBrands.map(shortBrandName).join("، ")}: سلاسل ريلز بمحتوى يومي حقيقي هتخطف الوصول.`);
+      }
+      if (!stakesList.length) stakesList.push("بيانات الأساسيات تحتاج استكمال من Agent 1 أو سكرين شوتس.");
+      if (!battleList.length) battleList.push("لا يوجد تقاطع إعلاني أو ترويجي كثيف بين البراندات المختارة حالياً.");
+      if (!whiteList.length) whiteList.push("راجع تعليقات العملاء وسلاسل المنافسين بعمق لاستخراج زاوية فاضية أدق.");
+
+      const errc = {
+        eliminate: askingBrands.length
+          ? `إلغاء أسلوب (تم الرد خاص) وإخفاء الأسعار اللي بيضيع زبون ${askingBrands.map(shortBrandName).join("، ")}.`
+          : `إلغاء البوستات التقليدية اللي مش بتوضح قيمة العرض أو مكان الفرع.`,
+        reduce: offersBrands.length >= 2
+          ? `تقليل الاعتماد على الخصومات المئوية المباشرة اللي بتدخل البراندات في حرق هامش.`
+          : `تقليل المحتوى الاستعراضي الجامد بدون دعوة واضحة للطلب أو الحجز.`,
+        raise: `رفع مستوى الوضوح قبل الشراء (ساعات العمل على Maps، أسعار الأصناف الأساسية، ووقت الرد).`,
+        create: whiteList[0] || `ابتكار سلسلة محتوى أو باقة تشارك جديدة مفيش منافس في الإسماعيلية بيقدمها.`
+      };
+
+      contentEl.innerHTML = `
+        <div class="wr-verdict-banner">
+          <div class="wr-verdict-col">
+            <span class="wr-verdict-label">القائد الحالي (لو قامت حرب بكرة)</span>
+            <span class="wr-verdict-main">${escapeHtml(shortBrandName(leader))}</span>
+            <span class="panel-note" style="margin:0">متفوق في ${leaderWins} من 5 جبهات دليلية</span>
+          </div>
+          <div class="wr-verdict-col">
+            <span class="wr-verdict-label">أقرب منافس مباشر</span>
+            <span class="wr-verdict-main">${escapeHtml(shortBrandName(runnerUp))}</span>
+            <span class="panel-note" style="margin:0">حسم ${wins.get(runnerUp.id) || 0} من 5 جبهات | ${formatNumber(runnerUp.totalFollowers)} متابع</span>
+          </div>
+          <div class="wr-verdict-col">
+            <span class="wr-verdict-label">نقطة ضعف القائد المكشوفة</span>
+            <span class="wr-verdict-main" style="color:var(--accent-rose)">${leaderFlank ? escapeHtml(leaderFlank.label) : "لا توجد فجوة حادة مرصودة"}</span>
+            <span class="panel-note" style="margin:0">${leaderFlank ? escapeHtml(leaderFlank.flankDesc) : "استكمل البيانات بسكرين شوتس لفحص أعمق"}</span>
+          </div>
+        </div>
+
+        <section class="panel" style="margin-bottom:14px">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">1. تحليل المنافسين (Competitor Analysis: جبهة بجبهة)</h2>
+              <span class="panel-note">السؤال: مين بيكسب ومين بيخسر دلوقتي بالأرقام المرصودة؟ (بدون حساب حصة سوقية وهمية)</span>
+            </div>
+          </div>
+          <div class="wr-table-wrap">
+            <table class="wr-table">
+              <thead>
+                <tr>
+                  <th>الجبهة</th>
+                  ${selectedBrands.map(r => `<th>${escapeHtml(shortBrandName(r))}</th>`).join("")}
+                </tr>
+              </thead>
+              <tbody>${tableRows}</tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">2. تحليل التمايز (Differentiation Analysis: إزاي نخرج بره الخناقة؟)</h2>
+              <span class="panel-note">بدل تقليد المنافس الأقوى: فرّق بين الأساسيات، ساحة الخناقة، والمساحة الفاضية + مصفوفة ERRC</span>
+            </div>
+          </div>
+          <div class="diff-3grid">
+            <div class="diff-zone-card stakes">
+              <h4>الأساسيات (Table Stakes)</h4>
+              <span class="panel-note" style="margin:0">لازم تكون موجودة بس مبتبيعش لوحدها</span>
+              <ul>${stakesList.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>
+            </div>
+            <div class="diff-zone-card battle">
+              <h4>ساحة الخناقة (Battleground)</h4>
+              <span class="panel-note" style="margin:0">المكان اللي الكل بيتخانق فيه دلوقتي</span>
+              <ul>${battleList.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>
+            </div>
+            <div class="diff-zone-card white">
+              <h4>المساحة الفاضية (White Space)</h4>
+              <span class="panel-note" style="margin:0">فرصة فاضية تكسب بيها بدون حرب أسعار</span>
+              <ul>${whiteList.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>
+            </div>
+          </div>
+
+          <div class="errc-grid">
+            <div class="errc-card"><h5>Eliminate (إلغاء)</h5><p>${escapeHtml(errc.eliminate)}</p></div>
+            <div class="errc-card"><h5>Reduce (تقليل)</h5><p>${escapeHtml(errc.reduce)}</p></div>
+            <div class="errc-card"><h5>Raise (رفع)</h5><p>${escapeHtml(errc.raise)}</p></div>
+            <div class="errc-card"><h5>Create (خلق جديد)</h5><p>${escapeHtml(errc.create)}</p></div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderOwnMediaView() {
+      const root = document.getElementById("ownmedia-content");
+      if (!root) return;
+
+      const localBrands = state.records.filter(r => r.market_role === "local_battlefield");
+      const hiddenGems = localBrands
+        .filter(r => r.rating !== null && r.rating >= 4.2)
+        .slice()
+        .sort((a, b) => (b.rating - a.rating) || (a.totalFollowers - b.totalFollowers))
+        .slice(0, 6);
+
+      const activeOffers = [];
+      localBrands.forEach(r => {
+        (Array.isArray(r.me?.offers_log) ? r.me.offers_log : []).forEach(o => {
+          const text = typeof o === "string" ? o : (o?.offer_text || o?.title || o?.description || "");
+          if (text) activeOffers.push({ brand: shortBrandName(r), text });
+        });
+      });
+
+      const viralReels = [];
+      state.records.forEach(r => {
+        (r.topReels || []).forEach(tr => {
+          if (Number(tr?.views) > 0) {
+            viralReels.push({
+              brand: shortBrandName(r),
+              role: r.market_role === "local_battlefield" ? "الإسماعيلية" : "إلهام خارجي",
+              views: Number(tr.views),
+              hook: tr.hook || tr.title || tr.caption || "فيديو عالي التفاعل",
+              url: tr.url
+            });
+          }
+        });
+      });
+      viralReels.sort((a, b) => b.views - a.views);
+
+      const ownDeliverables = [];
+      state.agent2Cache.forEach(entry => {
+        (entry?.deliverables || []).forEach(d => {
+          if (String(d.deliverable_type || "").startsWith("own_media_")) ownDeliverables.push(d);
+        });
+      });
+
+      const starterBrief = [
+        "operating_mode: own_media_buzz",
+        "target_market: Ismailia only (local_battlefield)",
+        "launch_window: Ramadan (30 days)",
+        "platforms: Facebook + Instagram",
+        "primary_goal: Buzz (قلبان وحديث وضجة) + Traffic + Engagement + Mentions",
+        "content_pillars: Hidden Gems | خروجات ولعب | عروض الإسماعيلية | أفكار جديدة وتصويتات",
+        "visual_rule: AI graphics for art/games/infographics; tag real venues as real_venue_required",
+        `evidence_pool_loaded: ${localBrands.length} local brands, ${hiddenGems.length} high-rated candidates, ${activeOffers.length} offers`
+      ].join("\n");
+
+      root.innerHTML = `
+        <div class="warroom-hero" style="margin-bottom:14px">
+          <div>
+            <span class="brand-eyebrow" style="color:var(--accent-teal)">OWN-MEDIA MODE (v2.2) | صفحتنا الخاصة</span>
+            <h2 style="font-size:20px;font-weight:800;margin-top:4px">مشروع صفحة رمضان في الإسماعيلية (قلبان وضجة وتفاعل)</h2>
+            <p class="panel-note">وضع مستقل عن بيع العملاء: يبني الهوية، السلاسل المتكررة، خطة الـ 30 يوم، وحلقات المنشن من داتا السوق الحية</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn primary" type="button" data-om-copy="${escapeHtml(starterBrief)}">نسخ بريف التشغيل لـ Agent 2</button>
+          </div>
+        </div>
+
+        <div class="om-hero-grid">
+          <div class="pulse-card"><span class="pulse-label">النطاق الجغرافي</span><span class="pulse-value">الإسماعيلية فقط</span><span class="pulse-sub">عزل كامل عن مراجع القاهرة وإسكندرية</span></div>
+          <div class="pulse-card"><span class="pulse-label">الهدف الأساسي</span><span class="pulse-value">قلبان وترافيك</span><span class="pulse-sub">تفاعل، شير، منشن، مش مبيعات مباشرة الآن</span></div>
+          <div class="pulse-card"><span class="pulse-label">وقود السوق الحي</span><span class="pulse-value">${hiddenGems.length} Hidden Gems</span><span class="pulse-sub">مرشحين بتقييم 4.2+ في قاعدة بياناتنا</span></div>
+          <div class="pulse-card"><span class="pulse-label">رادار العروض الجاهزة</span><span class="pulse-value">${activeOffers.length} عرض</span><span class="pulse-sub">قابلة للتحويل إلى أدلة أسبوعية وتحديات</span></div>
+        </div>
+
+        <div class="om-trust-alert">
+          <strong>تنبيه ثقة الجمهور للصور التخيّلية (AI-Visual Truth Guardrail):</strong>
+          مسموح تماماً باستخدام صور AI في <strong>الكولاج الفني (<code>ai_editorial_art</code>)</strong>، <strong>كروت الألعاب والتصويتات (<code>ai_game_card</code>)</strong>، و<strong>الإنفوجرافيك وخرائط الخروجات (<code>ai_infographic</code>)</strong>. أما الأماكن الحقيقية في الإسماعيلية فتُوسم <code>real_venue_required</code> ولا يُصنع لها صور AI واقعية تخالف شكل المكان الحقيقي.
+        </div>
+
+        <section class="panel" style="margin-top:14px">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">خارطة الـ 30 يوم (Ramadan Buzz Blueprint)</h2>
+              <span class="panel-note">إطار تشغيلي جاهز يتفصل لاحقاً مع Agent 2 + Agent 3 بعد اختيار اسم الصفحة</span>
+            </div>
+          </div>
+          <div class="om-week-grid">
+            <div class="om-week-card"><span class="chip indigo">الأسبوع 1</span><h5>تشويق وقلبان البداية</h5><p>تحديات اختيار (مين يكسب في خروجة رمضان؟)، تصويتات ستوري يومية، وكولاج فني AI لأجواء الإسماعيلية.</p><span class="panel-note" style="margin:0">وسم: <code>ai_editorial_art</code></span></div>
+            <div class="om-week-card"><span class="chip teal">الأسبوع 2</span><h5>Hidden Gems وخروجات</h5><p>سلسلة أماكن مخفية بتقييمات عالية + خرائط جولات فطار وسحور وقعدة بدون حرق إعلاني.</p><span class="panel-note" style="margin:0">وسم: <code>real_venue_required</code> / <code>ai_infographic</code></span></div>
+            <div class="om-week-card"><span class="chip brass">الأسبوع 3</span><h5>ألعاب وتحديات ومنشن</h5><p>بطاقات ألغاز، "اختار شلتك بميزانية محددة"، ومنشن صاحبك اللي هيدفع السحور.</p><span class="panel-note" style="margin:0">وسم: <code>ai_game_card</code></span></div>
+            <div class="om-week-card"><span class="chip rose">الأسبوع 4</span><h5>عروض الختام والعيد</h5><p>تجميع أقوى العروض الموثقة في الإسماعيلية، قائمة ليلة العيد، وإعادة تدوير أنجح البوستات.</p><span class="panel-note" style="margin:0">وسم: <code>ai_infographic</code></span></div>
+          </div>
+        </section>
+
+        <div class="hunter-2grid" style="margin-top:14px">
+          <section class="panel">
+            <div class="panel-header">
+              <div><h2 class="panel-title">مرشحو Hidden Gems من داتا Agent 1</h2><span class="panel-note">الأعلى تقييماً والأقل شهرة داخل الإسماعيلية</span></div>
+            </div>
+            ${hiddenGems.length ? `<div style="display:flex;flex-direction:column;gap:8px">${hiddenGems.map(r => `
+              <div class="a2-mini-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <div><strong>${escapeHtml(shortBrandName(r))}</strong><div class="panel-note" style="margin:2px 0 0">${escapeHtml(r.category)} | ${formatCompact(r.totalFollowers)} متابع</div></div>
+                <span class="chip teal">${r.rating.toFixed(1)} ★</span>
+              </div>`).join("")}</div>` : `<p class="panel-note">لا توجد أماكن مرشحة بتقييم 4.2+ حالياً.</p>`}
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div><h2 class="panel-title">أقوى فورمات وريلز مرصودة للإلهام</h2><span class="panel-note">فصل واضح بين المحلي وإلهام خارج المحافظة</span></div>
+            </div>
+            ${viralReels.length ? `<div style="display:flex;flex-direction:column;gap:8px">${viralReels.slice(0, 6).map(v => `
+              <div class="a2-mini-card">
+                <div class="pill-row" style="margin-bottom:4px"><span class="chip ${v.role === "الإسماعيلية" ? "teal" : "indigo"}">${escapeHtml(v.role)}</span><span class="chip brass">${formatCompact(v.views)} مشاهدة</span></div>
+                <div style="font-size:12px;line-height:1.45"><strong>${escapeHtml(v.brand)}:</strong> ${escapeHtml(String(v.hook).slice(0, 110))}</div>
+              </div>`).join("")}</div>` : `<p class="panel-note">لم تُرصد ريلز بمشاهدات مسجّلة حتى الآن.</p>`}
+          </section>
+        </div>
+
+        <section class="panel" style="margin-top:14px">
+          <div class="panel-header">
+            <div><h2 class="panel-title">رادار العروض الجاهزة للمحتوى (${activeOffers.length})</h2><span class="panel-note">مستخلصة تلقائياً من offers_log داخل الإسماعيلية</span></div>
+          </div>
+          ${activeOffers.length ? `<div class="a2-grid-2">${activeOffers.slice(0, 8).map(o => `
+            <div class="a2-mini-card"><div class="chip teal" style="margin-bottom:4px">${escapeHtml(o.brand)}</div><p>${escapeHtml(String(o.text).slice(0, 160))}</p></div>`).join("")}</div>` : `<p class="panel-note">لا توجد عروض مسجلة بعد في الإسماعيلية.</p>`}
+        </section>
+
+        <section class="panel" style="margin-top:14px">
+          <div class="panel-header">
+            <div><h2 class="panel-title">مخرجات Agent 2 v2.2 لوضع Own-Media</h2><span class="panel-note">أي مخرج يبدأ بـ own_media_ يظهر هنا تلقائياً عند رفعه</span></div>
+          </div>
+          ${ownDeliverables.length ? ownDeliverables.map(d => `<div class="a2-mini-card" style="margin-bottom:8px"><h5>${escapeHtml(d.title || d.deliverable_type)}</h5><p>${escapeHtml(String(d.content_md || "").slice(0, 260))}</p></div>`).join("") : `<p class="panel-note" style="margin:0">لا توجد مخرجات <code>own_media_*</code> مرفوعة بعد. استخدم زر <strong>نسخ بريف التشغيل لـ Agent 2</strong> بالأعلى لتوليد خطة الـ 30 يوم والسلاسل وكروت الصور AI فور تحديد اسم الصفحة.</p>`}
+        </section>
+      `;
+
+      root.querySelectorAll("[data-om-copy]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(btn.dataset.omCopy || "");
+            showToast("تم نسخ بريف Own-Media بنجاح", "success");
+          } catch {
+            showToast("تعذّر النسخ التلقائي — تحقق من صلاحية الحافظة", "error");
+          }
+        });
+      });
     }
 
     // Event Bindings
@@ -5400,6 +6137,11 @@
       state.pitchSector = null;
       state.pitchShowCairoHooks = false;
       renderPitchView();
+    });
+    document.getElementById("warroom-sector-select")?.addEventListener("change", e => {
+      state.warRoomSector = e.target.value;
+      state.warRoomSelectedIds = [];
+      renderWarRoomView();
     });
     document.getElementById("pitch-sector-select").addEventListener("change", e => {
       state.pitchSector = e.target.value;
@@ -5540,6 +6282,23 @@
             <p><strong>T's &amp; C's:</strong> ${esc(mc.mandatories?.t_and_c)}</p>
             <p><strong>Legal:</strong> ${esc(mc.mandatories?.legal_notes)}</p>
           </div>
+          ${Array.isArray(mc.offer_scaffolding) && mc.offer_scaffolding.length ? `
+            <div class="a2-mini-card" style="grid-column:1 / -1">
+              <h5>هيكلة العروض (Offer Scaffolding — 6 خانات)</h5>
+              <div class="a2-grid-2" style="margin-top:6px">
+                ${mc.offer_scaffolding.map(of => `
+                  <div class="a2-mini-card" style="background:var(--bg-surface)">
+                    <div class="chip brass" style="margin-bottom:4px">${esc(of.name || of.tier || "عرض")}</div>
+                    <p><strong>الأساس:</strong> ${esc(of.core || "—")}</p>
+                    <p><strong>الإضافة:</strong> ${esc(of.bonus_attach || "—")}</p>
+                    <p><strong>الضمان:</strong> ${esc(of.guarantee || "—")}</p>
+                    <p><strong>الاستعجال الحقيقي:</strong> ${esc(of.real_scarcity || "—")}</p>
+                    <p><strong>السعر:</strong> ${esc(of.price || "[سعر يُؤكَّد]")}</p>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
         </div>
       ` : activeTab === "subs" ? `
         <div class="a2-grid-2">
@@ -5800,6 +6559,8 @@
       if (t === "current_pon_pov") {
         const tows = data.tows_summary || {};
         const fvi = Array.isArray(data.fact_vs_inference) ? data.fact_vs_inference : [];
+        const stratOpts = Array.isArray(data.strategy_options) ? data.strategy_options : [];
+        const swap = data.swap_test_check && typeof data.swap_test_check === "object" ? data.swap_test_check : null;
         return `
           <div class="a2-pov-grid">
             <div class="a2-pov-card"><div class="a2-pov-label">1. التشخيص المختصر</div><div class="a2-pov-text">${esc(data.diagnosis)}</div></div>
@@ -5807,6 +6568,23 @@
             <div class="a2-pov-card highlight"><div class="a2-pov-label">3. ليه Z ومش X؟ <span class="chip brass" style="font-size:10px">Impact/Effort</span></div><div class="a2-pov-text">${esc(data.why_z_not_x)}</div></div>
             <div class="a2-pov-card"><div class="a2-pov-label">4. الدليل / Demo</div><div class="a2-pov-text">${fvi.filter(x =>x.type === "fact").length} حقائق مرصودة من Agent 1 + ${fvi.filter(x =>x.type !== "fact").length} استنتاج + نموذج عملي جاهز في لوحة Kanban.</div></div>
           </div>
+          ${swap ? `
+            <div class="a2-mini-card" style="margin-top:8px;border-right:4px solid ${swap.passed ? "var(--accent-teal)" : "var(--accent-rose)"}">
+              <div class="pill-row" style="margin-bottom:4px">
+                <span class="chip ${swap.passed ? "teal" : "rose"}">Swap Test: ${swap.passed ? "نجح" : "يحتاج تعديل"}</span>
+                ${swap.named_competitor ? `<span class="chip">المنافس: ${esc(swap.named_competitor)}</span>` : ""}
+              </div>
+              <p>${esc(swap.rationale || "")}</p>
+            </div>
+          ` : ""}
+          ${stratOpts.length ? `
+            <details class="a2-acc" style="margin-top:8px">
+              <summary>البدائل الاستراتيجية المقارنة (${stratOpts.length} Options — G-AG-02)</summary>
+              <div class="a2-acc-body a2-md"><div class="a2-table-wrap"><table><thead><tr><th>الخيار</th><th>المحرك الأساسي</th><th>المكسب المتوقع</th><th>المخاطرة / المقايضة</th><th>شرط التشغيل</th><th>الدليل</th></tr></thead><tbody>
+                ${stratOpts.map(op => `<tr><td><strong>${esc(op.option)}</strong></td><td>${esc(op.core_drive)}</td><td>${esc(op.expected_gain)}</td><td>${esc(op.tradeoff_risk)}</td><td>${esc(op.ops_requirement)}</td><td>${esc(op.evidence_source)}</td></tr>`).join("")}
+              </tbody></table></div></div>
+            </details>
+          ` : ""}
           <details class="a2-acc" style="margin-top:8px">
             <summary>عرض مصفوفة TOWS والحقائق مقابل الاستنتاجات</summary>
             <div class="a2-acc-body">
@@ -5864,21 +6642,70 @@
             ${groups.map(g => `
               <div class="a2-kanban-col">
                 <div class="a2-kanban-head"><span class="a2-badge ${g.cls}">${g.label}</span><span class="mono">${g.items.length}</span></div>
-                ${g.items.length ? g.items.map((c, idx) => `
+                ${g.items.length ? g.items.map((c) => {
+                  const hook = c.three_part_hook && typeof c.three_part_hook === "object" ? c.three_part_hook : null;
+                  const shotArr = Array.isArray(c.arabic_mobile_shot_list) ? c.arabic_mobile_shot_list : [];
+                  const shotText = shotArr.map(s => `${s.beat || ""} (${s.time || ""}): ${s.shot || ""} | نص: ${s.on_screen_text || ""}`).join("\n");
+                  const carArr = Array.isArray(c.carousel_outline) ? c.carousel_outline : [];
+                  const carText = carArr.map(s => `شريحة ${s.slide} (${s.role || ""}): ${s.content || ""}`).join("\n");
+                  const waObj = c.whatsapp_closing_flow && typeof c.whatsapp_closing_flow === "object" ? c.whatsapp_closing_flow : null;
+                  const waStr = waObj
+                    ? Object.entries(waObj).map(([k, v]) => `${k}: ${v}`).join("\n")
+                    : (typeof c.whatsapp_closing_flow === "string" ? c.whatsapp_closing_flow : "");
+                  const commentReply = typeof c.comment_reply_script === "string" ? c.comment_reply_script : "";
+                  return `
                   <div class="a2-kanban-card">
                     <div class="pill-row">
                       <span class="chip mono">${esc(c.campaign_ref)}</span>
+                      ${c.format ? `<span class="chip indigo">${esc(c.format)}</span>` : ""}
                       <span class="a2-badge draft">${esc(c.approval_status)}</span>
                     </div>
                     <div class="panel-note" style="margin:0;font-size:11.5px">${esc(c.publish_datetime)} · ${esc(c.platform_page)}</div>
+                    ${hook ? `
+                      <div class="a2-hook-box">
+                        <div><strong>بصري:</strong> ${esc(hook.visual_action || "")}</div>
+                        <div><strong>منطوق:</strong> ${esc(hook.spoken_line || "")}</div>
+                        <div><strong>على الشاشة:</strong> ${esc(hook.on_screen_caption || "")}</div>
+                      </div>
+                    ` : ""}
                     <div style="font-size:12.5px;line-height:1.55">${esc(c.copy_caption)}</div>
+                    ${shotArr.length ? `
+                      <details class="a2-acc">
+                        <summary style="font-size:11.5px">سكريبت تصوير الموبايل (Beat Sheet · ${shotArr.length} لقطات)</summary>
+                        <div class="a2-acc-body" style="font-size:11.5px;display:flex;flex-direction:column;gap:5px">
+                          ${shotArr.map(sh => `<div><strong>${esc(sh.beat || "")} (${esc(sh.time || "")}):</strong> ${esc(sh.shot || "")}</div>`).join("")}
+                          <button class="btn" type="button" style="font-size:11px;padding:3px 8px;align-self:flex-start" data-a2-copy-text="${escapeHtml(shotText)}">نسخ الـ Beat Sheet</button>
+                        </div>
+                      </details>
+                    ` : ""}
+                    ${carArr.length ? `
+                      <details class="a2-acc">
+                        <summary style="font-size:11.5px">شرائح الكاروسيل (${carArr.length} Slides)</summary>
+                        <div class="a2-acc-body" style="font-size:11.5px;display:flex;flex-direction:column;gap:4px">
+                          ${carArr.map(sl => `<div><strong>${esc(sl.slide)}. ${esc(sl.role || "")}:</strong> ${esc(sl.content || "")}</div>`).join("")}
+                          <button class="btn" type="button" style="font-size:11px;padding:3px 8px;align-self:flex-start" data-a2-copy-text="${escapeHtml(carText)}">نسخ شرائح الكاروسيل</button>
+                        </div>
+                      </details>
+                    ` : ""}
+                    ${(commentReply || waStr) ? `
+                      <details class="a2-acc">
+                        <summary style="font-size:11.5px">سكريبت الرد وإغلاق الطلب (Comment → WhatsApp)</summary>
+                        <div class="a2-acc-body" style="font-size:11.5px;display:flex;flex-direction:column;gap:6px">
+                          ${commentReply ? `<div><strong>رد التعليق:</strong> ${esc(commentReply)}</div>` : ""}
+                          ${waStr ? `<div style="white-space:pre-wrap"><strong>مسار الإغلاق:</strong>\n${esc(waStr)}</div>` : ""}
+                          <button class="btn" type="button" style="font-size:11px;padding:3px 8px;align-self:flex-start" data-a2-copy-text="${escapeHtml((commentReply ? `رد التعليق:\n${commentReply}\n\n` : "") + waStr)}">نسخ سكريبت الإغلاق</button>
+                        </div>
+                      </details>
+                    ` : ""}
                     <div style="font-size:11.5px;color:var(--text-secondary)"><strong>الوجهة:</strong> <code>${esc(c.destination_link)}</code></div>
                     <div class="pill-row" style="margin-top:4px">
-                      <button class="btn" type="button" style="font-size:11px;padding:4px 8px" data-a2-view-prompt="${escapeHtml(c.creative_prompt || "")}" data-a2-prompt-title="${escapeHtml(g.label + ' — ' + c.campaign_ref)}">View Prompt</button>
-                      <button class="btn" type="button" style="font-size:11px;padding:4px 8px" data-a2-copy-text="${escapeHtml(c.creative_prompt || "")}">Copy Prompt</button>
+                      ${c.creative_prompt ? `<button class="btn" type="button" style="font-size:11px;padding:4px 8px" data-a2-view-prompt="${escapeHtml(c.creative_prompt)}" data-a2-prompt-title="${escapeHtml(g.label + ' — ' + c.campaign_ref)}">View Prompt</button>` : ""}
+                      ${c.creative_prompt ? `<button class="btn" type="button" style="font-size:11px;padding:4px 8px" data-a2-copy-text="${escapeHtml(c.creative_prompt)}">Copy Prompt</button>` : ""}
+                      <button class="btn" type="button" style="font-size:11px;padding:4px 8px" data-a2-copy-text="${escapeHtml(c.copy_caption || "")}">نسخ الكابشن</button>
                     </div>
                   </div>
-                `).join("") : `<div class="panel-note" style="margin:0">لا توجد كروت في هذه المرحلة.</div>`}
+                `;
+                }).join("") : `<div class="panel-note" style="margin:0">لا توجد كروت في هذه المرحلة.</div>`}
               </div>
             `).join("")}
           </div>
@@ -5895,7 +6722,14 @@
         const objs = Array.isArray(data.objections) ? data.objections : [];
         const slides = Array.isArray(data.sales_deck_6slides) ? data.sales_deck_6slides : [];
         const qs = Array.isArray(data.discovery_wtp_questions) ? data.discovery_wtp_questions : [];
+        const td = data.two_line_before_after_teardown && typeof data.two_line_before_after_teardown === "object" ? data.two_line_before_after_teardown : null;
         return `
+          ${td ? `
+            <div class="a2-teardown-grid" style="margin-bottom:8px">
+              <div class="a2-teardown-card before"><strong>قبل (الفجوة المرصودة):</strong><div style="margin-top:4px">${esc(td.before_observed_gap || td.before || "")}</div></div>
+              <div class="a2-teardown-card after"><strong>بعد (Entry-Wedge Z):</strong><div style="margin-top:4px">${esc(td.after_entry_wedge_z || td.after || "")}</div></div>
+            </div>
+          ` : ""}
           <details class="a2-acc" open>
             <summary>رسالة Pitch-the-Fix (واتساب / اتصال)</summary>
             <div class="a2-acc-body">
@@ -5927,8 +6761,10 @@
       if (t === "personas_and_approval") {
         const ps = Array.isArray(data.personas) ? data.personas : [];
         const checks = Array.isArray(data.human_approval_checklist) ? data.human_approval_checklist : [];
+        const audit = data.anti_slop_gate_audit && typeof data.anti_slop_gate_audit === "object" ? data.anti_slop_gate_audit : null;
         return `
           <div class="a2-inf-item"><strong>Client ICP (داخلي للوكالة فقط):</strong> ${esc(data.client_icp_note)}</div>
+          ${audit ? `<div class="pill-row" style="margin-top:6px"><span class="chip ${audit.passed ? "teal" : "brass"}">Anti-Slop Gate: ${audit.passed ? "Clean" : "Check"}</span>${audit.notes ? `<span class="panel-note" style="margin:0">${esc(audit.notes)}</span>` : ""}</div>` : ""}
           <div class="a2-grid-2" style="margin-top:8px">
             ${ps.map(p => `
               <div class="a2-mini-card">

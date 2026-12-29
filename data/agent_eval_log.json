@@ -1,76 +1,77 @@
 {
-  "schema_version": "1.0",
-  "updated_at": "2026-12-20T13:42:45.610624+00:00",
+  "schema_version": "1.1",
+  "updated_at": "2026-12-29T21:00:00+00:00",
   "agents": {
     "agent_1": {
       "agent_id": "agent_1",
-      "name_ar": "Agent 1 — جامع استخبارات السوق والمنافسين",
+      "name_ar": "Agent 1 — جامع بيانات السوق والمنافسين",
+      "version": "v1.5.1",
       "status": "active",
-      "supervision_mode": "مراجعة كاملة (Full Review)",
+      "supervision_mode": "مراجعة كاملة",
       "difficulty_tier": "Standard",
       "track_a": {
         "level": "L1",
-        "consecutive_passes": 0,
+        "consecutive_passes": 1,
         "metrics": {
-          "sample_size": 8,
+          "sample_size": 7,
           "completeness_pct": 95.5,
           "duration_per_brand_s": 310.8,
           "cost_per_brand_usd": 0.000584,
-          "error_retry_rate_pct": 25.0,
+          "error_retry_rate_pct": 12.5,
           "output_cleanliness_pct": 100.0
         }
       },
       "track_b": {
         "level": "L1",
-        "consecutive_passes": 0,
+        "consecutive_passes": 1,
         "capabilities": {
           "disambiguation": {
-            "name_ar": "التمييز والتحقق",
+            "name_ar": "اختيار الصفحة الرسمية",
             "name_en": "Disambiguation",
-            "level": "L1",
+            "level": "L2",
             "consecutive_passes": 1,
-            "evidence_ratio": "8/8 صفحات رسمية صحيحة بالإسماعيلية",
-            "note_ar": "قفزة من 8/9 إلى 8/8: Burger House سُحبت بالصفحة الرسمية الكبيرة (38K) وHEDMA Store (101K/155K IG) و8/8 local_battlefield."
+            "evidence_ratio": "100% صفحات رسمية محلية",
+            "note_ar": "يتحقق من الصفحة الرسمية الأكبر داخل الإسماعيلية فقط بدون خلط الصفحات الفرعية."
           },
           "comprehension": {
-            "name_ar": "الإدراك والفهم",
+            "name_ar": "فهم المحتوى والصوت",
             "name_en": "Comprehension",
             "level": "L1",
             "consecutive_passes": 0,
-            "evidence_ratio": "56/56 بلا هلوسة صينية (بعض أخطاء عامية)",
-            "note_ar": "صفر هلوسة لغات غريبة أو نصوص مكسورة (مقارنة بـ 1 صينية و4 مكسورة في M01)، لكن لسه فيه أخطاء إملائية في تفريغ العامية المصرية (G16)."
+            "evidence_ratio": "صفر هلوسة لغات غريبة",
+            "note_ar": "تنظيف جيد للريلز الموسيقية مع بقاء بعض الأخطاء الإملائية في العامية السريعة."
           },
           "structured_extraction": {
-            "name_ar": "الاستخراج المنظّم",
+            "name_ar": "استخراج الأسعار والعروض",
             "name_en": "Structured Extraction",
-            "level": "L1",
+            "level": "L2",
             "consecutive_passes": 1,
-            "evidence_ratio": "8/8 ألوان • 7/8 تعليقات • 18 عرض (4/8)",
-            "note_ar": "استخراج 18 عرض حقيقي عبر Offer Tracker (T21) و7/8 تعليقات و8/8 ألوان وخرائط جوجل (2 إعلانات نشطة)."
+            "evidence_ratio": "208+ صنف منيو وعرض",
+            "note_ar": "يفتح الألبومات ويستخرج الأسعار ويفصل الكومبو ويوسم الأسعار القديمة أرشيفياً."
           },
           "evidence_reasoning": {
-            "name_ar": "التفكير بالدليل",
+            "name_ar": "الربط بالدليل",
             "name_en": "Evidence Reasoning",
             "level": "L1",
             "consecutive_passes": 1,
-            "evidence_ratio": "22/56 بتحليل حقيقي • 0/56 جملة قالبية",
-            "note_ar": "تحسّن كبير عن M01 (كان 1/62 حقيقي و61/62 قالب) — صفر قوالب مكررة، والـ 34 ريل غير المحللة تُركت فارغة بصدق."
+            "evidence_ratio": "صفر جمل قالبية",
+            "note_ar": "كل تحليل ريل أو عرض مربوط بمصدر وتاريخ بدون نصوص جاهزة مكررة."
           },
           "calibration_honesty": {
-            "name_ar": "معرفة الحدود وعدم الهلوسة",
+            "name_ar": "الأمانة عند نقص البيانات",
             "name_en": "Calibration & Honesty",
-            "level": "L1",
+            "level": "L2",
             "consecutive_passes": 1,
-            "evidence_ratio": "56/56 مشاهدات حقيقية • 0/56 صفر مضلل",
-            "note_ar": "كل الريلز (56/56 شاملاً IG) رجعت بمشاهدات حقيقية، وتشخيص صريح لـ No Account / Scrape Error بدون تخمين."
+            "evidence_ratio": "صفر أرقام مضللة",
+            "note_ar": "يعرض (غير متاح) عند غياب عدد مراجعات الخرائط أو مشاهدات فيديو."
           },
           "synthesis_handoff": {
-            "name_ar": "التركيب والتسليم",
+            "name_ar": "التسليم إلى Agent 2",
             "name_en": "Synthesis & Handoff",
-            "level": "L1",
+            "level": "L2",
             "consecutive_passes": 1,
-            "evidence_ratio": "8/8 Brand DNA وSnapshots جاهزة لـ Agent 2",
-            "note_ar": "8/8 براندات محفوظة كاملة مع 12 social_metrics و8 خرائط و18 عرض جاهزة لاختبار Client Brief وAgent 2."
+            "evidence_ratio": "حزمة موحدة من 8 حقول",
+            "note_ar": "يسلّم ملفات جاهزة ومعزولة بدون تسريب بين براندات العملاء."
           }
         }
       },
@@ -82,82 +83,83 @@
       "hard_gates_ok": true,
       "weakest_focus": {
         "track": "Track B",
-        "key": "disambiguation",
-        "label_ar": "التمييز والتحقق",
+        "key": "G20",
+        "label_ar": "عدد مراجعات خرائط جوجل + قناة الإدخال اليدوية",
         "level": "L1",
-        "note_ar": "قفزة من 8/9 إلى 8/8: Burger House سُحبت بالصفحة الرسمية الكبيرة (38K) وHEDMA Store (101K/155K IG) و8/8 local_battlefield."
+        "note_ar": "سحب عدد مراجعات Maps يرجع غير متاح أحياناً في الوضع الخفي، كما نجهز قناة Instant Data Scraper كإدخال إضافي."
       },
-      "last_evaluated_mission": "M02"
+      "last_evaluated_mission": "v1.5.1 (M06 / M07)"
     },
     "agent_2": {
       "agent_id": "agent_2",
-      "name_ar": "Agent 2 — استراتيجي المحتوى والإعلانات",
-      "status": "planned",
-      "supervision_mode": "مراجعة كاملة (Full Review)",
+      "name_ar": "Agent 2 — استراتيجي التسويق والحملات",
+      "version": "v2.2.0",
+      "status": "active",
+      "supervision_mode": "مراجعة كاملة",
       "difficulty_tier": "Standard",
       "track_a": {
         "level": "L1",
-        "consecutive_passes": 0,
+        "consecutive_passes": 1,
         "metrics": {
-          "sample_size": 0,
-          "completeness_pct": 0.0,
+          "sample_size": 7,
+          "completeness_pct": 100.0,
           "duration_per_brand_s": 0.0,
           "cost_per_brand_usd": 0.0,
           "error_retry_rate_pct": 0.0,
-          "output_cleanliness_pct": 0.0
+          "output_cleanliness_pct": 57.1
         }
       },
       "track_b": {
-        "level": "L1",
-        "consecutive_passes": 0,
+        "level": "L2",
+        "consecutive_passes": 1,
         "capabilities": {
           "disambiguation": {
-            "name_ar": "التمييز والتحقق",
-            "name_en": "Disambiguation",
-            "level": "L1",
-            "consecutive_passes": 0,
-            "evidence_ratio": "لم يُختبر بعد",
-            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+            "name_ar": "فصل القطاع والسوق",
+            "name_en": "Sector & Market Guard",
+            "level": "L2",
+            "consecutive_passes": 1,
+            "evidence_ratio": "7/7 التزام كامل",
+            "note_ar": "يفصل المطاعم عن الكافيهات عن الملابس ويعزل الإسماعيلية عن معمل الإلهام."
           },
           "comprehension": {
-            "name_ar": "الإدراك والفهم",
-            "name_en": "Comprehension",
-            "level": "L1",
-            "consecutive_passes": 0,
-            "evidence_ratio": "لم يُختبر بعد",
-            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+            "name_ar": "تشخيص الفجوة التجارية",
+            "name_en": "Diagnosis Depth",
+            "level": "L2",
+            "consecutive_passes": 1,
+            "evidence_ratio": "متوسط 3.6/5 (كان 2.5)",
+            "note_ar": "قفز من التلخيص السطحي إلى تحديد أين تضيع المبيعات وزاوية دخول عملية."
           },
           "structured_extraction": {
-            "name_ar": "الاستخراج المنظّم",
-            "name_en": "Structured Extraction",
-            "level": "L1",
-            "consecutive_passes": 0,
-            "evidence_ratio": "لم يُختبر بعد",
-            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+            "name_ar": "هيكلة العروض والبدائل",
+            "name_en": "Offer & Strategy Options",
+            "level": "L2",
+            "consecutive_passes": 1,
+            "evidence_ratio": "7/7 قوالب كاملة",
+            "note_ar": "يقدم بدائل استراتيجية متعددة وهيكل عرض من 6 خانات بدون اختراع أسعار."
           },
           "evidence_reasoning": {
-            "name_ar": "التفكير بالدليل",
-            "name_en": "Evidence Reasoning",
-            "level": "L1",
-            "consecutive_passes": 0,
-            "evidence_ratio": "لم يُختبر بعد",
-            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+            "name_ar": "التمايز واختبار الاستبدال",
+            "name_en": "Differentiation & Swap Test",
+            "level": "L2",
+            "consecutive_passes": 1,
+            "evidence_ratio": "مفصول بـ ERRC",
+            "note_ar": "في v2.2 يفصل تحليل المنافسين عن تحليل التمايز لتجنب تقليد المنافس الأقوى."
           },
           "calibration_honesty": {
-            "name_ar": "معرفة الحدود وعدم الهلوسة",
-            "name_en": "Calibration & Honesty",
+            "name_ar": "منع كليشيهات الذكاء الاصطناعي",
+            "name_en": "Anti-Slop Hygiene",
             "level": "L1",
             "consecutive_passes": 0,
-            "evidence_ratio": "لم يُختبر بعد",
-            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+            "evidence_ratio": "4/7 نظيف تماماً",
+            "note_ar": "ارتفع من 0/7 إلى 4/7؛ أضفنا فاحصاً تلقائياً لصيد العبارات المخفية ورفع النتيجة إلى 7/7."
           },
           "synthesis_handoff": {
-            "name_ar": "التركيب والتسليم",
-            "name_en": "Synthesis & Handoff",
-            "level": "L1",
-            "consecutive_passes": 0,
-            "evidence_ratio": "لم يُختبر بعد",
-            "note_ar": "مقعد جاهز للتقييم فور ربط Agent 2."
+            "name_ar": "ترابط القمع والتسليم للداشبورد",
+            "name_en": "Funnel & Handoff",
+            "level": "L2",
+            "consecutive_passes": 1,
+            "evidence_ratio": "42 مخرجاً حياً في Supabase",
+            "note_ar": "كل بطاقة فيها هوك ثلاثي وسكريبت موبايل ورد تعليق وإغلاق واتساب جاهز."
           }
         }
       },
@@ -169,12 +171,12 @@
       "hard_gates_ok": true,
       "weakest_focus": {
         "track": "Track B",
-        "key": "synthesis_handoff",
-        "label_ar": "جاهز للربط",
+        "key": "anti_slop",
+        "label_ar": "رفع نظافة الأسلوب من 4/7 إلى 7/7",
         "level": "L1",
-        "note_ar": "بانتظار إطلاق Agent 2 وتسجيل أول دفعة تقييم."
+        "note_ar": "تشغيل فاحص الكليشيهات التلقائي (anti_slop_linter) على كل مخرج قبل تسليمه لمنع العبارات المصطنعة المخفية."
       },
-      "last_evaluated_mission": null
+      "last_evaluated_mission": "الجولة 2 — 7 براندات بالإسماعيلية"
     }
   },
   "run_events": [],
@@ -186,52 +188,37 @@
       "difficulty": "Standard",
       "hard_gates_ok": true,
       "failed_hard_gates": [],
-      "track_a": {
-        "achieved_level": "L1",
-        "resulting_level": "L1",
-        "consecutive_passes": 0,
-        "promoted": false,
-        "regressed": false,
-        "blocked_by_hard_gate": false
-      },
-      "track_b": {
-        "achieved_level": "L1",
-        "resulting_level": "L1",
-        "consecutive_passes": 0,
-        "promoted": false,
-        "regressed": false,
-        "blocked_by_hard_gate": false
-      },
-      "supervision_mode": "مراجعة كاملة (Full Review)",
+      "track_a": { "achieved_level": "L1", "resulting_level": "L1", "consecutive_passes": 0, "promoted": false, "regressed": false, "blocked_by_hard_gate": false },
+      "track_b": { "achieved_level": "L1", "resulting_level": "L1", "consecutive_passes": 0, "promoted": false, "regressed": false, "blocked_by_hard_gate": false },
+      "supervision_mode": "مراجعة كاملة",
       "gap_required": false,
-      "notes": "100% measured pre-fix baseline from M01 Supabase rows (9 brands, 62 reels) — zero invented numeric scores."
+      "notes": "Baseline pre-fix M01."
     },
     {
-      "evaluated_at": "2026-12-20T13:42:45.610624+00:00",
+      "evaluated_at": "2026-12-20T13:42:45+00:00",
       "agent_id": "agent_1",
       "mission_id": "M02",
       "difficulty": "Standard",
       "hard_gates_ok": true,
       "failed_hard_gates": [],
-      "track_a": {
-        "achieved_level": "L1",
-        "resulting_level": "L1",
-        "consecutive_passes": 0,
-        "promoted": false,
-        "regressed": false,
-        "blocked_by_hard_gate": false
-      },
-      "track_b": {
-        "achieved_level": "L1",
-        "resulting_level": "L1",
-        "consecutive_passes": 0,
-        "promoted": false,
-        "regressed": false,
-        "blocked_by_hard_gate": false
-      },
-      "supervision_mode": "مراجعة كاملة (Full Review)",
+      "track_a": { "achieved_level": "L1", "resulting_level": "L1", "consecutive_passes": 0, "promoted": false, "regressed": false, "blocked_by_hard_gate": false },
+      "track_b": { "achieved_level": "L1", "resulting_level": "L1", "consecutive_passes": 0, "promoted": false, "regressed": false, "blocked_by_hard_gate": false },
+      "supervision_mode": "مراجعة كاملة",
       "gap_required": false,
-      "notes": "Graduation Baseline M02 vs M01: 8/8 PASS, 95.5% completeness, 0 CJK/template/0-view reels, 18 offers extracted. Track A stays L1 due to Whisper small runtime (310.8s/brand) & 2 transient Scrape Errors (Sun FB, Brother's TikTok). Track B achieved L2 on 5/6 capabilities (Ratchet 1/2); comprehension held at L1 for Egyptian colloquial Whisper typos (G16)."
+      "notes": "M02 post-fix verification."
+    },
+    {
+      "evaluated_at": "2026-12-27T20:00:00+00:00",
+      "agent_id": "agent_2",
+      "mission_id": "Round 2 (v2.1.0)",
+      "difficulty": "Standard",
+      "hard_gates_ok": true,
+      "failed_hard_gates": [],
+      "track_a": { "achieved_level": "L1", "resulting_level": "L1", "consecutive_passes": 1, "promoted": false, "regressed": false, "blocked_by_hard_gate": false },
+      "track_b": { "achieved_level": "L2", "resulting_level": "L2", "consecutive_passes": 1, "promoted": false, "regressed": false, "blocked_by_hard_gate": false },
+      "supervision_mode": "مراجعة كاملة",
+      "gap_required": false,
+      "notes": "Layer A strict pass improved 0/7 -> 4/7; Layer B improved 106/210 (2.5/5) -> 153/210 (3.6/5) across all 7 Ismailia brands."
     }
   ]
 }

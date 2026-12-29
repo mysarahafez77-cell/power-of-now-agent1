@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="./hub-data.js"></script>
+  <script src="./trackers/supabase-hub-client.js"></script>
   <style>
     :root {
       --bg-canvas: #FAF7F2;
@@ -444,6 +445,81 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
     }
+
+    .wing-legend {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 780px) { .wing-legend { grid-template-columns: 1fr; } }
+    .wing-card {
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .wing-card.w1 { background: var(--mint); }
+    .wing-card.w2 { background: var(--yellow); }
+    .wing-card.w3 { background: var(--lavender); }
+    .exec-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 780px) { .exec-steps { grid-template-columns: 1fr; } }
+    .exec-step {
+      background: var(--bg-surface-2);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+    .agent-switch {
+      display: inline-flex;
+      gap: 6px;
+      padding: 3px;
+      background: var(--bg-surface-2);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+    .agent-switch button {
+      border: 2px solid transparent;
+      background: transparent;
+      color: var(--text-primary);
+      padding: 6px 14px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .agent-switch button.active {
+      background: var(--mint);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .eval-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .eval-kpi-cell {
+      background: var(--bg-surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .eval-kpi-cell span { font-size: 11px; color: var(--text-secondary); font-weight: 700; }
+    .eval-kpi-cell strong { font-size: 15px; font-family: var(--font-mono); }
   </style>
 </head>
 <body>
@@ -466,11 +542,11 @@
 
     <nav class="tabs-bar" aria-label="أقسام لوحة المؤسس">
       <button class="tab-pill active" data-tab="overview" type="button">1. الرؤية ومسار النظام</button>
-      <button class="tab-pill" data-tab="agents" type="button">2. الوكلاء والقدرات والمهارات</button>
+      <button class="tab-pill" data-tab="agents" type="button">2. الوكلاء والتقييم والمهارات</button>
       <button class="tab-pill" data-tab="progress" type="button">3. التقدم والأفكار المستقبلية</button>
       <button class="tab-pill" data-tab="decisions" type="button">4. القرارات والمشاكل وحلولها</button>
-      <button class="tab-pill" data-tab="ops" type="button">5. غرفة الأوامر ورادار التشغيل</button>
-      <button class="tab-pill" data-tab="design" type="button">6. 🎨 مكتبة التصاميم والألوان</button>
+      <button class="tab-pill" data-tab="ops" type="button">5. غرفة الأوامر والتشغيل</button>
+      <button class="tab-pill" data-tab="trackers" type="button">6. لوحات التتبع ومراجع PON</button>
     </nav>
 
     <!-- TAB 1: Overview & Vision -->
@@ -488,8 +564,8 @@
     <!-- TAB 5: Commands, Ops Radar & Docs -->
     <section class="tab-view" id="tab-ops"></section>
 
-    <!-- TAB 6: Design & Palette Library -->
-    <section class="tab-view" id="tab-design"></section>
+    <!-- TAB 6: Isolated Agent 1 & Agent 2 Trackers + [PON] References (T29-v2 / D24) -->
+    <section class="tab-view" id="tab-trackers"></section>
   </div>
 
   <div class="toast-wrap" id="toast-wrap"></div>
@@ -498,17 +574,19 @@
     const D = window.PON_HUB_DATA || null;
     const state = {
       activeTab: "overview",
+      evalAgent: "agent_1",
       wingFilter: "all",
+      skillAgentFilter: "all",
+      skillTeamFilter: "all",
       skillSearch: "",
+      taskAgentFilter: "all",
       taskStatusFilter: "all",
       taskStageFilter: "all",
+      backlogAgentFilter: "all",
       decSearch: "",
-      selectedDocPath: "",
-      designTypeFilter: "all",
-      designStyleFilter: "all",
-      designModeFilter: "all",
-      designSectorFilter: "all",
-      designSearch: ""
+      decAgentFilter: "all",
+      gapAgentFilter: "all",
+      selectedDocPath: ""
     };
 
     function esc(v) {
@@ -522,7 +600,8 @@
 
     function formatInlineText(v) {
       return esc(v)
-        .replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/`([^`]+)`/g, '<span class="inline-code">$1</span>')
         .replace(/`/g, "");
     }
 
@@ -551,23 +630,29 @@
     function renderHeaderKPIs() {
       if (!D) return;
       document.getElementById("sync-badge").textContent = "آخر تحديث: " + formatShortDate(D.generated_at);
-      const prog = D.progress || {};
+      const p1 = D.progress || {};
+      const p2 = D.progress_agent2 || {};
+      const a1Ver = "v1.5.1";
+      const a2Ver = D.agent2_status?.version || "v2.2.0";
+      const allSkills = D.skills || [];
+      const teamACount = allSkills.filter(s => s.team_tag !== "team_b_challenger").length;
+      const teamBCount = allSkills.filter(s => s.team_tag === "team_b_challenger").length;
       const opsSum = D.ops_telemetry?.summary || {};
       document.getElementById("top-kpis").innerHTML = `
         <div class="kpi-box mint">
-          <div class="kpi-label">نسبة إنجاز Agent 1</div>
-          <div class="kpi-val">${prog.pct ?? 0}%</div>
-          <div class="kpi-foot">${esc(prog.active_stage || "")}</div>
-        </div>
-        <div class="kpi-box yellow">
-          <div class="kpi-label">المهام المكتملة</div>
-          <div class="kpi-val">${prog.completed ?? 0} / ${prog.total ?? 0}</div>
-          <div class="kpi-foot">الإصدار المستهدف: ${esc(D.project?.target_release || "v1.0.0-agent-1")}</div>
+          <div class="kpi-label">Agent 1 (سحب السوق)</div>
+          <div class="kpi-val">${p1.pct ?? 0}%</div>
+          <div class="kpi-foot">${p1.completed ?? 0} من ${p1.total ?? 0} مهمة · ${esc(a1Ver)}</div>
         </div>
         <div class="kpi-box lavender">
-          <div class="kpi-label">المهارات والأوامر الجاهزة</div>
-          <div class="kpi-val">${(D.skills || []).length} مهارة</div>
-          <div class="kpi-foot">${(D.commands || []).length} أوامر تشغيل بسيطة</div>
+          <div class="kpi-label">Agent 2 (التسويق)</div>
+          <div class="kpi-val">${p2.pct ?? 0}%</div>
+          <div class="kpi-foot">${p2.completed ?? 0} من ${p2.total ?? 0} مهمة · ${esc(a2Ver)}</div>
+        </div>
+        <div class="kpi-box yellow">
+          <div class="kpi-label">المهارات (Team A / B)</div>
+          <div class="kpi-val">${teamACount} / ${teamBCount}</div>
+          <div class="kpi-foot">نشطة (Team A) مقابل مرشّحة (Team B)</div>
         </div>
         <div class="kpi-box">
           <div class="kpi-label">تشغيلات السحب المسجلة</div>
@@ -598,12 +683,13 @@
               <p class="panel-note">بدل البحث اليدوي الطويل، يقوم <strong>Agent 1</strong> بجمع أرقام المنافسين الحقيقية في <strong>الإسماعيلية</strong> (المنافس المباشر) ومقارنتها بأقوى براندات <strong>القاهرة والإسكندرية</strong> (أسواق الإلهام)، ثم يرتب الفرص والـ Hooks وشكاوى العملاء في لوحة واضحة.</p>
             </div>
             <div class="card soft">
-              <strong>📌 الوضع الحالي الآن</strong>
-              <p class="panel-note"><strong>المرحلة النشطة:</strong> ${formatInlineText(prog.active_stage || "—")}</p>
-              <p class="panel-note"><strong>الخطوة القادمة:</strong> ${formatInlineText(prog.next_task || "—")}</p>
+              <strong>الوضع الحالي الآن (ملخص تنفيذي)</strong>
+              <p class="panel-note"><strong>Agent 1:</strong> نشط ومستقر (v1.5.1). الفجوة المفتوحة حالياً: عدد مراجعات خرائط جوجل وتجهيز قناة الإدخال اليدوية.</p>
+              <p class="panel-note"><strong>Agent 2:</strong> نشط ومُرقّى (${esc(D.agent2_status?.version || "v2.2.0")}) بوضع صفحتنا (Own-Media) وفصل المنافسين عن التمايز.</p>
+              <p class="panel-note"><strong>الخطوة القادمة:</strong> مراجعة التعديلات المحلية ثم اعتماد الرفع.</p>
               <div class="pill-row" style="margin-top:4px">
-                <span class="badge yellow">قاعدة الدليل 100% (ممنوع التخمين)</span>
-                <span class="badge mint">حفظ غير مدمّر للبيانات</span>
+                <span class="badge yellow">قاعدة الدليل 100%</span>
+                <span class="badge mint">حفظ آمن غير مدمّر</span>
               </div>
             </div>
           </div>
@@ -647,124 +733,127 @@
       `;
     }
 
+    function ownerBadge(owner) {
+      if (owner === "agent_1") return `<span class="badge mint">Agent 1</span>`;
+      if (owner === "agent_2") return `<span class="badge lavender">Agent 2</span>`;
+      return `<span class="badge">مشترك</span>`;
+    }
+
+    function teamBadge(team) {
+      if (team === "team_b_challenger") return `<span class="badge yellow">Team B · تقييم</span>`;
+      return `<span class="badge mint">Team A · نشط</span>`;
+    }
+
     function renderSkillsGrid() {
       const grid = document.getElementById("skills-grid");
       if (!grid) return;
       const q = state.skillSearch.trim().toLowerCase();
-      const filtered = (D.skills || []).filter(sk => {
+      const allSkills = D.skills || [];
+      const filtered = allSkills.filter(sk => {
+        if (state.skillAgentFilter !== "all" && sk.agent_owner !== state.skillAgentFilter) return false;
+        if (state.skillTeamFilter !== "all" && sk.team_tag !== state.skillTeamFilter) return false;
         if (state.wingFilter !== "all" && sk.wing !== state.wingFilter) return false;
         if (q && ![sk.name, sk.title_ar, sk.summary_ar, sk.when_ar, sk.wing].join(" ").toLowerCase().includes(q)) return false;
         return true;
       });
 
-      document.getElementById("skills-count-label").textContent = `عرض ${filtered.length} من أصل ${(D.skills || []).length} مهارة مثبّتة`;
+      document.getElementById("skills-count-label").textContent = `عرض ${filtered.length} من أصل ${allSkills.length} مهارة ومرشح`;
       grid.innerHTML = filtered.map(sk => {
         const wingTone = sk.wing.includes("1") ? "mint" : (sk.wing.includes("2") ? "yellow" : "lavender");
         return `
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
               <strong>${esc(sk.title_ar)}</strong>
-              <span class="badge ${wingTone}">${esc(sk.wing.split("—")[0].trim())}</span>
+              ${teamBadge(sk.team_tag)}
             </div>
             <div class="pill-row">
-              <span class="badge mono">${esc(sk.name)}</span>
-              <span class="badge">${esc(sk.kind)}</span>
+              ${ownerBadge(sk.agent_owner)}
+              <span class="badge ${wingTone}">${esc(sk.wing.split("—")[0].trim())}</span>
+              <span class="badge mono" style="font-size:10.5px">${esc(sk.name)}</span>
             </div>
             <p class="panel-note" style="color:var(--text-primary)"><strong>وظيفتها:</strong> ${esc(sk.summary_ar)}</p>
-            <p class="panel-note"><strong>متى تشتغل؟</strong> ${esc(sk.when_ar)}</p>
+            <p class="panel-note"><strong>متى تعمل؟</strong> ${esc(sk.when_ar)}</p>
           </div>
         `;
-      }).join("") || `<div class="empty-state">لا توجد مهارات مطابقة للبحث الحالي.</div>`;
+      }).join("") || `<div class="empty-state">لا توجد مهارات مطابقة للفلاتر الحالية.</div>`;
     }
 
     function renderAgentEvalPanel() {
       const ev = D.agent_eval || {};
       const agentsObj = ev.agents || {};
-      const agentList = Object.values(agentsObj);
-      if (!agentList.length) {
-        return `<div class="panel" id="agent-eval-panel"><div class="panel-head"><h2 class="panel-title">بطاقة التقييم المزدوج للوكلاء (Dual-Track Evaluation)</h2></div><div class="empty-state">لم يُسجّل أي تقييم بعد — شغّل agent_evaluator.py لتوليد السجل.</div></div>`;
+      const activeId = agentsObj[state.evalAgent] ? state.evalAgent : (Object.keys(agentsObj)[0] || "agent_1");
+      const ag = agentsObj[activeId];
+      if (!ag) {
+        return `<div class="panel" id="agent-eval-panel"><div class="panel-head"><h2 class="panel-title">تقييم أداء الوكلاء</h2></div><div class="empty-state">لم يُسجّل أي تقييم بعد.</div></div>`;
       }
+      const ta = ag.track_a || {};
+      const tm = ta.metrics || {};
+      const tb = ag.track_b || {};
+      const caps = Object.entries(tb.capabilities || {});
+      const wf = ag.weakest_focus || {};
+      const gatesOk = Boolean(ag.hard_gates_ok);
       const lvlTone = lvl => lvl === "L3" ? "mint" : (lvl === "L2" ? "yellow" : "coral");
+
       return `
         <div class="panel" id="agent-eval-panel">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">بطاقة التقييم المزدوج للوكلاء (Dual-Track Agent Evaluation)</h2>
-              <p class="panel-note">مساران مستقلان بدون متوسط مدمج: كفاءة التشغيل (Track A) + القدرات الـ 6 (Track B) + بوابات الأمان وقاعدة الرفع التدريجي (دفعتين متتاليتين).</p>
+              <h2 class="panel-title">تقييم أداء الوكلاء (تشغيل + جودة)</h2>
+              <p class="panel-note">اختر الوكيل لعرض مستواه الحالي، كفاءة التشغيل، قدراته الـ 6، ونقطة التركيز القادمة.</p>
             </div>
-            <span class="badge lavender">${agentList.length} وكلاء مسجّلين</span>
+            <div class="agent-switch" role="tablist" aria-label="اختيار الوكيل للتقييم">
+              <button type="button" class="${activeId === "agent_1" ? "active" : ""}" data-eval-switch="agent_1">Agent 1 (السوق)</button>
+              <button type="button" class="${activeId === "agent_2" ? "active" : ""}" data-eval-switch="agent_2">Agent 2 (التسويق)</button>
+            </div>
           </div>
-          <div style="display:flex;flex-direction:column;gap:14px">
-            ${agentList.map(ag => {
-              const ta = ag.track_a || {};
-              const tm = ta.metrics || {};
-              const tb = ag.track_b || {};
-              const caps = Object.entries(tb.capabilities || {});
-              const wf = ag.weakest_focus || {};
-              const gatesOk = Boolean(ag.hard_gates_ok);
-              const isPlanned = ag.status === "planned";
-              return `
-                <article class="card soft" data-eval-agent="${esc(ag.agent_id)}">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                    <div class="pill-row">
-                      <span class="badge mono">${esc(ag.agent_id)}</span>
-                      <strong style="font-size:15px">${esc(ag.name_ar || ag.agent_id)}</strong>
-                      <span class="badge ${isPlanned ? "lavender" : "mint"}">${isPlanned ? "مخطط / جاهز للربط" : "نشط"}</span>
-                    </div>
-                    <div class="pill-row">
-                      <span class="badge ${gatesOk ? "mint" : "coral"}">${gatesOk ? "🔒 بوابات الأمان: ناجحة" : "⛔ بوابة أمان متعثرة — الترقية موقوفة"}</span>
-                      <span class="badge yellow">الإشراف: ${esc(ag.supervision_mode || "مراجعة كاملة")}</span>
-                    </div>
-                  </div>
 
-                  <div class="grid-2">
-                    <div class="card">
-                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-                        <strong>المسار الأول (Track A) — كفاءة التشغيل</strong>
-                        <span class="badge ${lvlTone(ta.level)}">${esc(ta.level || "L1")} • Ratchet ${esc(ta.consecutive_passes ?? 0)}/2</span>
-                      </div>
-                      <div class="pill-row">
-                        <span class="badge mono">📊 الاكتمال: ${esc(tm.completeness_pct ?? 0)}%</span>
-                        <span class="badge mono">⏱ الزمن/براند: ${esc(tm.duration_per_brand_s ?? 0)}s</span>
-                        <span class="badge mono">💰 التكلفة/براند: $${Number(tm.cost_per_brand_usd || 0).toFixed(5)}</span>
-                        <span class="badge mono">⚠️ الأخطاء: ${esc(tm.error_retry_rate_pct ?? 0)}%</span>
-                        <span class="badge mono">✨ نظافة المخرجات: ${esc(tm.output_cleanliness_pct ?? 0)}%</span>
-                      </div>
-                      <p class="panel-note">العينة: ${esc(tm.sample_size ?? 0)} براند • الصعوبة: ${esc(ag.difficulty_tier || "Standard")} • آخر دفعة: ${esc(ag.last_evaluated_mission || "—")}</p>
-                    </div>
+          <div class="card soft">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div>
+                <strong style="font-size:15.5px">${esc(ag.name_ar || ag.agent_id)}</strong>
+                <div class="panel-note">الإصدار: <strong>${esc(ag.version || "—")}</strong> · آخر تقييم: <strong>${esc(ag.last_evaluated_mission || "—")}</strong></div>
+              </div>
+              <div class="pill-row">
+                <span class="badge ${gatesOk ? "mint" : "coral"}">${gatesOk ? "بوابات الأمان: سليمة" : "بوابة أمان متوقفة"}</span>
+                <span class="badge ${lvlTone(ta.level)}">التشغيل: ${esc(ta.level || "L1")}</span>
+                <span class="badge ${lvlTone(tb.level)}">القدرات: ${esc(tb.level || "L1")}</span>
+              </div>
+            </div>
 
-                    <div class="card" style="background:var(--yellow)">
-                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-                        <strong>🎯 أضعف نقطة للتركيز عليها</strong>
-                        <span class="badge mono">${esc(wf.track || "Track B")} • ${esc(wf.level || "L1")}</span>
-                      </div>
-                      <strong style="font-size:14px">${formatInlineText(wf.label_ar || "—")}</strong>
-                      <p class="panel-note" style="color:#111111">${formatInlineText(wf.note_ar || "—")}</p>
-                    </div>
-                  </div>
+            <div class="grid-2" style="margin-top:8px">
+              <div class="card">
+                <strong>كفاءة التشغيل (آخر دفعة مقاسة)</strong>
+                <div class="eval-kpi-grid">
+                  <div class="eval-kpi-cell"><span>نسبة الاكتمال</span><strong>${esc(tm.completeness_pct ?? 0)}%</strong></div>
+                  <div class="eval-kpi-cell"><span>نظافة المخرجات</span><strong>${esc(tm.output_cleanliness_pct ?? 0)}%</strong></div>
+                  <div class="eval-kpi-cell"><span>حجم العينة</span><strong>${esc(tm.sample_size ?? 0)} براند</strong></div>
+                  <div class="eval-kpi-cell"><span>نسبة الأخطاء</span><strong>${esc(tm.error_retry_rate_pct ?? 0)}%</strong></div>
+                </div>
+              </div>
 
-                  <div class="card">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-                      <strong>المسار الثاني (Track B) — القدرات الـ 6 المستقلة</strong>
-                      <span class="badge ${lvlTone(tb.level)}">${esc(tb.level || "L1")} • Ratchet ${esc(tb.consecutive_passes ?? 0)}/2</span>
+              <div class="card" style="background:var(--yellow)">
+                <strong>نقطة التركيز القادمة</strong>
+                <strong style="font-size:14.5px;color:#111111">${formatInlineText(wf.label_ar || "—")}</strong>
+                <p class="panel-note" style="color:#111111">${formatInlineText(wf.note_ar || "—")}</p>
+                <div class="pill-row"><span class="badge">الإشراف الحالي: ${esc(ag.supervision_mode || "مراجعة كاملة")}</span></div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:8px">
+              <strong>القدرات الـ 6 الأساسية</strong>
+              <div class="grid-auto">
+                ${caps.map(([k, cap]) => `
+                  <div class="card soft" data-eval-cap="${esc(k)}" style="padding:10px 12px;gap:5px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                      <strong style="font-size:13px">${esc(cap.name_ar || k)}</strong>
+                      <span class="badge ${lvlTone(cap.level)} mono" style="font-size:10.5px">${esc(cap.level || "L1")}</span>
                     </div>
-                    <div class="grid-auto">
-                      ${caps.map(([k, cap]) => `
-                        <div class="card soft" data-eval-cap="${esc(k)}" style="padding:10px 12px;gap:5px">
-                          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-                            <strong style="font-size:12.5px">${esc(cap.name_ar || k)}</strong>
-                            <span class="badge ${lvlTone(cap.level)} mono" style="font-size:10.5px">${esc(cap.level || "L1")}</span>
-                          </div>
-                          <span class="panel-note mono" style="font-size:10.5px">${esc(cap.name_en || k)} • سلسلة الترقية ${esc(cap.consecutive_passes ?? 0)}/2</span>
-                          <span class="badge yellow" style="font-size:10.5px;align-self:flex-start">${formatInlineText(cap.evidence_ratio || "—")}</span>
-                          <p class="panel-note" style="font-size:11.5px;color:var(--text-primary)">${formatInlineText(cap.note_ar || "—")}</p>
-                        </div>
-                      `).join("")}
-                    </div>
+                    <span class="badge yellow" style="font-size:10.5px;align-self:flex-start">${formatInlineText(cap.evidence_ratio || "—")}</span>
+                    <p class="panel-note" style="font-size:12px;color:var(--text-primary)">${formatInlineText(cap.note_ar || "—")}</p>
                   </div>
-                </article>
-              `;
-            }).join("")}
+                `).join("")}
+              </div>
+            </div>
           </div>
         </div>
       `;
@@ -780,17 +869,14 @@
         <div class="panel">
           <div class="panel-head">
             <h2 class="panel-title">الوكلاء الرئيسيون في المنظومة</h2>
-            <span class="panel-note">Agent 1 &amp; Agent 2 (v2.0.0) يعملان الآن</span>
+            <span class="panel-note">Agent 1 (سحب السوق) ← Agent 2 (الاستراتيجية والمحتوى)</span>
           </div>
           <div class="grid-2">
             ${agents.map(ag => `
               <div class="card soft">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
                   <strong style="font-size:15px">${esc(ag.name)}</strong>
-                  <div class="pill-row">
-                    ${ag.latest_commit ? `<span class="badge mono">${esc(ag.latest_commit)}</span>` : ""}
-                    <span class="badge ${esc(ag.status_tone || "mint")}">${esc(ag.status)}</span>
-                  </div>
+                  <span class="badge ${esc(ag.status_tone || "mint")}">${esc(ag.status)}</span>
                 </div>
                 <p class="panel-note" style="color:var(--text-primary)">${esc(ag.business_role)}</p>
                 <ul style="padding-inline-start:18px;font-size:12.5px;color:var(--text-secondary)">
@@ -806,39 +892,66 @@
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">مكتبة المهارات المثبّتة (تتحدث تلقائياً)</h2>
+              <h2 class="panel-title">مكتبة المهارات (طريقة تفكير الوكلاء)</h2>
               <p class="panel-note" id="skills-count-label"></p>
             </div>
+            <span class="badge yellow">Team A = نشط · Team B = قيد التقييم</span>
           </div>
+
+          <div class="wing-legend">
+            <div class="wing-card w1"><strong>الجناح 1 — القيادة والجودة</strong><span>التخطيط، حل الأعطال، والتأكد بالأدلة قبل إغلاق أي مهمة.</span></div>
+            <div class="wing-card w2"><strong>الجناح 2 — التصميم والواجهات</strong><span>تنسيق العربي RTL وتجربة المستخدم المريحة على الموبايل والكمبيوتر.</span></div>
+            <div class="wing-card w3"><strong>الجناح 3 — التسويق بالدليل</strong><span>تحليل المنافسين، التموضع، العروض، والمحتوى بدون تخمين.</span></div>
+          </div>
+
+          <div class="filter-row">
+            <div class="pill-row">
+              <strong style="font-size:12px">الوكيل:</strong>
+              ${[["all","الكل"],["agent_1","Agent 1"],["agent_2","Agent 2"],["shared","مشترك"]].map(([val,lbl]) =>
+                `<button class="filter-btn ${state.skillAgentFilter === val ? "active" : ""}" data-sk-agent="${val}" type="button">${lbl}</button>`
+              ).join("")}
+            </div>
+            <div class="pill-row">
+              <strong style="font-size:12px">الفريق:</strong>
+              ${[["all","الكل"],["team_a_baseline","Team A · نشط"],["team_b_challenger","Team B · تقييم"]].map(([val,lbl]) =>
+                `<button class="filter-btn ${state.skillTeamFilter === val ? "active" : ""}" data-sk-team="${val}" type="button">${lbl}</button>`
+              ).join("")}
+            </div>
+          </div>
+
           <div class="filter-row">
             <input class="search-box" id="skill-search-input" type="search" placeholder="ابحث باسم المهارة أو وظيفتها..." value="${esc(state.skillSearch)}" />
             <div class="pill-row">
-              ${wings.map(w => `<button class="filter-btn ${state.wingFilter === w ? "active" : ""}" data-wing="${esc(w)}" type="button">${w === "all" ? "الكل" : esc(w.split("—")[0].trim())}</button>`).join("")}
+              ${wings.map(w => `<button class="filter-btn ${state.wingFilter === w ? "active" : ""}" data-wing="${esc(w)}" type="button">${w === "all" ? "كل الأجنحة" : esc(w.split("—")[0].trim())}</button>`).join("")}
             </div>
           </div>
           <div class="grid-auto" id="skills-grid"></div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head">
-            <h2 class="panel-title">محركات وقدرات النظام (${scripts.length} وحدة)</h2>
-            <span class="panel-note">وصف واضح لما يقدمه كل جزء للبيزنس</span>
-          </div>
-          <div class="grid-auto">
-            ${scripts.map(sc => `
-              <div class="card soft">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                  <strong>${esc(sc.title_ar)}</strong>
-                  <span class="badge mint">${esc(sc.status)}</span>
+        <details class="tech-drawer">
+          <summary>أدوات تقنية تحت الغطاء — للمطورين فقط (${scripts.length} ملف Python)</summary>
+          <div class="tech-body">
+            <p class="panel-note" style="margin-bottom:10px">الفرق ببساطة: <strong>المهارات أعلاه</strong> هي دليل التفكير التسويقي والجودة، أما <strong>هذه الملفات</strong> فهي المكن البرمجي الذي ينفذ السحب والحفظ والتأمين.</p>
+            <div class="grid-auto">
+              ${scripts.map(sc => `
+                <div class="card soft">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                    <strong>${esc(sc.title_ar)}</strong>
+                    <span class="badge mint">${esc(sc.status)}</span>
+                  </div>
+                  <p class="panel-note" style="color:var(--text-primary)">${esc(sc.purpose_ar)}</p>
+                  <div class="pill-row"><span class="badge mono" style="font-size:10.5px">${esc(sc.path)}</span></div>
                 </div>
-                <p class="panel-note" style="color:var(--text-primary)">${esc(sc.purpose_ar)}</p>
-                <div class="pill-row"><span class="badge mono" style="font-size:10.5px">${esc(sc.path)}</span></div>
-              </div>
-            `).join("")}
+              `).join("")}
+            </div>
           </div>
-        </div>
+        </details>
       `;
 
+      box.querySelectorAll("[data-eval-switch]").forEach(btn => btn.addEventListener("click", () => {
+        state.evalAgent = btn.dataset.evalSwitch;
+        renderTab2AgentsAndSkills();
+      }));
       box.querySelector("#skill-search-input").addEventListener("input", e => {
         state.skillSearch = e.target.value;
         renderSkillsGrid();
@@ -847,30 +960,47 @@
         state.wingFilter = btn.dataset.wing;
         renderTab2AgentsAndSkills();
       }));
+      box.querySelectorAll("[data-sk-agent]").forEach(btn => btn.addEventListener("click", () => {
+        state.skillAgentFilter = btn.dataset.skAgent;
+        renderTab2AgentsAndSkills();
+      }));
+      box.querySelectorAll("[data-sk-team]").forEach(btn => btn.addEventListener("click", () => {
+        state.skillTeamFilter = btn.dataset.skTeam;
+        renderTab2AgentsAndSkills();
+      }));
       renderSkillsGrid();
+    }
+
+    function getAllCombinedTasks() {
+      const a1 = (D.progress?.tasks || []).map(t => ({ ...t, agent_owner: t.agent_owner || "agent_1" }));
+      const a2 = (D.progress_agent2?.tasks || []).map(t => ({ ...t, agent_owner: "agent_2" }));
+      return [...a1, ...a2];
     }
 
     function renderTasksGrid() {
       const grid = document.getElementById("tasks-grid");
       if (!grid) return;
-      const tasks = D.progress?.tasks || [];
+      const tasks = getAllCombinedTasks();
       const filtered = tasks.filter(t => {
+        if (state.taskAgentFilter !== "all" && t.agent_owner !== state.taskAgentFilter) return false;
         if (state.taskStatusFilter === "done" && !t.done) return false;
         if (state.taskStatusFilter === "pending" && t.done) return false;
-        if (state.taskStageFilter !== "all" && t.stage !== state.taskStageFilter) return false;
+        if (state.taskStageFilter !== "all" && (t.stage_ar || t.stage) !== state.taskStageFilter) return false;
         return true;
       });
       grid.innerHTML = filtered.map(t => `
         <div class="card ${t.done ? "" : "soft"}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-            <span class="badge mono">${esc(t.id)} • ${esc(t.stage)}</span>
-            <span class="badge ${t.done ? "mint" : "yellow"}">${t.done ? "✅ مكتمل" : "⏳ قيد الانتظار"}</span>
+            <div class="pill-row">
+              ${ownerBadge(t.agent_owner)}
+              <span class="badge mono">${esc(t.id)}</span>
+            </div>
+            <span class="badge ${t.done ? "mint" : "yellow"}">${t.done ? "مكتمل" : "متبقي"}</span>
           </div>
           <strong style="font-size:13.5px">${formatInlineText(t.title)}</strong>
           <div class="pill-row">
-            <span class="badge">${esc(t.tag)}</span>
+            <span class="badge">${esc(t.stage_ar || t.stage)}</span>
             <span class="badge lavender">${esc(t.priority)}</span>
-            ${t.commit && t.commit !== "—" ? `<span class="badge mono">${esc(t.commit)}</span>` : ""}
           </div>
         </div>
       `).join("") || `<div class="empty-state">لا توجد مهام مطابقة لهذا الفلتر.</div>`;
@@ -878,29 +1008,53 @@
 
     function renderTab3Progress() {
       const box = document.getElementById("tab-progress");
-      const prog = D.progress || {};
-      const stages = ["all", ...Array.from(new Set((prog.tasks || []).map(t => t.stage).filter(Boolean)))];
+      const p1 = D.progress || {};
+      const p2 = D.progress_agent2 || {};
+      const allTasks = getAllCombinedTasks();
+      const stageOptions = ["all", ...Array.from(new Set(allTasks.map(t => t.stage_ar || t.stage).filter(Boolean)))];
       const backlog = D.backlog || [];
+      const filteredBacklog = backlog.filter(b => state.backlogAgentFilter === "all" || (b.agent_owner || "shared") === state.backlogAgentFilter);
       const commits = D.git_log || [];
 
       box.innerHTML = `
         <div class="panel">
           <div class="panel-head">
-            <div>
-              <h2 class="panel-title">تقدم خطة تقفيل Agent 1 (${prog.completed ?? 0} من ${prog.total ?? 0} — ${prog.pct ?? 0}%)</h2>
-              <p class="panel-note">المهمة القادمة: <strong>${formatInlineText(prog.next_task || "—")}</strong></p>
-            </div>
-            <span class="badge mint">${formatInlineText(prog.active_stage || "")}</span>
+            <h2 class="panel-title">تقدم التطوير (Agent 1 منفصل عن Agent 2)</h2>
+            <span class="panel-note">متابعة واضحة لكل وكيل على حدة بدون خلط الأرقام</span>
           </div>
-          <div class="progress-track"><div class="progress-fill" style="width:${prog.pct ?? 0}%"></div></div>
-          <div class="filter-row" style="margin-top:12px">
-            <div class="pill-row">
-              <button class="filter-btn ${state.taskStatusFilter === "all" ? "active" : ""}" data-tstatus="all" type="button">الكل (${(prog.tasks || []).length})</button>
-              <button class="filter-btn ${state.taskStatusFilter === "done" ? "active" : ""}" data-tstatus="done" type="button">مكتمل ✅ (${prog.completed ?? 0})</button>
-              <button class="filter-btn ${state.taskStatusFilter === "pending" ? "active" : ""}" data-tstatus="pending" type="button">متبقي ⏳ (${(prog.total ?? 0) - (prog.completed ?? 0)})</button>
+          <div class="grid-2" style="margin-bottom:14px">
+            <div class="card soft">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong>Agent 1 — جامع السوق (v1.5.1)</strong>
+                <span class="badge mint">${p1.pct ?? 0}%</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${p1.pct ?? 0}%"></div></div>
+              <p class="panel-note">${p1.completed ?? 0} من ${p1.total ?? 0} مهمة · الخطوة القادمة: ${esc(p1.next_task_short || "—")}</p>
             </div>
-            <select class="select-box" id="task-stage-select">
-              ${stages.map(s => `<option value="${esc(s)}" ${state.taskStageFilter === s ? "selected" : ""}>${s === "all" ? "كل المراحل" : esc(s)}</option>`).join("")}
+            <div class="card soft">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong>Agent 2 — استراتيجي التسويق (${esc(D.agent2_status?.version || "v2.2.0")})</strong>
+                <span class="badge lavender">${p2.pct ?? 0}%</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${p2.pct ?? 0}%"></div></div>
+              <p class="panel-note">${p2.completed ?? 0} من ${p2.total ?? 0} مهمة · القادم: ${esc(p2.next_task_short || "—")}</p>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <div class="pill-row">
+              <strong style="font-size:12px">الوكيل:</strong>
+              ${[["all","الكل"],["agent_1","Agent 1"],["agent_2","Agent 2"]].map(([val,lbl]) =>
+                `<button class="filter-btn ${state.taskAgentFilter === val ? "active" : ""}" data-tagent="${val}" type="button">${lbl}</button>`
+              ).join("")}
+            </div>
+            <div class="pill-row">
+              <button class="filter-btn ${state.taskStatusFilter === "all" ? "active" : ""}" data-tstatus="all" type="button">الكل</button>
+              <button class="filter-btn ${state.taskStatusFilter === "done" ? "active" : ""}" data-tstatus="done" type="button">مكتمل</button>
+              <button class="filter-btn ${state.taskStatusFilter === "pending" ? "active" : ""}" data-tstatus="pending" type="button">متبقي</button>
+            </div>
+            <select class="select-box" id="task-stage-select" aria-label="تصفية حسب المرحلة">
+              ${stageOptions.map(s => `<option value="${esc(s)}" ${state.taskStageFilter === s ? "selected" : ""}>${s === "all" ? "كل المراحل" : esc(s)}</option>`).join("")}
             </select>
           </div>
           <div class="grid-auto" id="tasks-grid"></div>
@@ -908,25 +1062,35 @@
 
         <div class="panel">
           <div class="panel-head">
-            <h2 class="panel-title">أفكار مؤجلة للمرحلة القادمة (Parking Lot)</h2>
-            <span class="panel-note">أفكار لـ v1.1+ وربط Agent 2 بدون تشتيت الإصدار الحالي</span>
+            <div>
+              <h2 class="panel-title">أفكار مؤجلة للمرحلة القادمة</h2>
+              <p class="panel-note">مقسّمة حسب الوكيل حتى لا تختلط أولويات Agent 1 بـ Agent 2</p>
+            </div>
+            <div class="pill-row">
+              ${[["all","الكل"],["agent_1","Agent 1"],["agent_2","Agent 2"],["shared","مشترك"]].map(([val,lbl]) =>
+                `<button class="filter-btn ${state.backlogAgentFilter === val ? "active" : ""}" data-bagent="${val}" type="button">${lbl}</button>`
+              ).join("")}
+            </div>
           </div>
           <div class="grid-auto">
-            ${backlog.map(b => `
+            ${filteredBacklog.map(b => `
               <div class="card soft">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                  <span class="badge mono">${esc(b.id)}</span>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                  <div class="pill-row">
+                    ${ownerBadge(b.agent_owner || "shared")}
+                    <span class="badge mono">${esc(b.id)}</span>
+                  </div>
                   <span class="badge lavender">${esc(b.priority)}</span>
                 </div>
                 <strong>${formatInlineText(b.idea)}</strong>
                 <p class="panel-note">${formatInlineText(b.value)}</p>
               </div>
-            `).join("") || `<div class="empty-state">لا توجد أفكار مسجلة حالياً.</div>`}
+            `).join("") || `<div class="empty-state">لا توجد أفكار مسجلة لهذا الوكيل حالياً.</div>`}
           </div>
         </div>
 
         <details class="tech-drawer">
-          <summary>🕒 سجل التحديثات الأخيرة على GitHub (${commits.length} آخر تعديلات محفوظة)</summary>
+          <summary>سجل التحديثات الأخيرة على GitHub (${commits.length} آخر تعديلات محفوظة)</summary>
           <div class="tech-body">
             <div class="scroll-box">
               ${commits.map(c => `<div style="padding:5px 0;border-bottom:1px solid var(--border-subtle)"><span class="badge mono">${esc(c.sha)}</span> <span class="panel-note mono">${esc(c.date)}</span> — ${esc(c.message)}</div>`).join("")}
@@ -935,8 +1099,16 @@
         </details>
       `;
 
+      box.querySelectorAll("[data-tagent]").forEach(btn => btn.addEventListener("click", () => {
+        state.taskAgentFilter = btn.dataset.tagent;
+        renderTab3Progress();
+      }));
       box.querySelectorAll("[data-tstatus]").forEach(btn => btn.addEventListener("click", () => {
         state.taskStatusFilter = btn.dataset.tstatus;
+        renderTab3Progress();
+      }));
+      box.querySelectorAll("[data-bagent]").forEach(btn => btn.addEventListener("click", () => {
+        state.backlogAgentFilter = btn.dataset.bagent;
         renderTab3Progress();
       }));
       box.querySelector("#task-stage-select").addEventListener("change", e => {
@@ -946,11 +1118,41 @@
       renderTasksGrid();
     }
 
+    function inferAgentOwner(text) {
+      const s = String(text || "").toLowerCase();
+      const hasA1 = /agent 1|scraper|maps|tiktok|instagram|meta_ads|offer_tracker|watchdog|archived_price|ingest_screenshots|video_analyzer|whisper|reviews_count|gemo|burger house|hot pizza|lemo/.test(s);
+      const hasA2 = /agent 2|v2\.|positioning|errc|own-media|anti_slop|marketing_synthesizer|personas|sales-enablement|swap test/.test(s);
+      if (hasA2 && !hasA1) return "agent_2";
+      if (hasA1 && !hasA2) return "agent_1";
+      return "shared";
+    }
+
+    function shortCleanSummary(text, maxLen = 115) {
+      const plain = String(text || "")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (plain.length <= maxLen) return plain;
+      return plain.slice(0, maxLen).trim() + "…";
+    }
+
     function renderTab4Decisions() {
       const box = document.getElementById("tab-decisions");
       const q = state.decSearch.trim().toLowerCase();
-      const decs = (D.decisions || []).filter(d => !q || [d.id, d.decision, d.reason, d.impact].join(" ").toLowerCase().includes(q));
-      const gaps = (D.gaps_solutions || []).filter(g => !q || [g.id, g.problem, g.root_cause, g.solution, g.task_id].join(" ").toLowerCase().includes(q));
+      const decsAll = (D.decisions || []).map(d => ({ ...d, agent_owner: inferAgentOwner([d.id, d.decision, d.reason, d.impact].join(" ")) }));
+      const gapsAll = (D.gaps_solutions || []).map(g => ({ ...g, agent_owner: inferAgentOwner([g.id, g.problem, g.root_cause, g.solution, g.task_id].join(" ")) }));
+
+      const decs = decsAll.filter(d => {
+        if (state.decAgentFilter !== "all" && d.agent_owner !== state.decAgentFilter) return false;
+        if (q && ![d.id, d.decision, d.reason, d.impact].join(" ").toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const gaps = gapsAll.filter(g => {
+        if (state.gapAgentFilter !== "all" && g.agent_owner !== state.gapAgentFilter) return false;
+        if (q && ![g.id, g.problem, g.root_cause, g.solution, g.task_id].join(" ").toLowerCase().includes(q)) return false;
+        return true;
+      });
       const changelog = D.changelog || [];
 
       box.innerHTML = `
@@ -959,49 +1161,90 @@
             <h2 class="panel-title">بحث في القرارات والمشاكل وحلولها</h2>
             <span class="panel-note">${decs.length} قرار • ${gaps.length} مشكلة/حل</span>
           </div>
-          <input class="search-box" id="dec-search-input" type="search" placeholder="ابحث مثلاً: الإسماعيلية، ألوان، إنستجرام، نسخ احتياطي..." value="${esc(state.decSearch)}" style="width:100%" />
+          <input class="search-box" id="dec-search-input" type="search" placeholder="ابحث مثلاً: الإسماعيلية، ألوان، إنستجرام، التمايز..." value="${esc(state.decSearch)}" style="width:100%" />
         </div>
 
         <div class="panel">
           <div class="panel-head">
-            <h2 class="panel-title">أهم القرارات الاستراتيجية (بلغة البيزنس)</h2>
+            <div>
+              <h2 class="panel-title">أهم القرارات الاستراتيجية</h2>
+              <p class="panel-note">ملخص سريع في سطرين — افتح «عرض التفاصيل» لأي قرار طويل</p>
+            </div>
+            <div class="pill-row">
+              ${[["all","الكل"],["agent_1","Agent 1"],["agent_2","Agent 2"],["shared","مشترك"]].map(([val,lbl]) =>
+                `<button class="filter-btn ${state.decAgentFilter === val ? "active" : ""}" data-dec-agent="${val}" type="button">${lbl}</button>`
+              ).join("")}
+            </div>
           </div>
           <div class="grid-auto">
-            ${decs.map(d => `
-              <div class="card">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                  <span class="badge mint">${esc(d.id)}</span>
-                  <span class="panel-note mono">${esc(d.date)}</span>
+            ${decs.map(d => {
+              const isLong = String(d.decision || "").length > 120 || String(d.impact || "").length > 110;
+              return `
+                <div class="card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                    <div class="pill-row">
+                      <span class="badge mint">${esc(d.id)}</span>
+                      ${ownerBadge(d.agent_owner)}
+                    </div>
+                    <span class="panel-note mono">${esc(d.date)}</span>
+                  </div>
+                  <strong style="font-size:13.5px">${esc(shortCleanSummary(d.decision, 110))}</strong>
+                  <p class="panel-note" style="color:var(--mint-ink)"><strong>الفايدة:</strong> ${esc(shortCleanSummary(d.impact, 95))}</p>
+                  ${isLong ? `
+                    <details class="tech-drawer" style="margin-top:4px">
+                      <summary style="padding:6px 10px;font-size:12px">عرض التفاصيل كاملة</summary>
+                      <div class="tech-body" style="padding:10px;font-size:12.5px">
+                        <p><strong>القرار:</strong> ${formatInlineText(d.decision)}</p>
+                        <p><strong>لماذا؟</strong> ${formatInlineText(d.reason)}</p>
+                        <p><strong>الأثر:</strong> ${formatInlineText(d.impact)}</p>
+                      </div>
+                    </details>
+                  ` : `<p class="panel-note"><strong>لماذا؟</strong> ${esc(shortCleanSummary(d.reason, 110))}</p>`}
                 </div>
-                <strong>${formatInlineText(d.decision)}</strong>
-                <p class="panel-note"><strong>لماذا؟</strong> ${formatInlineText(d.reason)}</p>
-                <p class="panel-note" style="color:var(--mint-ink)"><strong>الأثر:</strong> ${formatInlineText(d.impact)}</p>
-              </div>
-            `).join("") || `<div class="empty-state">لا توجد قرارات مطابقة للبحث.</div>`}
+              `;
+            }).join("") || `<div class="empty-state">لا توجد قرارات مطابقة للفلتر الحالي.</div>`}
           </div>
         </div>
 
         <div class="panel">
           <div class="panel-head">
-            <h2 class="panel-title">المشاكل التي اكتشفناها وكيف حللناها</h2>
+            <div>
+              <h2 class="panel-title">المشاكل التي اكتشفناها وكيف حللناها</h2>
+              <p class="panel-note">مفصولة بين Agent 1 وAgent 2 مع ملخص نظيف لكل مشكلة</p>
+            </div>
+            <div class="pill-row">
+              ${[["all","الكل"],["agent_1","Agent 1"],["agent_2","Agent 2"],["shared","مشترك"]].map(([val,lbl]) =>
+                `<button class="filter-btn ${state.gapAgentFilter === val ? "active" : ""}" data-gap-agent="${val}" type="button">${lbl}</button>`
+              ).join("")}
+            </div>
           </div>
           <div class="grid-auto">
             ${gaps.map(g => `
               <div class="card soft">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                  <span class="badge mono">${esc(g.id)} • ${esc(g.task_id)}</span>
-                  <span class="badge ${g.fixed ? "mint" : "yellow"}">${g.fixed ? "✅ تم الحل" : "⏳ مجدول"}</span>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                  <div class="pill-row">
+                    <span class="badge mono">${esc(g.id)}</span>
+                    ${ownerBadge(g.agent_owner)}
+                  </div>
+                  <span class="badge ${g.fixed ? "mint" : "yellow"}">${g.fixed ? "تم الحل" : "مفتوحة"}</span>
                 </div>
-                <strong>${formatInlineText(g.problem)}</strong>
-                <p class="panel-note"><strong>السبب:</strong> ${formatInlineText(g.root_cause)}</p>
-                <p class="panel-note" style="color:var(--text-primary)"><strong>الحل:</strong> ${formatInlineText(g.solution)}</p>
+                <strong style="font-size:13.5px">${esc(shortCleanSummary(g.problem, 95))}</strong>
+                <p class="panel-note" style="color:var(--text-primary)"><strong>الحل:</strong> ${esc(shortCleanSummary(g.solution, 100))}</p>
+                <details class="tech-drawer" style="margin-top:4px">
+                  <summary style="padding:6px 10px;font-size:12px">السبب والتفاصيل التقنية</summary>
+                  <div class="tech-body" style="padding:10px;font-size:12px">
+                    <p><strong>المشكلة:</strong> ${formatInlineText(g.problem)}</p>
+                    <p><strong>السبب:</strong> ${formatInlineText(g.root_cause)}</p>
+                    <p><strong>الحل الكامل:</strong> ${formatInlineText(g.solution)}</p>
+                  </div>
+                </details>
               </div>
-            `).join("") || `<div class="empty-state">لا توجد نتائج مطابقة.</div>`}
+            `).join("") || `<div class="empty-state">لا توجد نتائج مطابقة للفلتر الحالي.</div>`}
           </div>
         </div>
 
         <details class="tech-drawer">
-          <summary>📜 سجل الإصدارات التفصيلي (CHANGELOG)</summary>
+          <summary>سجل الإصدارات التفصيلي (CHANGELOG)</summary>
           <div class="tech-body">
             ${changelog.map(sec => `
               <div class="card">
@@ -1021,6 +1264,14 @@
         const inp = document.getElementById("dec-search-input");
         if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
       });
+      box.querySelectorAll("[data-dec-agent]").forEach(btn => btn.addEventListener("click", () => {
+        state.decAgentFilter = btn.dataset.decAgent;
+        renderTab4Decisions();
+      }));
+      box.querySelectorAll("[data-gap-agent]").forEach(btn => btn.addEventListener("click", () => {
+        state.gapAgentFilter = btn.dataset.gapAgent;
+        renderTab4Decisions();
+      }));
     }
 
     function renderTab5OpsAndCommands() {
@@ -1202,251 +1453,6 @@
       }
     }
 
-    function renderTab6DesignLibrary() {
-      const box = document.getElementById("tab-design");
-      if (!box) return;
-      const lib = D.design_library || {};
-      const presets = lib.presets || [];
-      const palettes = lib.palettes || [];
-      const fonts = lib.font_bundles || [];
-      const palById = Object.fromEntries(palettes.map(p => [p.id, p]));
-      const fontById = Object.fromEntries(fonts.map(f => [f.id, f]));
-
-      const sectors = Array.from(new Set([
-        ...presets.flatMap(p => p.sectors || []),
-        ...palettes.flatMap(p => p.sectors || []),
-      ])).sort();
-
-      const q = state.designSearch.trim().toLowerCase();
-      const filteredPresets = presets.filter(pr => {
-        if (state.designTypeFilter !== "all" && !(pr.types || []).includes(state.designTypeFilter)) return false;
-        if (state.designStyleFilter !== "all" && pr.id !== state.designStyleFilter) return false;
-        if (state.designSectorFilter !== "all" && !(pr.sectors || []).includes(state.designSectorFilter)) return false;
-        const defPal = palById[pr.default_palette_id];
-        if (state.designModeFilter !== "all" && defPal && defPal.mode !== state.designModeFilter) return false;
-        if (q && ![pr.name, pr.name_ar, pr.summary_ar, ...(pr.sectors || [])].join(" ").toLowerCase().includes(q)) return false;
-        return true;
-      });
-
-      const filteredPalettes = palettes.filter(pa => {
-        if (state.designModeFilter !== "all" && pa.mode !== state.designModeFilter) return false;
-        if (state.designSectorFilter !== "all" && !(pa.sectors || []).includes(state.designSectorFilter)) return false;
-        if (state.designStyleFilter !== "all") {
-          const stObj = presets.find(x => x.id === state.designStyleFilter);
-          if (stObj && stObj.default_palette_id !== pa.id && !(pa.sectors || []).some(s => (stObj.sectors || []).includes(s))) return false;
-        }
-        if (q && ![pa.name, pa.mode, ...(pa.sectors || []), ...Object.values(pa.colors || {})].join(" ").toLowerCase().includes(q)) return false;
-        return true;
-      });
-
-      const paletteCss = (pa, pr) => {
-        const c = pa.colors || {};
-        const t = pr?.tokens || {};
-        return `:root {\n  --bg-60: ${c.primary_60};\n  --surface: ${c.surface};\n  --brand-30: ${c.secondary_30};\n  --accent-10: ${c.accent_10};\n  --ink: ${c.text_on_60};\n  --cta-ink: ${c.cta_text};${t.radius_card ? `\n  --radius-card: ${t.radius_card};\n  --border-card: ${t.border};\n  --shadow-card: ${t.shadow};` : ""}\n}`;
-      };
-
-      const copyText = async (txt, label) => {
-        try {
-          await navigator.clipboard.writeText(txt);
-          showToast("تم نسخ " + label);
-        } catch {
-          showToast("تم تجهيز " + label);
-        }
-      };
-
-      box.innerHTML = `
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h2 class="panel-title">🎨 مكتبة التصاميم وباليتات الألوان (60-30-10 + WCAG)</h2>
-              <p class="panel-note">${formatInlineText(lib.anti_repetition_rule || "مرجع مركزي داخل pon-hub لمنع تكرار نفس القالب عبر المشاريع المتتالية.")}</p>
-            </div>
-            <div class="pill-row">
-              <span class="badge mint">${presets.length} أنماط تصميم</span>
-              <span class="badge yellow">${palettes.length} باليتات (WCAG ≥ 4.5:1)</span>
-              <span class="badge lavender">${fonts.length} حِزم خطوط</span>
-            </div>
-          </div>
-
-          <div class="filter-row">
-            <input class="search-box" id="design-search-input" type="search" placeholder="ابحث باسم النمط أو الباليت أو القطاع..." value="${esc(state.designSearch)}" />
-            <select class="select-box" id="design-type-select" aria-label="فلتر النوع">
-              <option value="all" ${state.designTypeFilter === "all" ? "selected" : ""}>كل الأنواع</option>
-              <option value="dashboard" ${state.designTypeFilter === "dashboard" ? "selected" : ""}>داشبوردات</option>
-              <option value="website" ${state.designTypeFilter === "website" ? "selected" : ""}>مواقع وصفحات هبوط</option>
-            </select>
-            <select class="select-box" id="design-style-select" aria-label="فلتر الأسلوب">
-              <option value="all" ${state.designStyleFilter === "all" ? "selected" : ""}>كل الأساليب</option>
-              ${presets.map(p => `<option value="${esc(p.id)}" ${state.designStyleFilter === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}
-            </select>
-            <select class="select-box" id="design-mode-select" aria-label="فلتر الإضاءة">
-              <option value="all" ${state.designModeFilter === "all" ? "selected" : ""}>فاتح / دافئ / غامق</option>
-              <option value="Light" ${state.designModeFilter === "Light" ? "selected" : ""}>Light (فاتح)</option>
-              <option value="Warm" ${state.designModeFilter === "Warm" ? "selected" : ""}>Warm (دافئ)</option>
-              <option value="Dark" ${state.designModeFilter === "Dark" ? "selected" : ""}>Dark (غامق)</option>
-            </select>
-            <select class="select-box" id="design-sector-select" aria-label="فلتر القطاع">
-              <option value="all" ${state.designSectorFilter === "all" ? "selected" : ""}>كل القطاعات</option>
-              ${sectors.map(s => `<option value="${esc(s)}" ${state.designSectorFilter === s ? "selected" : ""}>${esc(s)}</option>`).join("")}
-            </select>
-          </div>
-        </div>
-
-        <div class="panel" id="design-presets-panel">
-          <div class="panel-head">
-            <h2 class="panel-title">1. أنماط التصميم (Design Presets — ${filteredPresets.length})</h2>
-            <span class="panel-note">تشمل الداشبوردات والمواقع مع معاينة حيّة مصغّرة وتتبع الاستخدام</span>
-          </div>
-          <div class="grid-auto">
-            ${filteredPresets.map((pr, idx) => {
-              const pa = palById[pr.default_palette_id] || palettes[0] || { colors: { primary_60: "#FAF7F2", surface: "#FFFFFF", secondary_30: "#111111", accent_10: "#34D399", text_on_60: "#111111", cta_text: "#111111" } };
-              const c = pa.colors;
-              const fb = fontById[pr.font_bundle_id];
-              const used = pr.used_in || [];
-              return `
-                <article class="card" data-preset-card="${esc(pr.id)}">
-                  <div class="mini-preview" style="background:${esc(c.primary_60)};color:${esc(c.text_on_60)};border:${esc(pr.tokens.border)};border-radius:${esc(pr.tokens.radius_card)};box-shadow:${esc(pr.tokens.shadow)}">
-                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800">
-                      <span>${esc(pr.name_ar)}</span>
-                      <span style="padding:1px 7px;border-radius:999px;background:${esc(c.secondary_30)};color:${esc(c.primary_60)}">${esc(pa.mode || "Light")}</span>
-                    </div>
-                    <div class="mini-preview-card" style="background:${esc(c.surface)};border:${esc(pr.tokens.border)};border-radius:${esc(pr.tokens.radius_btn)}">
-                      <div style="font-size:11px"><strong>KPI: 94%</strong><div style="opacity:0.75;font-size:10px">معاينة حيّة</div></div>
-                      <span class="mini-preview-cta" style="background:${esc(c.accent_10)};color:${esc(c.cta_text)};border-radius:${esc(pr.tokens.radius_btn)}">ابدأ الآن</span>
-                    </div>
-                  </div>
-                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap">
-                    <strong>${esc(pr.name)}</strong>
-                    <span class="badge ${used.length ? "coral" : "mint"}">${used.length ? "استُخدم مؤخراً" : "متاح وجديد"}</span>
-                  </div>
-                  <p class="panel-note" style="color:var(--text-primary)">${esc(pr.summary_ar)}</p>
-                  <div class="pill-row">
-                    ${(pr.types || []).map(t => `<span class="badge">${t === "dashboard" ? "داشبورد" : "موقع / هبوط"}</span>`).join("")}
-                    ${(pr.sectors || []).map(s => `<span class="badge lavender">${esc(s)}</span>`).join("")}
-                  </div>
-                  <p class="panel-note mono" style="font-size:10.5px">radius: ${esc(pr.tokens.radius_card)} • خط: ${esc(fb ? fb.name : pr.font_bundle_id)}</p>
-                  <p class="panel-note" style="font-size:11px"><strong>سجل الاستخدام:</strong> ${used.length ? `${esc(used.join("، "))} (${esc(pr.last_used_at || "—")})` : "لم يُستخدم بعد"}</p>
-                  <div class="pill-row">
-                    <button class="btn mint" data-copy-preset-css="${esc(pr.id)}" type="button">📋 CSS</button>
-                    <button class="btn yellow" data-copy-preset-json="${esc(pr.id)}" type="button">📋 JSON</button>
-                    <button class="btn lavender" data-copy-preset-brief="${esc(pr.id)}" type="button">📋 وصف للأيجنت</button>
-                  </div>
-                </article>
-              `;
-            }).join("") || `<div class="empty-state">لا توجد أنماط مطابقة للفلاتر الحالية.</div>`}
-          </div>
-        </div>
-
-        <div class="panel" id="design-palettes-panel">
-          <div class="panel-head">
-            <h2 class="panel-title">2. باليتات الألوان بقاعدة 60-30-10 (${filteredPalettes.length})</h2>
-            <span class="panel-note">كل باليت مفحوصة حسابياً لتباين القراءة (WCAG 2.1 ≥ 4.5:1)</span>
-          </div>
-          <div class="grid-auto">
-            ${filteredPalettes.map(pa => {
-              const c = pa.colors || {};
-              const w = pa.wcag || {};
-              const used = pa.used_in || [];
-              return `
-                <article class="card soft" data-palette-card="${esc(pa.id)}">
-                  <div class="swatch-bar" title="60% / 30% / 10%">
-                    <div style="width:60%;background:${esc(c.primary_60)}"></div>
-                    <div style="width:30%;background:${esc(c.secondary_30)}"></div>
-                    <div style="width:10%;background:${esc(c.accent_10)}"></div>
-                  </div>
-                  <div class="mini-preview" style="background:${esc(c.primary_60)};color:${esc(c.text_on_60)};border:1.5px solid ${esc(c.secondary_30)};min-height:76px;padding:9px 11px">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                      <strong style="font-size:12px">${esc(pa.name)}</strong>
-                      <span class="mini-preview-cta" style="background:${esc(c.accent_10)};color:${esc(c.cta_text)};border-radius:6px">CTA</span>
-                    </div>
-                    <div class="mono" style="font-size:10px;opacity:0.9">60% ${esc(c.primary_60)} • 30% ${esc(c.secondary_30)} • 10% ${esc(c.accent_10)}</div>
-                  </div>
-                  <div class="pill-row">
-                    <span class="badge ${pa.mode === "Dark" ? "lavender" : (pa.mode === "Warm" ? "yellow" : "")}">${esc(pa.mode)}</span>
-                    <span class="badge mint mono">WCAG ${esc(w.grade || "AA")} (${esc(w.min_ratio || "—")}:1)</span>
-                    ${pa.is_reference ? `<span class="badge yellow">باليت مرجعية</span>` : ""}
-                    <span class="badge ${used.length ? "coral" : "mint"}">${used.length ? "مستخدمة" : "جاهزة"}</span>
-                  </div>
-                  <div class="pill-row">
-                    ${(pa.sectors || []).map(s => `<span class="badge">${esc(s)}</span>`).join("")}
-                  </div>
-                  <p class="panel-note" style="font-size:11px"><strong>استُخدمت في:</strong> ${used.length ? `${esc(used.join("، "))} (${esc(pa.last_used_at || "—")})` : "لم تُستخدم بعد"}</p>
-                  <div class="pill-row">
-                    <button class="btn mint" data-copy-pal-css="${esc(pa.id)}" type="button">📋 CSS</button>
-                    <button class="btn yellow" data-copy-pal-json="${esc(pa.id)}" type="button">📋 JSON</button>
-                    <button class="btn lavender" data-copy-pal-brief="${esc(pa.id)}" type="button">📋 وصف للأيجنت</button>
-                  </div>
-                </article>
-              `;
-            }).join("") || `<div class="empty-state">لا توجد باليتات مطابقة للفلاتر الحالية.</div>`}
-          </div>
-        </div>
-
-        <div class="panel" id="design-fonts-panel">
-          <div class="panel-head">
-            <h2 class="panel-title">3. حِزم الخطوط عربي RTL + إنجليزي (${fonts.length})</h2>
-            <span class="panel-note">ثنائيات خطوط جاهزة للداشبوردات والمواقع</span>
-          </div>
-          <div class="grid-auto">
-            ${fonts.map(fb => `
-              <article class="card" data-font-card="${esc(fb.id)}">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-                  <strong>${esc(fb.name)}</strong>
-                  <span class="badge ${(fb.used_in || []).length ? "coral" : "mint"}">${(fb.used_in || []).length ? "مستخدمة" : "متاحة"}</span>
-                </div>
-                <p class="panel-note mono" style="font-size:11px">AR: ${esc(fb.arabic_font)} • EN: ${esc(fb.latin_font)}</p>
-                <div class="pill-row">${(fb.best_for || []).map(b => `<span class="badge lavender">${esc(b)}</span>`).join("")}</div>
-                <button class="btn mint" data-copy-font="${esc(fb.id)}" type="button" style="align-self:flex-start">📋 نسخ CSS الخط</button>
-              </article>
-            `).join("")}
-          </div>
-        </div>
-      `;
-
-      box.querySelector("#design-search-input")?.addEventListener("input", e => {
-        state.designSearch = e.target.value;
-        renderTab6DesignLibrary();
-        const inp = document.getElementById("design-search-input");
-        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
-      });
-      box.querySelector("#design-type-select")?.addEventListener("change", e => { state.designTypeFilter = e.target.value; renderTab6DesignLibrary(); });
-      box.querySelector("#design-style-select")?.addEventListener("change", e => { state.designStyleFilter = e.target.value; renderTab6DesignLibrary(); });
-      box.querySelector("#design-mode-select")?.addEventListener("change", e => { state.designModeFilter = e.target.value; renderTab6DesignLibrary(); });
-      box.querySelector("#design-sector-select")?.addEventListener("change", e => { state.designSectorFilter = e.target.value; renderTab6DesignLibrary(); });
-
-      box.querySelectorAll("[data-copy-preset-css]").forEach(btn => btn.addEventListener("click", () => {
-        const pr = presets.find(x => x.id === btn.dataset.copyPresetCss);
-        if (pr) copyText(paletteCss(palById[pr.default_palette_id] || palettes[0], pr), "CSS Variables: " + pr.name);
-      }));
-      box.querySelectorAll("[data-copy-preset-json]").forEach(btn => btn.addEventListener("click", () => {
-        const pr = presets.find(x => x.id === btn.dataset.copyPresetJson);
-        if (pr) copyText(JSON.stringify({ preset: pr, palette: palById[pr.default_palette_id], font_bundle: fontById[pr.font_bundle_id] }, null, 2), "JSON Tokens: " + pr.name);
-      }));
-      box.querySelectorAll("[data-copy-preset-brief]").forEach(btn => btn.addEventListener("click", () => {
-        const pr = presets.find(x => x.id === btn.dataset.copyPresetBrief);
-        if (!pr) return;
-        const pa = palById[pr.default_palette_id];
-        const fb = fontById[pr.font_bundle_id];
-        copyText(`اعتمد نمط ${pr.name} (${pr.name_ar}) مع باليت ${pa?.name || ""} (60%: ${pa?.colors?.primary_60}, 30%: ${pa?.colors?.secondary_30}, 10%: ${pa?.colors?.accent_10}) وخطوط ${fb?.name || ""}. الزوايا: ${pr.tokens.radius_card}، الحدود: ${pr.tokens.border}، الظل: ${pr.tokens.shadow}.`, "وصف الأيجنت: " + pr.name);
-      }));
-      box.querySelectorAll("[data-copy-pal-css]").forEach(btn => btn.addEventListener("click", () => {
-        const pa = palById[btn.dataset.copyPalCss];
-        if (pa) copyText(paletteCss(pa, null), "CSS الباليت: " + pa.name);
-      }));
-      box.querySelectorAll("[data-copy-pal-json]").forEach(btn => btn.addEventListener("click", () => {
-        const pa = palById[btn.dataset.copyPalJson];
-        if (pa) copyText(JSON.stringify(pa, null, 2), "JSON الباليت: " + pa.name);
-      }));
-      box.querySelectorAll("[data-copy-pal-brief]").forEach(btn => btn.addEventListener("click", () => {
-        const pa = palById[btn.dataset.copyPalBrief];
-        if (pa) copyText(`طبّق باليت ${pa.name} (${pa.mode}) بقاعدة 60-30-10: الخلفية ${pa.colors.primary_60}، البطاقات ${pa.colors.surface}، الهيكل ${pa.colors.secondary_30}، التمييز ${pa.colors.accent_10}، النص ${pa.colors.text_on_60} (WCAG ${pa.wcag.grade} ${pa.wcag.min_ratio}:1).`, "وصف الباليت: " + pa.name);
-      }));
-      box.querySelectorAll("[data-copy-font]").forEach(btn => btn.addEventListener("click", () => {
-        const fb = fontById[btn.dataset.copyFont];
-        if (fb) copyText(`<link href="${fb.google_fonts_url}" rel="stylesheet" />\nfont-family: ${fb.css_family};`, "CSS الخط: " + fb.name);
-      }));
-    }
-
     function init() {
       if (!D) {
         document.querySelector(".shell").innerHTML = `<div class="panel"><h2>تعذر تحميل بيانات pon-hub</h2><p class="panel-note">شغّل <code>.\.venv\Scripts\python.exe scripts\sync_pon_hub.py</code> لتوليد <code>pon-hub/hub-data.js</code>.</p></div>`;
@@ -1459,7 +1465,149 @@
       renderTab3Progress();
       renderTab4Decisions();
       renderTab5OpsAndCommands();
-      renderTab6DesignLibrary();
+      renderTab7TrackersAndRefs();
+    }
+
+    async function renderTab7TrackersAndRefs(forceFetch) {
+      const box = document.getElementById("tab-trackers");
+      if (!box) return;
+      const client = window.PONHubSupabase;
+      const session = client ? client.getSession() : null;
+
+      if (!state.hubDb) {
+        state.hubDb = { loading: false, loaded: false, error: "", a1: [], a2: [], refs: [] };
+      }
+
+      if (session && !state.hubDb.loading && (forceFetch || !state.hubDb.loaded)) {
+        state.hubDb.loading = true;
+        state.hubDb.error = "";
+        try {
+          const [a1, a2, refs] = await Promise.all([
+            client.fetchAgentImprovements("agent_1"),
+            client.fetchAgentImprovements("agent_2"),
+            client.fetchPonReferences()
+          ]);
+          state.hubDb.a1 = a1;
+          state.hubDb.a2 = a2;
+          state.hubDb.refs = refs;
+          state.hubDb.loaded = true;
+        } catch (err) {
+          state.hubDb.error = err && err.message ? err.message : String(err);
+        } finally {
+          state.hubDb.loading = false;
+        }
+      }
+
+      const apifyLabel = (s) => {
+        if (s === "accepted") return { txt: "مقبول", cls: "mint" };
+        if (s === "pending") return { txt: "معلّق", cls: "coral" };
+        if (s === "rejected") return { txt: "مرفوض", cls: "coral" };
+        return { txt: "غير مشروط", cls: "yellow" };
+      };
+
+      const a1Count = state.hubDb.loaded ? state.hubDb.a1.length : "—";
+      const a2Count = state.hubDb.loaded ? state.hubDb.a2.length : "—";
+      const refsCount = state.hubDb.loaded ? state.hubDb.refs.length : "—";
+
+      box.innerHTML = `
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">مكاتب تطوير الوكلاء (منفصلة عن الملخص)</h2>
+              <p class="panel-note">الفرق ببساطة: <strong>pon-hub</strong> هو المكتب الرئيسي للملخص السريع، أما كل لوحة بالأسفل فهي كشكول تطوير منفصل للوكيل بتاعها فقط.</p>
+            </div>
+            <span class="badge mint">Team A (الأساسي) مقابل Team B (قيد التقييم)</span>
+          </div>
+          <div class="grid-2">
+            <article class="card soft" style="display:flex;flex-direction:column;gap:10px">
+              <div class="pill-row" style="justify-content:space-between">
+                <span class="badge mint">Agent 1 · سحب السوق</span>
+                <span class="badge">التحسينات المسجلة: ${esc(a1Count)}</span>
+              </div>
+              <h3 style="font-size:17px;font-weight:800">لوحة تتبع وتطوير Agent 1</h3>
+              <p class="panel-note">متابعة جودة السحب، مراجعات الخرائط، قناة Instant Data Scraper اليدوية، ومفاهيم Apify المقترحة.</p>
+              <div style="margin-top:auto">
+                <a class="btn mint" href="./agent1-tracker.html">فتح لوحة Agent 1 ←</a>
+              </div>
+            </article>
+
+            <article class="card soft" style="display:flex;flex-direction:column;gap:10px">
+              <div class="pill-row" style="justify-content:space-between">
+                <span class="badge lavender">Agent 2 · التسويق</span>
+                <span class="badge">التحسينات المسجلة: ${esc(a2Count)}</span>
+              </div>
+              <h3 style="font-size:17px;font-weight:800">لوحة تتبع وتطوير Agent 2</h3>
+              <p class="panel-note">تقييم المحاور الـ 3، بوابة الموافقة على النصوص، ومقارنة الجولة 1 و2 على الـ 7 براندات.</p>
+              <div style="margin-top:auto">
+                <a class="btn lavender" href="./agent2-tracker.html">فتح لوحة Agent 2 ←</a>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">صندوق أبحاث ومراجع PON</h2>
+              <p class="panel-note">مكان خاص يوصل لك تلقائياً أي فكرة أو مستودع GitHub علّمته بأنه يخص مشروع PON فقط.</p>
+            </div>
+            <div class="pill-row">
+              <span class="badge mint">عدد المراجع: ${esc(refsCount)}</span>
+              ${session ? `<button class="btn" id="hub-db-refresh-btn" type="button">تحديث</button><button class="btn" id="hub-db-logout-btn" type="button">تسجيل خروج</button>` : ""}
+            </div>
+          </div>
+
+          <div class="exec-steps">
+            <div class="exec-step"><strong>1. البحث:</strong> تفحص أي أداة أو فكرة في Reference Dashboard لكل مشاريعك.</div>
+            <div class="exec-step"><strong>2. الفرز:</strong> أي نتيجة تخص Power of Now فقط هي اللي بتوصل هنا لوحدها.</div>
+            <div class="exec-step"><strong>3. القرار:</strong> تتأكد إنها عدّت بوابة Apify ثم تحوّلها لتجربة في لوحة Agent 1 أو 2.</div>
+          </div>
+
+          ${state.hubDb.error ? `<div class="card" style="background:var(--coral);margin-bottom:12px"><strong>تنبيه:</strong> ${esc(state.hubDb.error)}</div>` : ""}
+          ${!session ? `
+            <form id="hub-db-login-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end">
+              <div><label class="panel-note" for="hub-login-email">بريد المؤسس</label><input id="hub-login-email" class="search-box" style="width:100%" type="email" required placeholder="founder@example.com" /></div>
+              <div><label class="panel-note" for="hub-login-pass">كلمة المرور</label><input id="hub-login-pass" class="search-box" style="width:100%" type="password" required placeholder="••••••••" /></div>
+              <div><button class="btn mint" type="submit" style="width:100%;justify-content:center">دخول المؤسس</button></div>
+            </form>
+          ` : (state.hubDb.loading ? `<p class="panel-note">جارٍ تحديث المراجع...</p>` : (state.hubDb.refs.length ? `
+            <div class="grid-auto">
+              ${state.hubDb.refs.map(r => {
+                const ap = apifyLabel(r.apify_gate_status);
+                return `<article class="card soft" style="display:flex;flex-direction:column;gap:8px">
+                  <div class="pill-row" style="justify-content:space-between">
+                    <span class="badge lavender">${esc(r.category)}</span>
+                    <span class="badge ${ap.cls}">${r.is_apify_gated ? "🔒 " : ""}Apify: ${esc(ap.txt)}</span>
+                  </div>
+                  <h4 style="font-size:14.5px;font-weight:800">${esc(r.title)}</h4>
+                  <p class="panel-note">${esc(r.summary_ar || "—")}</p>
+                </article>`;
+              }).join("")}
+            </div>
+          ` : `<div class="empty-state">لا توجد أبحاث تخص PON مضافة بعد. بمجرد إضافة أي مرجع ووسمه بـ PON في Reference Dashboard سيظهر هنا تلقائياً.</div>`))}
+        </div>
+      `;
+
+      const lf = box.querySelector("#hub-db-login-form");
+      if (lf) lf.addEventListener("submit", async e => {
+        e.preventDefault();
+        try {
+          await client.signIn(document.getElementById("hub-login-email").value.trim(), document.getElementById("hub-login-pass").value);
+          state.hubDb.loaded = false;
+          showToast("تم تسجيل دخول المؤسس بنجاح");
+          await renderTab7TrackersAndRefs(true);
+        } catch (err) {
+          state.hubDb.error = err && err.message ? err.message : String(err);
+          renderTab7TrackersAndRefs(false);
+        }
+      });
+      box.querySelector("#hub-db-refresh-btn")?.addEventListener("click", () => renderTab7TrackersAndRefs(true));
+      box.querySelector("#hub-db-logout-btn")?.addEventListener("click", async () => {
+        await client.signOut();
+        state.hubDb = { loading: false, loaded: false, error: "", a1: [], a2: [], refs: [] };
+        showToast("تم تسجيل الخروج");
+        renderTab7TrackersAndRefs(false);
+      });
     }
 
     init();

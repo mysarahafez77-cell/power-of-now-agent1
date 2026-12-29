@@ -2,6 +2,18 @@
 
 All notable changes to **Power of Now OS (`Agent 1` & `pon-hub`)** are documented here.
 
+## [v2.2.0-own-media-warroom] - 2026-12-28
+
+### Added / Changed
+- **Agent 2 `v2.2.0` Core Brain Upgrade (`power-of-now-agent2/`):**
+  - Added **`Own-Media Mode` (`own_media_buzz`)** in `SKILL.md` with dedicated routing (skipping client sales pitch) and mandatory **AI-Visual Truth Guardrail** (`ai_editorial_art`, `ai_game_card`, `ai_infographic`, `real_venue_required`).
+  - Explicitly separated **`Competitor Analysis`** (`competitive-intelligence` `v1.2.0`, adding the 5-front Head-to-Head **War Room Simulation Protocol** + Leader's Exposed Weak Flank) from **`Differentiation Analysis`** (`positioning` `v1.2.0`, mapping `Table Stakes / Battleground / White Space` + **`ERRC Grid`**).
+  - Created standalone **`scripts/anti_slop_linter.py`** (stdlib only) detecting em-dashes, Arabic contrast clichés, disguised semicolon/colon contrasts, and generic superlatives (immediately verified on Round 2 JSONs: flagged 1 disguised `؛ لكن` pattern across 7 files).
+- **Dashboard `v7.5` 5-Mode Agency Upgrade (`dashboard/index.html`):**
+  - Expanded top navigation to 5 responsive modes: **`رادار السوق`** (added Market Pulse Strip comparing `local_battlefield` Ismailia vs `inspiration_lab`), **`حرب المنافسين`** (interactive 2–4 brand sector selector, 5-front head-to-head table, War Verdict + Exposed Flank, and live Competitor vs Differentiation 3-zone & `ERRC` panels), **`صفحتنا` (`Own-Media`)** (Ramadan Ismailia identity card, AI-Visual Truth alert, 4-week Blueprint, live Hidden Gems/viral reels/offers fuel from Supabase, one-click starter brief copy), **`مركز Agent 2`** (upgraded `renderA2Structured()` & `renderMasterCampaignCard()` to surface `swap_test_check`, `strategy_options`, `offer_scaffolding`, `three_part_hook`, `arabic_mobile_shot_list`, `carousel_outline`, `comment_reply_script`, `whatsapp_closing_flow`, `two_line_before_after_teardown`, and `anti_slop_gate_audit`), and **`عرض العميل`**.
+  - Added `menu_items` loading (graceful fallback) to `loadDashboardData()` for live price transparency scoring in the War Room.
+  - Verified with Playwright (`1440×900` & `390×844`, light + `obsidian-teal` dark theme): `0` page errors, `0` console errors, `0` horizontal overflow.
+
 ## [v2.1.1-security-hardening] - 2026-12-28
 
 ### Security / Hardening

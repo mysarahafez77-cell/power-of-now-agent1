@@ -15,13 +15,15 @@
 
 ---
 
-## 2. أوضاع لوحة Agent 1 (`dashboard/index.html`)
+## 2. أوضاع لوحة Agent 1 (`dashboard/index.html` — `v7.5` · 5 Modes)
 
 | الوضع | الاستخدام العملي |
 |---|---|
-| **1. `رادار الصيد` (`Hunter Mode`)** | متابعة رادار الأحداث الحية، جدول المنافسين مع الفلاتر، بنك الـ Hooks الكاسبة، رادار الفراغ الإعلاني والأسعار، ونافذة **`Centered Full Client Brief`** بثيمي **`Power Mode`** (`#0A0A0A` / `#EF4444` / `#FACC15`) و**`Obsidian Teal`** (`#09090B` / `#FAFAFA` / `#2DD4BF`) + **`Live Ops Ticker`**، وتضم: الملخص التجاري والهوية / **`مكتبة إعلانات ميتا Ad Grid`** (`Reminder Tracker` محلي في `localStorage` + `Focused Ad Detail Modal`) / الجمهور والمنافسة والفرص / **`بريف الحملة Master Campaign`** (`Sub-Campaigns` ككروت تفتح `Focused Modal` + `DRASCI` + `KPIs & Timeline`) / سجل التشغيلات / **`رؤية PoN والتشغيل`** (`4-card POV grid` + `3-Phase Funnel Kanban` + Prompt Modal). |
-| **2. `مركز Agent 2` (`Agent 2 Bridge`)** | تجهيز ونسخ حزمة بيانات كاملة خالية من الفقد (`Evidence Package`) لأي براند وإدارة تشغيلات `agent2_runs` / `agent2_deliverables`. |
-| **3. `عرض العميل` (`Client Pitch Mode`)** | وضع عرض نظيف يخفي أدوات التحكم والإدارة ويعرض مؤشرات السوق، أقوى البراندات، وأنجح الـ Hooks أمام العميل. |
+| **1. `رادار السوق` (`Hunter Mode`)** | يبدأ بـ **شريط نبض السوق (`Market Pulse Strip`)** يقارن الإسماعيلية (`local_battlefield`) بمعمل الإلهام (`inspiration_lab`)، يليه رادار الأحداث الحية، جدول المنافسين مع الفلاتر، بنك الـ Hooks، ونافذة `Centered Full Client Brief` بثيمي `Power Mode` و`Obsidian Teal`. |
+| **2. `حرب المنافسين` (`Competitive War Room`)** | اختيار **2 إلى 4 براندات** من نفس القطاع في الإسماعيلية لتشغيل محاكاة حرب دليلية من 5 جبهات (الوصول، الريلز، الإعلانات الممولة، ثقة الخرائط، شفافية السعر) + **نقطة ضعف القائد المكشوفة** + لوحة فصل **تحليل المنافسين** عن **تحليل التمايز** (`Table Stakes` / `Battleground` / `White Space` + مصفوفة **`ERRC`**). |
+| **3. `صفحتنا` (`Own-Media Mode`)** | غرفة قيادة صفحاتنا الخاصة (أولها صفحة رمضان الإسماعيلية: قلبان، `Hidden Gems`، ألعاب، عروض) مع **تنبيه صدق الصور التخيّلية (`AI-Visual Truth Guardrail`)**، خارطة الـ 30 يوماً، وقود السوق الحي من `Agent 1`، زر نسخ بريف `Agent 2 v2.2`، ومنطقة عرض مخرجات `own_media_*`. |
+| **4. `مركز Agent 2` (`Agent 2 Bridge`)** | تجهيز ونسخ حزمة البيانات الخالية من الفقد (`Evidence Package`)، إدارة تشغيلات `agent2_runs` / `agent2_deliverables`، وعرض جميع حقول **`v2.1.0`** المنظمة (`Swap Test`، `Strategy Options`، `Offer Scaffolding`، `Three-Part Hook`، `Beat Sheet`، `Carousel Slides`، وسكريبت إغلاق `Comment → WhatsApp`) مع أزرار نسخ مباشرة. |
+| **5. `عرض العميل` (`Client Pitch Mode`)** | وضع عرض نظيف يخفي أدوات التحكم والإدارة ويعرض مؤشرات السوق، أقوى البراندات، وأنجح الـ Hooks أمام العميل. |
 
 ---
 

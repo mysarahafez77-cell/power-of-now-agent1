@@ -3,9 +3,9 @@
 > المرجع الحي لنسبة الإنجاز. يتم تحديث الحالة الرسمية (`✅ DONE` + رقم Commit SHA) بواسطة المنسق فقط بعد اجتياز بوابة الجودة (`Zero-Drift Audit`).
 
 ## ملخص التقدم
-- **الإنجاز الكلي:** `43 / 43` نشطة (`100%`) + `0` معلّقة + `1` مؤجلة لـ `Agent 2 / v2` (`T34`)
-- **المرحلة النشطة:** `Ready for Next run_batch` — اكتملت جميع مهام `Agent 1` و`Pre-Client QA` و`v2.0.0` (بانتظار مراجعة المالك والـ `commit` ثم تشغيل `run_batch` الجديدة)
-- **المهمة التالية:** `RUN BATCH` الجديدة (اختبار حقيقي بعد إصلاحات `T42` و`T43` وتحديث `T39`)
+- **الإنجاز الكلي:** `44 / 44` نشطة (`100%`) + `1` قيد المراجعة والاعتماد للرفع (`T45`) + `1` مؤجلة لـ `Agent 2 / v2` (`T34`)
+- **المرحلة النشطة:** `Agent 2 v2.2 + Dashboard v7.5` — نُفِّذ وتم التحقق بالمتصفح (بانتظار موافقة المالك على الـ `commit` والـ `push`)
+- **المهمة التالية:** اعتماد المالك لرفع `v2.2 / v7.5` ثم تجهيز أول بريف `Own-Media` لصفحة رمضان الإسماعيلية
 - **الإصدار المستهدف:** `v1.5.1-stage1-pilot` (`4` مطاعم إسماعيلية `v1.5` + `2` القاهرة `inspiration_lab` + `RLS` + `Watchdog`)
 
 ## شروط المالك المعتمدة للتنفيذ
@@ -65,6 +65,7 @@
 | `T42` | Pre-Client QA | إصلاح `scripts/marketing_synthesizer.py`: إزالة أمثلة المنصات الثابتة من سطر `229` وتقييد `source` برمجياً بالمنصات المسحوبة فعلياً للبراند فقط + منع تعميم حكم عام على الجمهور من تعليق واحد (`< 5` تعليقات) | Coding / Evidence | P0 | Wing 3 + Wing 1 | ✅ DONE | `PENDING_COMMIT` |
 | `T43` | Pre-Client QA | تغطية القنوات المفقودة في `Agent 1`: دعم تمرير روابط `IG/TikTok/Linktree` متعددة للبراند داخل `scripts/run_batch.py` + معالجة الروابط المقطوعة `instagram.com/_u/` | Coding / Data | P0 | Wing 1 | ✅ DONE | `PENDING_COMMIT` |
 | `T44` | v2.0.0 Session | ترقية مهارات `Agent 2 v2.0.0` (إضافة `sales-enablement` + 14 `trigger_condition` + `VoC < 5`/`Fact vs Inference` + `learning_log.json` + `Impact/Effort` + `TOWS` + حسم `NAP`/`Shot List`) + Dry Run & Live Upsert لـ `Arabawy` + تحديث `sync_agent2_to_supabase.py` + إعادة تصميم `dashboard/index.html` بثيمي `Power Mode` و`Obsidian Teal` وتعميمها على كل البراندات (اجتياز `QA Audit` و`node --check` و`0` إيموجيز) | Agent 2 / UI / Sync | P0 | Wing 1 + Wing 2 + Wing 3 | ✅ DONE | `819b1f6` / `2a79d23` / `d35c7d1` |
+| `T45` | v2.2 / v7.5 | ترقية `Agent 2` إلى `v2.2.0` (`Own-Media Mode` + `AI-Visual Truth Guardrail` + فصل `Competitor Analysis` عن `Differentiation Analysis` + `ERRC` + `scripts/anti_slop_linter.py`) + ترقية `dashboard/index.html` إلى **`v7.5`** بـ 5 أوضاع (`رادار السوق` + `حرب المنافسين` + `صفحتنا Own-Media` + `مركز Agent 2` مع عرض كل حقول `v2.1.0` + `عرض العميل`). Playwright `1440×900` و`390×844`: `0` أخطاء و`0` overflow | Agent 2 / UI / Strategy | P0 | Wing 1 + Wing 2 + Wing 3 | ⏳ Ready for Review | `PENDING_COMMIT` |
 | `T34` | v2 / Agent 2 | المرحلة 3 — تطوير تاب خطة الحملة لكارت واحد متكامل يدعم أكثر من حملة لنفس البراند (`public.brand_campaigns`) وتجهيزه لـ `Agent 2` | Architecture / UI | P1 | Wing 2 + Wing 1 | 📦 DEFERRED (v2) | — |
 
 ---

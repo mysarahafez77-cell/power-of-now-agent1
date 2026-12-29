@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Power of Now OS — لوحة تتبع فحص وتطوير Agent 2 (pon-hub)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./trackers/tracker.css" />
+  <script>
+    window.PON_TRACKER_CONFIG = {
+      agentId: "agent_2",
+      agentLabel: "Agent 2",
+      schemaVersion: "v1",
+      storageKey: "pon_hub_tracker:v1:agent_2",
+      seedGlobal: "AGENT2_TRACKER_SEED",
+      exportFilename: "AGENT_2_PROGRESS.md",
+      backupPrefix: "agent2-tracker-backup"
+    };
+  </script>
+  <script src="./trackers/agent2-seed.js"></script>
+  <script src="./trackers/supabase-hub-client.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="التنقل الرئيسي">
+      <div class="brand-card">
+        <div class="brand-eyebrow">PON-HUB · AGENT 2 · v1</div>
+        <h1 class="brand-title">لوحة فحص وتطوير<br />Agent 2</h1>
+        <p class="brand-sub">معزولة تماماً (<code>agent_id = agent_2</code>) · المحاور الـ 3، بوابة الموافقة، ومقارنة الـ 7 براندات.</p>
+      </div>
+
+      <nav class="nav-list" id="nav-list">
+        <button class="nav-item active" data-view="overview" type="button">
+          <span class="nav-label">
+            <span class="nav-icon" aria-hidden="true">◈</span>
+            <span>لوحة القيادة والمسار</span>
+          </span>
+          <span class="nav-badge" id="badge-overview">10/10</span>
+        </button>
+        <button class="nav-item" data-view="pillars" type="button">
+          <span class="nav-label">
+            <span class="nav-icon" aria-hidden="true">⬡</span>
+            <span>فحص المحاور الثلاثة</span>
+          </span>
+          <span class="nav-badge" id="badge-pillars">0 فجوة</span>
+        </button>
+        <button class="nav-item" data-view="extractions" type="button">
+          <span class="nav-label">
+            <span class="nav-icon" aria-hidden="true">⛔</span>
+            <span>الاستخراج وبوابة الموافقة</span>
+          </span>
+          <span class="nav-badge coral-tint" id="badge-extractions">0</span>
+        </button>
+        <button class="nav-item" data-view="scorecard" type="button">
+          <span class="nav-label">
+            <span class="nav-icon" aria-hidden="true">☑</span>
+            <span>بطاقة تقييم البراندات</span>
+          </span>
+          <span class="nav-badge" id="badge-scorecard">7/7</span>
+        </button>
+        <button class="nav-item" data-view="compare" type="button">
+          <span class="nav-label">
+            <span class="nav-icon" aria-hidden="true">⇄</span>
+            <span>مقارنة قبل وبعد (Delta)</span>
+          </span>
+          <span class="nav-badge" id="badge-compare">R1/R2</span>
+        </button>
+        <button class="nav-item" data-view="db_improvements" type="button">
+          <span class="nav-label">
+            <span class="nav-icon" aria-hidden="true">▦</span>
+            <span>قاعدة التحسينات ومراجع [PON]</span>
+          </span>
+          <span class="nav-badge" id="badge-db">DB</span>
+        </button>
+        <button class="nav-item" data-view="export" type="button">
+          <span class="nav-label">
+            <span class="nav-icon" aria-hidden="true">⇩</span>
+            <span>مزامنة وتصدير التقرير</span>
+          </span>
+          <span class="nav-badge">MD</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="btn-quick-add-extraction" class="btn btn-cta full-width" type="button">
+          + إضافة نص مستخرج للموافقة
+        </button>
+        <button id="btn-quick-export" class="btn btn-ghost full-width" type="button">
+          تصدير AGENT_2_PROGRESS.md
+        </button>
+        <div class="isolation-note">
+          <span class="dot-live" aria-hidden="true"></span>
+          <span><code>pon_hub_tracker:v1:agent_2</code></span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-start">
+          <button id="mobile-menu-btn" class="icon-btn mobile-only" type="button" aria-label="فتح القائمة">☰</button>
+          <a href="./index.html" class="hub-back-link">← العودة إلى pon-hub</a>
+          <div class="breadcrumbs" aria-label="مسار الصفحة">
+            <span class="crumb-root">تطوير Agent 2</span>
+            <span class="crumb-sep" aria-hidden="true">/</span>
+            <span id="breadcrumb-current" class="crumb-current">لوحة القيادة والمسار</span>
+          </div>
+        </div>
+        <div class="topbar-end">
+          <div class="round-toggle" role="group" aria-label="اختيار الجولة النشطة">
+            <button type="button" class="round-btn active" data-global-round="round1">جولة 1 (Baseline)</button>
+            <button type="button" class="round-btn" data-global-round="round2">جولة 2 (Post-Upgrade)</button>
+          </div>
+          <span class="save-pill" id="save-status" title="حالة الحفظ المحلي">محفوظ تلقائياً</span>
+        </div>
+      </header>
+
+      <main id="app-content" class="content-canvas" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div id="modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title">تفاصيل</h2>
+        <button id="modal-close-btn" class="icon-btn" type="button" aria-label="إغلاق النافذة">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <script src="./trackers/tracker.js"></script>
+</body>
+</html>

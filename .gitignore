@@ -45,3 +45,4 @@ tests/
 *.tmp
 .vercel/
 power-of-now-agent2/
+reference-dashboard/
